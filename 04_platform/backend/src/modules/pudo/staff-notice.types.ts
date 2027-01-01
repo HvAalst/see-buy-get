@@ -28,6 +28,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // Told on its own, once, to the country’s money staff, opening that company’s take-outs on Money in one tap; never reminded.
 // 2026-12-24 — `rates`: an exchange rate to look at (a daily one held back, one nobody confirmed for two days, one set by hand that drifted).
 // 2027-01-01 — `rateanswered`: the rate they asked for by hand is in use, or was not used. On its own, once, to whoever asked.
+// 2027-01-01 — `textanswered`: a text they wrote under Terms and notices is published, announced for its day, or given back. As the one above.
 // 2026-12-23 — `detailsasked`, `detailslast`: whoever we pay was reminded that its invoice details are not complete, and, two days before
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
 // 2026-12-27 — `apphealth`: something in our apps goes less well than it did, in a release or since two days. On its own, once.
@@ -41,7 +42,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
 // once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
 // 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -124,9 +125,10 @@ export interface WaitingItem {
 // 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
 // 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
 // 2026-12-31 — and a company's prices, step by step (`steps`, `?go=zoneprices&steps=<company>`): a price card that waits for a second person.
+// 2027-01-01 — and one text under Terms and notices, step by step (`doc`, `?go=documents&doc=terms@KE`): by the name of its line.
 // 2026-12-29 — and one message (`message`, `?go=messages&message=<reference>`).
 // 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps'>> = { messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps' | 'doc'>> = { documents: 'doc', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

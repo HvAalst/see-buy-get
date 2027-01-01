@@ -153162,6 +153162,33 @@
           "documents"
         ]
       },
+      "NextVersion": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "changeNote": {
+            "type": "string"
+          },
+          "askAgain": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "startsOn",
+          "changeNote",
+          "askAgain"
+        ]
+      },
       "PublishedDocument": {
         "type": "object",
         "properties": {
@@ -153202,6 +153229,18 @@
           "path": {
             "type": "string",
             "description": "Where it is read on the public site."
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "This one has not started: the day it does."
+          },
+          "next": {
+            "description": "What comes after this one, where a version was announced.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextVersion"
+              }
+            ]
           }
         },
         "required": [
@@ -153274,6 +153313,26 @@
           "askAgain": {
             "type": "boolean"
           },
+          "from": {
+            "type": "string",
+            "description": "2027-01-01 — where the text comes from, or who checked it.",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "link": {
+            "type": "string",
+            "description": "Where it can be read there.",
+            "maxLength": 500,
+            "pattern": "^https:\\/\\/[^\\s/]+\\.[^\\s]+$"
+          },
+          "noticeDays": {
+            "type": "number",
+            "description": "Told this many days before it starts; left out, it starts when it is published.",
+            "enum": [
+              15,
+              30
+            ]
+          },
           "by": {
             "type": "string",
             "description": "The typed name beside the shared key on a laptop; a named sign-in says it itself.",
@@ -153328,6 +153387,7 @@
           "status": {
             "enum": [
               "proposed",
+              "announced",
               "published",
               "declined"
             ],
@@ -153367,6 +153427,34 @@
             "type": "boolean",
             "description": "Said to whoever reads it: THEY wrote this one, so they cannot publish it."
           },
+          "from": {
+            "type": "string",
+            "description": "2027-01-01 — where the text comes from, or who checked it, as its writer said it: what the second person holds it against."
+          },
+          "link": {
+            "type": "string",
+            "description": "Where it can be read there."
+          },
+          "noticeDays": {
+            "type": "number",
+            "description": "How many days ahead everybody is told of it before it starts. Absent: it starts when it is published.",
+            "enum": [
+              15,
+              30
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "The day it starts, once it was announced."
+          },
+          "system": {
+            "type": "string",
+            "description": "Put forward as the system's own text, word for word: which text that was."
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "Said of one that waits as the system's text: a release changed that text since, so this one is no longer it."
+          },
           "agreed": {
             "type": "number",
             "description": "How many people agreed to this version. Staff only."
@@ -153391,6 +153479,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64
+          },
+          "noticeDays": {
+            "type": "number",
+            "description": "2027-01-01 — told this many days before it starts; left out, it starts when it is published.",
+            "enum": [
+              15,
+              30
+            ]
           },
           "by": {
             "type": "string",

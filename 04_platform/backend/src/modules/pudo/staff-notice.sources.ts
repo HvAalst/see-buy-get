@@ -162,7 +162,11 @@ export interface NoticeReads {
    * 2026-12-09 — new versions of the Terms, the data page or cookies waiting for a second person to publish them (C2), each with
    * who wrote it. Not one a company of ours not yet switched on holds: that is published by the switch-on, and told there.
    */
-  documents?: { waitingForSecond(): Array<{ versionId: string; country?: string; writer: First }> };
+  documents?: {
+    waitingForSecond(): Array<{ versionId: string; key: string; country?: string; writer: First }>;
+    /** 2027-01-01 — what became of a text, for whoever wrote it. */
+    answers(now: number): Array<{ versionId: string; key: string; country?: string; became: 'published' | 'announced' | 'declined'; at: string; staffId: string }>;
+  };
   /**
    * 2026-12-13 — files of the staff library asked to be shared outside, waiting for a second member of staff: each with its
    * shelf (a country, or `*` for every country's) and who asked.
@@ -839,7 +843,16 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       decidedAt: 'POST sbg/documents/versions/:versionId/publish',
       group: 'second',
       screen: 'documents',
-      read: () => documents.waitingForSecond().map((d) => ({ id: `document:${d.versionId}`, ...(d.country ? { country: d.country } : {}), notFor: not(d.writer) })),
+      read: () => documents.waitingForSecond().map((d) => ({ id: `document:${d.versionId}`, ...(d.country ? { country: d.country } : {}), opens: d.key, notFor: not(d.writer) })),
+    });
+    // 2027-01-01 — and what became of it, to whoever wrote it: once, opening that text. One given back lay there until its writer happened to look.
+    add({
+      key: 'documentsAnswered',
+      route: 'GET sbg/documents',
+      at: 'items',
+      group: 'textanswered',
+      screen: 'documents',
+      read: (now) => documents.answers(now).map((a) => ({ id: `documentanswer:${a.versionId}:${a.at}`, ...(a.country ? { country: a.country } : {}), opens: a.key, onlyFor: [a.staffId], alone: true, says: a.became })),
     });
   }
   // 2026-12-13 — A FILE OF THE STAFF LIBRARY asked to be shared outside (a link, the Shop app) waits for a second member of

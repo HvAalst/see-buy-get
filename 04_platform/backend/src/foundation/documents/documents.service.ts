@@ -1,8 +1,12 @@
-import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
+import { staffIdOf } from '../entity/operator-account.service';
 import { sameSigner, type Signer } from '../entity/same-person';
+import { refused } from '../../modules/pudo/notice-words/refuse';
+import { said } from '../../modules/pudo/notice-words/say';
+import { daySaid } from '../../modules/pudo/shop-closure';
 import { catalogueEntry } from '../countries/catalogue';
 import { DOCUMENT_SEEDS } from './documents.seed';
 import {
@@ -12,6 +16,7 @@ import {
   documentPath,
   type AgreementDocument,
   type DocumentKind,
+  type DocumentState,
   type DocumentVersion,
   type PublishedDocument,
   type PublishedVersionLine,
@@ -29,6 +34,29 @@ export interface PublishOccasion {
   established?: { company: string };
 }
 
+const DAY_MS = 86_400_000;
+/** How often an announced version is looked at for its day. */
+const LOOK_EVERY_MS = 10 * 60_000;
+/** How long whoever wrote a version can still be told what became of it. */
+const TOLD_FOR_MS = 14 * DAY_MS;
+
+/** What is written of a version by whoever puts it forward. */
+export interface DocumentInput {
+  title: string;
+  body: string;
+  changeNote: string;
+  askAgain: boolean;
+  country?: string;
+  from?: string;
+  link?: string;
+  noticeDays?: number;
+}
+
+/** The first day a version can start that everybody is told of now: so many whole days later, and never part of one. */
+export function startsOnAfter(noticeDays: number, now: number): string {
+  return new Date(Math.ceil((now + noticeDays * DAY_MS) / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
+}
+
 /**
  * THE DOCUMENTS A SIGN-UP AGREES TO, AS VERSIONS STAFF WRITE (the user, 2026-10-25: "need cms from the staff console
  * and it's usual track of changes timestamped etc."). See documents.types.ts for what a version and a line are.
@@ -39,7 +67,8 @@ export interface PublishOccasion {
  * each document is inserted with the system; a country's own line starts the day staff write its first version.
  */
 @Injectable()
-export class DocumentsService implements OnApplicationBootstrap {
+export class DocumentsService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(DocumentsService.name);
   private readonly versions = new PersistentMap<string, DocumentVersion>('documents');
   /** Which ACCOUNT wrote each version — beside it, not on it: a version is read whole by everybody on staff. */
   private readonly writerKeys = new PersistentMap<string, string>('document-writer-keys');
@@ -50,9 +79,25 @@ export class DocumentsService implements OnApplicationBootstrap {
   private readonly systemSeen = new PersistentMap<string, { fingerprint: string; since: string }>('document-system-seen');
   /** Told of each version as it is published — the bell of everybody it concerns (pudo's DocumentNoticeService). */
   private readonly onPublished: Array<(version: DocumentVersion, occasion?: PublishOccasion) => void> = [];
+  /** 2027-01-01 — told of each version as it is announced, and of each announced one that was taken back before its day. */
+  private readonly onAnnounced: Array<(version: DocumentVersion) => void> = [];
+  private readonly onTakenBack: Array<(version: DocumentVersion) => void> = [];
+  private timer?: ReturnType<typeof setInterval>;
 
   onApplicationBootstrap(): void {
     this.seed();
+    this.timer = setInterval(() => {
+      try {
+        this.startDue();
+      } catch (err) {
+        this.logger.warn(`the announced versions were not looked at: ${(err as Error).message}`);
+      }
+    }, LOOK_EVERY_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
   }
 
   /**
@@ -92,6 +137,27 @@ export class DocumentsService implements OnApplicationBootstrap {
     this.onPublished.push(listener);
   }
 
+  /** Something to be told of every version announced: what comes, and from which day. */
+  whenAnnounced(listener: (version: DocumentVersion) => void): void {
+    this.onAnnounced.push(listener);
+  }
+
+  /** Something to be told of every announced version that was taken back before its day: what was in force stays so. */
+  whenTakenBack(listener: (version: DocumentVersion) => void): void {
+    this.onTakenBack.push(listener);
+  }
+
+  /** Telling people is not publishing: a listener that fails never takes the version back. */
+  private tell<A extends unknown[]>(listeners: Array<(...args: A) => void>, ...args: A): void {
+    for (const listener of listeners) {
+      try {
+        listener(...args);
+      } catch {
+        /* the others are told all the same */
+      }
+    }
+  }
+
   list(): DocumentVersion[] {
     return [...this.versions.values()];
   }
@@ -108,15 +174,17 @@ export class DocumentsService implements OnApplicationBootstrap {
     return published[published.length - 1];
   }
 
-  /** One published version of a line, by its number. */
+  /** One published version of a line, by its number; one that was announced can be read before its day. */
   published(kind: DocumentKind, number: number, country?: string): DocumentVersion {
-    const version = this.publishedOf(kind, country).find((v) => v.number === number);
+    const coming = this.announced(kind, country);
+    const version = coming?.number === number ? coming : this.publishedOf(kind, country).find((v) => v.number === number);
     if (!version) throw new GlosError('NOT_FOUND', `There is no version ${number} of that document`);
     return version;
   }
 
   /** What anybody may read of a published version: the text, its number and date, what changed. Never who wrote it. */
   publicView(version: DocumentVersion): PublishedDocument {
+    const coming = version.status === 'published' ? this.announced(version.kind, version.country) : undefined;
     return {
       key: documentKey(version.kind, version.country),
       kind: version.kind,
@@ -124,10 +192,13 @@ export class DocumentsService implements OnApplicationBootstrap {
       number: version.number!,
       title: version.title,
       body: version.body,
-      publishedAt: version.publishedAt!,
+      // One that has not started yet is dated by its day.
+      publishedAt: version.publishedAt ?? `${version.startsOn}T00:00:00.000Z`,
       changeNote: version.changeNote,
       askAgain: version.askAgain,
       path: documentPath(version.kind, version.country),
+      ...(version.status === 'announced' ? { startsOn: version.startsOn } : {}),
+      ...(coming ? { next: { number: coming.number!, title: coming.title, startsOn: coming.startsOn!, changeNote: coming.changeNote, askAgain: coming.askAgain } } : {}),
     };
   }
 
@@ -142,7 +213,7 @@ export class DocumentsService implements OnApplicationBootstrap {
   history(kind: DocumentKind, country?: string, reader?: Signer): DocumentVersion[] {
     return this.lineOf(kind, country)
       .sort((a, b) => Number(b.status === 'proposed') - Number(a.status === 'proposed') || b.writtenAt.localeCompare(a.writtenAt))
-      .map((v) => ({ ...v, ...(reader ? { mine: sameSigner(reader, this.writerOf(v)) } : {}) }));
+      .map((v) => ({ ...v, ...(this.outdated(v) ? { outdated: true } : {}), ...(reader ? { mine: sameSigner(reader, this.writerOf(v)) } : {}) }));
   }
 
   /**
@@ -151,6 +222,30 @@ export class DocumentsService implements OnApplicationBootstrap {
    */
   waitingForSecond(): Array<{ version: DocumentVersion; writer: Signer }> {
     return [...this.versions.values()].filter((v) => v.status === 'proposed').map((v) => ({ version: v, writer: this.writerOf(v) }));
+  }
+
+  /** 2027-01-01 — one put forward as the system's own text, while a release changed that text since: approved, it would be out of date the same day. */
+  private outdated(v: DocumentVersion): boolean {
+    return Boolean(v.status === 'proposed' && v.system && v.system !== systemFingerprint(v.kind));
+  }
+
+  /**
+   * 2027-01-01 — WHAT BECAME OF A VERSION, for whoever wrote it: published, announced for its day, or not published. Nobody told them before:
+   * a text given back with a reason lay there until its writer happened to look. Never of what they did themselves.
+   */
+  answers(now = Date.now()): Array<{ versionId: string; key: string; country?: string; became: 'published' | 'announced' | 'declined'; at: string; staffId: string }> {
+    return [...this.versions.values()].flatMap((v) => {
+      const staffId = staffIdOf(this.writerKeys.get(v.versionId));
+      if (!staffId || !v.decidedAt || now - Date.parse(v.decidedAt) >= TOLD_FOR_MS || v.decidedBy === v.writtenBy) return [];
+      // One announced starts by itself on its day: that is not told to its writer a second time.
+      const became = v.status === 'declined' ? 'declined' : v.noticeDays && v.startsOn ? 'announced' : 'published';
+      return [{ versionId: v.versionId, key: documentKey(v.kind, v.country), ...(v.country ? { country: v.country } : {}), became, at: v.decidedAt, staffId }];
+    });
+  }
+
+  /** The version of a line that was announced and has not started yet, if one is. */
+  announced(kind: DocumentKind, country?: string): DocumentVersion | undefined {
+    return this.lineOf(kind, country).find((v) => v.status === 'announced');
   }
 
   /** The version waiting for a second person on a line, if one is. One at a time: two would each undo the other. */
@@ -190,7 +285,7 @@ export class DocumentsService implements OnApplicationBootstrap {
    * it showed (`reads`): a page left open over a release showed an older one, and is told so instead of putting forward what nobody read. From
    * here it is a version like any other: it changes nothing until a different member of staff publishes it.
    */
-  proposeSystem(kind: DocumentKind, reads: string, writer: Signer, now = Date.now()): DocumentVersion {
+  proposeSystem(kind: DocumentKind, reads: string, writer: Signer, now = Date.now(), noticeDays?: number): DocumentVersion {
     this.requireKind(kind);
     if (reads !== systemFingerprint(kind)) {
       throw new GlosError('CONFLICT', 'A release changed the system’s text since this page was opened. Look at it once more, and then send it', { reason: 'system_text_changed' });
@@ -198,7 +293,7 @@ export class DocumentsService implements OnApplicationBootstrap {
     const { title, body } = systemText(kind);
     const news = DOCUMENT_SEEDS[kind].news;
     if (!news) throw new GlosError('INVALID_STATE', 'The system’s text has no note of its own that says what is new: start a new version from it, and write one', { reason: 'system_text_without_note' });
-    return this.propose(kind, { title, body, changeNote: news.changeNote, askAgain: news.askAgain }, writer, now);
+    return this.propose(kind, { title, body, changeNote: news.changeNote, askAgain: news.askAgain, noticeDays }, writer, now, reads);
   }
 
   /** The countries with a line of their own for any document — anything written, published or not. */
@@ -211,7 +306,7 @@ export class DocumentsService implements OnApplicationBootstrap {
    * publishes it. Refused when nothing in it differs from what is published, when another proposal for the same line is
    * already waiting, and without a note saying what changed: the note is what the history is read by.
    */
-  propose(kind: DocumentKind, input: { title: string; body: string; changeNote: string; askAgain: boolean; country?: string }, writer: Signer, now = Date.now()): DocumentVersion {
+  propose(kind: DocumentKind, input: DocumentInput, writer: Signer, now = Date.now(), system?: string): DocumentVersion {
     this.requireKind(kind);
     const country = this.requireCountry(input.country);
     const title = input.title.trim();
@@ -226,6 +321,9 @@ export class DocumentsService implements OnApplicationBootstrap {
     if (current && title === current.title.trim() && body === normaliseBody(current.body)) throw new GlosError('INVALID_INPUT', 'Nothing in it differs from the published version', { field: 'body' });
     const waiting = this.pending(kind, country);
     if (waiting) throw new GlosError('CONFLICT', `A new version written by ${waiting.writtenBy} is already waiting for a second person — publish or decline it first`);
+    const coming = this.announced(kind, country);
+    // Everybody was told what comes and when: a text written from the one in force would undo it without a word.
+    if (coming) throw refused('CONFLICT', said('refuse.documents.announced', { number: coming.number!, day: daySaid(coming.startsOn!) }), { reason: 'version_announced', startsOn: coming.startsOn });
     const version: DocumentVersion = {
       versionId: `dv_${randomBytes(6).toString('hex')}`,
       kind,
@@ -235,6 +333,10 @@ export class DocumentsService implements OnApplicationBootstrap {
       changeNote,
       // A country's first version is agreed to by everybody there whatever it says: there was nothing to agree to before.
       askAgain: current ? input.askAgain : true,
+      ...(input.from?.trim() ? { from: input.from.trim() } : {}),
+      ...(input.link?.trim() ? { link: input.link.trim() } : {}),
+      ...(input.noticeDays ? { noticeDays: input.noticeDays } : {}),
+      ...(system ? { system } : {}),
       status: 'proposed',
       ...(current ? { basedOn: current.versionId } : {}),
       writtenBy: writer.name.trim(),
@@ -248,21 +350,38 @@ export class DocumentsService implements OnApplicationBootstrap {
   /**
    * THE SECOND PERSON PUBLISHES IT. Never the one who wrote it. Refused when the line moved on since it was written:
    * publishing it would quietly undo whatever was published in between.
+   *
+   * 2027-01-01 — one that is told ahead is ANNOUNCED instead: the days are counted from now, not from when it was written, so that a text
+   * which waited a week for its second person is still told the whole time ahead. It has its number from now on, and starts by itself on its
+   * day. What is published as part of something bigger (a company switched on) starts with it.
    */
   publish(versionId: string, publisher: Signer, now = Date.now(), occasion?: PublishOccasion): DocumentVersion {
     const version = this.assertPublishable(versionId, publisher);
     const current = this.currentOrNone(version.kind, version.country);
     const at = new Date(now).toISOString();
-    Object.assign(version, { status: 'published', number: (current?.number ?? 0) + 1, decidedBy: publisher.name.trim(), decidedAt: at, publishedAt: at });
-    this.versions.set(version.versionId, version);
-    for (const tell of this.onPublished) {
-      try {
-        tell(version, occasion);
-      } catch {
-        // Telling people is not publishing: a listener that fails never takes the version back.
-      }
+    const decided = { number: (current?.number ?? 0) + 1, decidedBy: publisher.name.trim(), decidedAt: at };
+    if (version.noticeDays && !occasion) {
+      Object.assign(version, { ...decided, status: 'announced', startsOn: startsOnAfter(version.noticeDays, now) });
+      this.versions.set(version.versionId, version);
+      this.tell(this.onAnnounced, version);
+      return version;
     }
+    Object.assign(version, { ...decided, status: 'published', publishedAt: at });
+    this.versions.set(version.versionId, version);
+    this.tell(this.onPublished, version, occasion);
     return version;
+  }
+
+  /** 2027-01-01 — every announced version whose day has come starts: it is what everybody reads and agrees to from now on, and they are told. */
+  startDue(now = Date.now()): DocumentVersion[] {
+    const today = new Date(now).toISOString().slice(0, 10);
+    const due = [...this.versions.values()].filter((v) => v.status === 'announced' && v.startsOn! <= today);
+    for (const version of due) {
+      Object.assign(version, { status: 'published', publishedAt: new Date(now).toISOString() });
+      this.versions.set(version.versionId, version);
+      this.tell(this.onPublished, version);
+    }
+    return due;
   }
 
   /**
@@ -270,7 +389,7 @@ export class DocumentsService implements OnApplicationBootstrap {
    * publishes a version as part of something bigger (a company switched on), before any of that is done.
    */
   assertPublishable(versionId: string, publisher: Signer): DocumentVersion {
-    const version = this.requireProposed(versionId);
+    const version = this.requireWaiting(versionId);
     if (!publisher.name?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who you are — the second person is named just like the first');
     if (sameSigner(publisher, this.writerOf(version))) throw new GlosError('FORBIDDEN', `You wrote this version of ${version.title} — a different person must publish it`);
     const current = this.currentOrNone(version.kind, version.country);
@@ -280,14 +399,21 @@ export class DocumentsService implements OnApplicationBootstrap {
     return version;
   }
 
-  /** Say no — anybody, the writer withdrawing it included — and always with a reason that is kept. */
+  /**
+   * Say no — anybody, the writer withdrawing it included — and always with a reason that is kept. 2027-01-01 — one that was announced can be
+   * taken back until its day: everybody who was told that it comes is told that it does not.
+   */
   decline(versionId: string, decider: Signer, reason?: string, now = Date.now()): DocumentVersion {
-    const version = this.requireProposed(versionId);
+    const version = this.requireWaiting(versionId, ['proposed', 'announced']);
+    const told = version.status === 'announced';
     if (!decider.name?.trim()) throw new GlosError('FIELD_REQUIRED', 'Say who you are');
     const why = reason?.trim();
     if (!why) throw new GlosError('REASON_REQUIRED', 'Say why — a version declined is kept with its reason', { field: 'reason' });
     Object.assign(version, { status: 'declined', decidedBy: decider.name.trim(), decidedAt: new Date(now).toISOString(), reason: why });
+    // The number goes to whichever version starts next; the day stays on it, to say which one did not come.
+    delete version.number;
     this.versions.set(version.versionId, version);
+    if (told) this.tell(this.onTakenBack, version);
     return version;
   }
 
@@ -348,10 +474,10 @@ export class DocumentsService implements OnApplicationBootstrap {
       .sort((a, b) => a.number! - b.number!);
   }
 
-  private requireProposed(versionId: string): DocumentVersion {
+  private requireWaiting(versionId: string, states: readonly DocumentState[] = ['proposed']): DocumentVersion {
     const version = this.versions.get(versionId);
     if (!version) throw new GlosError('NOT_FOUND', 'No such version');
-    if (version.status !== 'proposed') throw new GlosError('INVALID_STATE', `That version was already ${version.status}`);
+    if (!states.includes(version.status)) throw new GlosError('INVALID_STATE', `That version was already ${version.status}`);
     return version;
   }
 

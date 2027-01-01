@@ -16,7 +16,8 @@ import { staffListOf } from '../staff';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import type { ZoneSetup } from '../zones';
 import { CompanyStep } from './CountryCompanyStep';
-import type { DocEntry } from './DocumentsScreen';
+import type { DocEntry } from '../documentSteps';
+import { CountryTextSteps } from './DocumentsScreen';
 import { CountryTickList, Testers } from './PresenceScreen';
 import { CountryRateSteps } from './ExchangeRateSteps';
 import { PartnerMoneyPanel, PartnerMoneySteps } from './PartnerMoneySteps';
@@ -62,6 +63,7 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
   const [pricing, setPricing] = useState(false);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [rating, setRating] = useState(false);
+  const [writing, setWriting] = useState(false);
 
   // The last one asked is the one that counts: another way or another partner may be chosen while the one before is still being read.
   const asked = useRef(0);
@@ -213,6 +215,21 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
     );
   }
 
+  // …and so have its terms of use, where somebody writes them in words of their own.
+  if (writing) {
+    return (
+      <CountryTextSteps
+        state={state}
+        actions={actions}
+        country={code}
+        onLeave={() => {
+          setWriting(false);
+          void load();
+        }}
+      />
+    );
+  }
+
   const way = chosen ?? wayOf(f.row, f.proposal);
   const steps = countrySteps(f, way, left);
   const ctx: CountryCtx = {
@@ -230,6 +247,7 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
     onPrices: () => setPricing(true),
     onMoney: () => setMoneyOpen(true),
     onRate: () => setRating(true),
+    onTerms: () => setWriting(true),
     busy,
     run,
     reload: async () => void (await load()),

@@ -10,6 +10,9 @@ export const EU_MEMBERS = [
 
 const EU = new Set<string>(EU_MEMBERS);
 
+/** Is this country a member of the European Union? */
+export const inEu = (country: string | undefined): boolean => EU.has(country?.trim().toUpperCase() ?? '');
+
 /** Two different countries both in the EU: the passage between them, or nothing. */
 export function euPassage(from: string | undefined, to: string | undefined): { fromCountry: string; toCountry: string } | null {
   const a = from?.trim().toUpperCase();

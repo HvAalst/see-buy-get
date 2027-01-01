@@ -34,7 +34,7 @@ import { BANKS_CREDIT, FROM_TAG, MARKET_CREDIT, changeLine, feedLines, moveLine,
 import { stamp, stampDay } from '../stamp';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { Done, Seconds, someOf } from './PartnerMoneyAccount';
-import { Fact, NotYet, OnFoot } from './countryStepCtx';
+import { Fact, NotYet, OnFoot, WhyNot } from './countryStepCtx';
 
 /**
  * 2027-01-01 — ONE CURRENCY'S RATE SET BY HAND, STEP BY STEP (the owner: "Build the exchange rates first"). Five steps that do the work, in
@@ -420,29 +420,6 @@ function AskedFacts({ v, list, q }: Pick<RateCtx, 'v' | 'list'> & { q: RatePropo
       </dl>
       <SlipSaid line={line} is={is} v={v} list={list} />
     </>
-  );
-}
-
-/** Why it is not used, or is taken back: asked before it goes. */
-function WhyNot({ label, hint, go, busy, onGo, onClose }: { label: string; hint?: string; go: string; busy: boolean; onGo: (why: string) => void; onClose: () => void }) {
-  const t = useT();
-  const [why, setWhy] = useState('');
-  return (
-    <div class="twr-before twr-before--wide">
-      <label class="cfield">
-        <span class="cfield__label">{label}</span>
-        <input id="fx-whynot" class="cinput" maxLength={500} value={why} onInput={(e) => setWhy(e.currentTarget.value)} />
-      </label>
-      {hint ? <p class="chint">{hint}</p> : null}
-      <span class="twr-panelend">
-        <button type="button" class="cbtn cbtn--primary" disabled={busy || why.trim().length < 5} onClick={() => onGo(why.trim())}>
-          {go}
-        </button>
-        <button type="button" class="cbtn cbtn--ghost" onClick={onClose}>
-          {t('common.cancel')}
-        </button>
-      </span>
-    </div>
   );
 }
 

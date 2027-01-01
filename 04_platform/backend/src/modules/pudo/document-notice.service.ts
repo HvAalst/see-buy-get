@@ -1,10 +1,11 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import { countryName, noticeOf, said } from './notice-words/say';
+import { countryName, noticeOf, said, type SayValue } from './notice-words/say';
+import { daySaid } from './shop-closure';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { DocumentsService, type PublishOccasion } from '../../foundation/documents/documents.service';
 import { MailService } from '../../foundation/mail/mail.service';
 import { AgreementService } from '../../foundation/documents/agreement.service';
-import { documentKey, documentPath, type DocumentVersion } from '../../foundation/documents/documents.types';
+import { documentKey, documentPath, type DocumentKind, type DocumentVersion } from '../../foundation/documents/documents.types';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
 import { CountryNoticeService } from './country-notice.service';
@@ -49,6 +50,13 @@ export class DocumentNoticeService {
     documents.whenPublished((version, occasion) => {
       void this.tellPublished(version, occasion).catch((err) => this.logger.warn(`telling a new ${version.kind} version failed: ${(err as Error).message}`));
     });
+    // 2027-01-01 — a version that starts on a day of its own: told when it is announced, and again on its day; and, taken back before it, that it does not come.
+    documents.whenAnnounced((version) => {
+      void this.tellComing(version).catch((err) => this.logger.warn(`telling a ${version.kind} version that comes failed: ${(err as Error).message}`));
+    });
+    documents.whenTakenBack((version) => {
+      void this.tellNotComing(version).catch((err) => this.logger.warn(`telling a ${version.kind} version that does not come failed: ${(err as Error).message}`));
+    });
   }
 
   /**
@@ -89,13 +97,49 @@ export class DocumentNoticeService {
     return [...dids];
   }
 
-  /** Tell everybody a published version concerns. Returns how many were told. */
-  async tellPublished(version: DocumentVersion, occasion?: PublishOccasion): Promise<number> {
-    if (version.status !== 'published' || !version.number) return 0;
+  /** Whom a version of this document concerns: the clearing agents for the code of conduct, everybody for the rest; a country's own, those there. */
+  concerned(kind: DocumentKind, country?: string): string[] {
+    return kind === 'conduct' ? this.conductRecipients(country) : this.recipients(country);
+  }
+
+  /** What a version is called in a notice: its title, with the country where that does not say it. */
+  private namedOf(version: DocumentVersion): { named: SayValue; whereSaid: SayValue } {
     const where = version.country ? catalogueEntry(version.country)?.name ?? version.country : undefined;
     // 2026-11-27 — the country by its own name in each language.
     const whereSaid = where && version.country ? countryName(where, version.country) : (where ?? '');
-    const named = where && !version.title.includes(where) ? said('documentNotice.named', { title: version.title, where: whereSaid }) : version.title;
+    return { named: where && !version.title.includes(where) ? said('documentNotice.named', { title: version.title, where: whereSaid }) : version.title, whereSaid };
+  }
+
+  /** The note its writer left, and the full stop it may lack. */
+  private noteOf(version: DocumentVersion): { note: string; dot: string } {
+    return { note: version.changeNote.replace(/\s*$/, ''), dot: /[.!?]$/.test(version.changeNote.trim()) ? '' : '.' };
+  }
+
+  /** One notice about a version in the bell of everybody it concerns: a newer one of the same line replaces an older one's on a phone. */
+  private async tellAll(version: DocumentVersion, notice: ReturnType<typeof noticeOf>, data: Record<string, unknown>): Promise<number> {
+    const key = documentKey(version.kind, version.country);
+    const payload = { kind: 'terms_updated' as const, ...notice, link: documentPath(version.kind, version.country), tag: `document:${key}`, data: { key, askAgain: version.askAgain, ...data } };
+    return this.notifications.notifyMany(this.concerned(version.kind, version.country).map((ownerDid) => ({ ownerDid, payload })));
+  }
+
+  /** 2027-01-01 — what comes, from which day, and what they will be asked then: told the moment it is announced, so that the whole time ahead is theirs. */
+  async tellComing(version: DocumentVersion): Promise<number> {
+    if (version.status !== 'announced' || !version.startsOn) return 0;
+    const starts = daySaid(version.startsOn);
+    const asked = said(!version.askAgain ? 'documentNotice.asked.read' : version.kind === 'conduct' ? 'documentNotice.coming.agreeConduct' : 'documentNotice.coming.agree');
+    return this.tellAll(version, noticeOf(said('documentNotice.coming.title', { named: this.namedOf(version).named, day: starts }), said('documentNotice.coming.body', { ...this.noteOf(version), day: starts, asked })), { number: version.number, startsOn: version.startsOn });
+  }
+
+  /** 2027-01-01 — it was taken back before its day: whoever was told that it comes is told that it does not. */
+  async tellNotComing(version: DocumentVersion): Promise<number> {
+    if (version.status !== 'declined' || !version.startsOn) return 0;
+    return this.tellAll(version, noticeOf(said('documentNotice.notComing.title', { named: this.namedOf(version).named }), said('documentNotice.notComing.body', { day: daySaid(version.startsOn) })), { startsOn: version.startsOn });
+  }
+
+  /** Tell everybody a published version concerns. Returns how many were told. */
+  async tellPublished(version: DocumentVersion, occasion?: PublishOccasion): Promise<number> {
+    if (version.status !== 'published' || !version.number) return 0;
+    const { named, whereSaid } = this.namedOf(version);
     const established = version.country ? occasion?.established?.company : undefined;
     // A country's first text is new to everybody there: not "a new version" of anything they read.
     const titleSaid = established
@@ -107,25 +151,9 @@ export class DocumentNoticeService {
     const asked = said(version.askAgain ? (conduct ? 'documentNotice.asked.agreeConduct' : 'documentNotice.asked.agree') : 'documentNotice.asked.read');
     const bodySaid = established
       ? said('documentNotice.established.body', { company: established, where: whereSaid, ask: said(version.askAgain ? 'documentNotice.established.askAgree' : 'documentNotice.established.askRead') })
-      : said('documentNotice.changed.body', { note: version.changeNote.replace(/\s*$/, ''), dot: /[.!?]$/.test(version.changeNote.trim()) ? '' : '.', asked });
+      : said('documentNotice.changed.body', { ...this.noteOf(version), asked });
     const notice = noticeOf(titleSaid, bodySaid);
-    const key = documentKey(version.kind, version.country);
-    let told = 0;
-    for (const did of conduct ? this.conductRecipients(version.country) : this.recipients(version.country)) {
-      try {
-        // One per line on a phone: a newer version replaces an older one's notice there; the inbox keeps them all.
-        await this.notifications.notify(did, {
-          kind: 'terms_updated',
-          ...notice,
-          link: documentPath(version.kind, version.country),
-          tag: `document:${key}`,
-          data: { key, number: version.number, askAgain: version.askAgain, ...(established ? { established } : {}) },
-        });
-        told += 1;
-      } catch (err) {
-        this.logger.warn(`a new ${key} version not told to ${did}: ${(err as Error).message}`);
-      }
-    }
+    const told = await this.tellAll(version, notice, { number: version.number, ...(established ? { established } : {}) });
     if (established && version.country) await this.mailEstablished(version.country, established, version.askAgain);
     return told;
   }

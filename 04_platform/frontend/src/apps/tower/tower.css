@@ -2273,6 +2273,12 @@
 
 .twr-before--wide {
   flex-basis: 100%;
+  grid-column: 1 / -1;
+}
+
+/* Ways to begin beside each other: each as tall as the tallest, its words and its button at the top of it. */
+.twr-choices > .twr-before {
+  align-content: start;
 }
 
 /* The way into the steps, on top of the page they are about. */
@@ -2359,6 +2365,51 @@
 .twr-line > svg {
   flex: none;
   margin-top: 3px;
+}
+
+/* What stands out in a text before it is sent: a sign and its sentence each, with the words it is about under it. */
+.twr-found {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twr-found > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.twr-found > li > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn-ink);
+}
+
+.twr-found > li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.twr-found p {
+  margin: 0;
+}
+
+.twr-found .cbtn {
+  justify-self: start;
+}
+
+.twr-found__said {
+  margin: 0;
+  padding-inline-start: 18px;
+  list-style: disc;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
 }
 
 /* What is still to do before a company can be switched on: a row each, that opens the place it is done in. */

@@ -50,6 +50,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   invoices: ['invoices'],
   // 2026-12-24 — one currency's exchange rate, in the console.
   rate: ['rate'],
+  // 2027-01-01 — one text under Terms and notices, in the console.
+  doc: ['doc'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.
   screen: ['screen'],
   // 2026-12-26 — the code a computer shows beside a sign-in, opened on a phone: connected under Settings.

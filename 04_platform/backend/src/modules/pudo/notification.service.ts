@@ -57,6 +57,9 @@ export function noticeDoneAt(n: Pick<NotificationRecord, 'readAt'>): number | un
   return Number.isFinite(at) ? at : undefined;
 }
 
+/** How many inboxes are written in one write where a whole country, or everybody, is told. */
+const TOLD_TOGETHER = 50;
+
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
@@ -266,18 +269,7 @@ export class NotificationService {
     // takes its place (a member of staff's "3 wait" becomes "4 wait"). What was read stays, as what happened.
     const tag = opts?.replaces && payload.tag ? payload.tag : undefined;
     if (tag) for (const old of this.inboxOfOwner.of(ownerDid)) if (old.ownerDid === ownerDid && old.tag === tag && !old.readAt) this.inbox.delete(old.id);
-    const record: NotificationRecord = {
-      id: `ntf_${randomBytes(8).toString('hex')}`,
-      ownerDid,
-      kind: payload.kind,
-      title: payload.title,
-      body: payload.body,
-      link: payload.link,
-      data: payload.data,
-      createdAt: new Date().toISOString(),
-      ...(payload.say ? { say: payload.say } : {}),
-      ...(tag ? { tag } : {}),
-    };
+    const record: NotificationRecord = { ...this.recordOf(ownerDid, payload), ...(tag ? { tag } : {}) };
     this.inbox.set(record.id, record);
     // 2026-12-09 — written inside an act's one write (together): in the inbox with the act's other records, and rung once that
     // write is kept — never for an act that was put back.
@@ -287,6 +279,43 @@ export class NotificationService {
     }
     await this.ring(ownerDid, payload, opts);
     return record;
+  }
+
+  /** A notice as the inbox keeps it. */
+  private recordOf(ownerDid: string, payload: NotificationPayload): NotificationRecord {
+    return {
+      id: `ntf_${randomBytes(8).toString('hex')}`,
+      ownerDid,
+      kind: payload.kind,
+      title: payload.title,
+      body: payload.body,
+      link: payload.link,
+      data: payload.data,
+      createdAt: new Date().toISOString(),
+      ...(payload.say ? { say: payload.say } : {}),
+    };
+  }
+
+  /**
+   * 2027-01-01 — MANY PEOPLE TOLD OF ONE THING: new terms, a country that opens. Each inbox was a write of its own with nobody let in between,
+   * and telling 731 people of a new text kept every other request waiting for 39 seconds where records are kept in files (a round trip to the
+   * database for each of them where they are not). Now fifty inboxes are one write, and whoever asks something is answered before the next fifty.
+   * Returns how many have it in their inbox; a phone that cannot be rung stops nobody else.
+   */
+  async notifyMany(notices: ReadonlyArray<{ ownerDid: string; payload: NotificationPayload }>): Promise<number> {
+    let told = 0;
+    for (let from = 0; from < notices.length; from += TOLD_TOGETHER) {
+      const some = notices.slice(from, from + TOLD_TOGETHER);
+      try {
+        this.inbox.setMany(some.map((n) => this.recordOf(n.ownerDid, { ...n.payload, ...(n.payload.data ? { data: { ...n.payload.data } } : {}) })).map((r) => [r.id, r] as const));
+        told += some.length;
+        await Promise.all(some.map((n) => this.ring(n.ownerDid, n.payload).catch((err: Error) => this.logger.warn(`${n.payload.kind} not rung for ${n.ownerDid}: ${err.message}`))));
+      } catch (err) {
+        this.logger.warn(`${some[0].payload.kind} not told to ${some.length} people: ${(err as Error).message}`);
+      }
+      await new Promise((next) => setImmediate(next));
+    }
+    return told;
   }
 
   /** A notice in the inbox, rung: the live screens told, and the owner's devices pushed where they are to be. */

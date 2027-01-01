@@ -157,6 +157,7 @@ export const AR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'شروط الاستخدام',
   'refuse.agreement.word.privacy': 'ما يحدث لبياناتك',
   'refuse.agreement.word.cookies': 'بيان ملفات تعريف الارتباط',
+  'refuse.documents.announced': 'أُعلن عن الإصدار {number} ويبدأ في {day}. انتظر حتى ذلك اليوم، أو اسحبه أولًا',
   'refuse.agreement.word.conduct': 'مدونة السلوك الخاصة بالمخلّصين الجمركيين',
   'refuse.agreement.wordForCountry': '{word} في {country}',
   'refuse.agreement.readAndAgreeToFirst': 'اقرأ {words} ووافق عليها أولًا',

@@ -2153,6 +2153,27 @@
    "case": "Sara orders two dresses from two sellers in Nairobi and is taken to hospital. Both parcels go back, and her number is held back for 90 days. She needs shoes for her daughter and cannot order them. In the same week the owner of a brand tells us that Hana’s bag is a copy. Our staff take it down; Hana says that it is real and that she has lost her income.",
    "meanwhile": "We say the rule before the order and on the order itself, and every refusal names the parcel it is about and how to write to us. Our staff see it beside the parcel and let somebody order again with one tap. Nobody but that buyer and our staff learns of it: a seller reads nothing of it. A seller whose thing was taken down reads why, and can write to us; staff put it back with one tap. We ask the lawyer, and do not wait: a country can turn the count off at once.",
    "source": "The owner, 31 December 2026: “build the photo check and buyer limit”. Regulation (EU) 2016/679, article 22; Regulation (EU) 2022/2065, articles 6, 16, 17, 20 and 23; Directive 2011/83/EU, articles 9 and 14; Kenya: Data Protection Act 2019, section 35; Uganda: Data Protection and Privacy Act 2019, section 27; Ethiopia: Personal Data Protection Proclamation 1321/2024."
+  },
+  {
+   "id": "L127",
+   "area": "terms",
+   "when": "before-country",
+   "status": "open",
+   "nations": [
+    "all",
+    "NL",
+    "BG",
+    "EU",
+    "KE",
+    "UG",
+    "TZ",
+    "ET"
+   ],
+   "q": "How a change of our terms of use is told, and when it counts. From 1 January 2027 a new version of a text can be announced: everybody it is for reads in the bell of their app what changes and from which day, the page on our site says the same and lets them read the new text, and until that day the old version counts. Our staff choose: at once, 15 days ahead or 30 days ahead. Regulation (EU) 2019/1150, article 3, says as we read it that a platform tells the businesses that sell to people through it of changed terms on a durable medium, at least 15 days ahead, and that a change made without it does not count. We know this from secondary sources and did not check the text of the law itself. (1) Does this rule cover us, and for whom: a seller with an order link, a shop, a hub, a carrier, a partner, a clearing agent? Does it cover the code of conduct too? (2) Is a notice in the bell of the app, with a page that keeps every version, a durable medium, or must it be an email? (3) Is 15 days enough, or must it be longer where somebody has to change how they work? May somebody end their contract within those days, and must the notice say so? (4) Which changes need no days ahead: a change of the law itself, a danger, clearer words? (5) Everybody has one general text, so a change that is announced for a seller in Utrecht comes on the same day for a driver in Nairobi. Is that right, or do other countries ask for more: Kenya, Uganda, Tanzania and Ethiopia? (6) For people who are not a business: is being asked to agree at their next opening enough, and what counts for a parcel that is under way on that day, the old version or the new one? (7) A proposal of the European Commission (the Digital Omnibus, 2025/0360(COD)) would repeal this regulation. Should we keep the 15 days all the same?",
+   "moment": "Before a changed version of the terms of use is published while businesses in the European Union sell to people through us.",
+   "case": "On 1 March we publish terms that say a parcel waits 3 days at no charge where it was 7. A seller in Sofia has forty parcels on shelves that day, is charged for the waiting, and writes that nobody told them beforehand.",
+   "meanwhile": "The console says at the choice that in the European Union people have to be told 15 days ahead, and offers it with one tap. It does not stop anybody: staff can still publish at once, and a second person reads that they chose so. Every version stays readable, with who published it and when. We ask the lawyer, and do not wait.",
+   "source": "The owner, 1 January 2027: “after the push continue with publishing terms”. Regulation (EU) 2019/1150, article 3, by secondary sources only (the Competition and Consumer Protection Commission of Ireland, and law firms); Directive 2011/83/EU; the proposal 2025/0360(COD)."
   }
  ]
 }

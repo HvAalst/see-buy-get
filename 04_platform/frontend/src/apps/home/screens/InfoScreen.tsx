@@ -29,6 +29,9 @@ function countryAsked(): string | undefined {
   }
 }
 
+/** A day of the calendar: the same day for every reader, whatever their clock says. */
+const daySaid = (day: string): string => formatDate(`${day}T00:00:00.000Z`, { dateStyle: 'medium', timeZone: 'UTC' });
+
 /**
  * THE TERMS OF USE, YOUR DATA, OR COOKIES — as staff published them in the console (the user, 2026-10-25), with which
  * version it is and what changed. Built with the words the server had when the site was built, then read again: a
@@ -38,6 +41,9 @@ function countryAsked(): string | undefined {
  * GENERAL, AND EACH COUNTRY'S OWN (the user, 2026-10-25: "general terms of use, global, and specific terms of use"): the
  * page is the general text, and lists the countries that add a text of their own; `?country=KE` is Kenya's, said to be
  * read together with the general one.
+ *
+ * 2027-01-01 — A VERSION THAT COMES is said on top, with its day and what changes, and can be read before it: who has to live by it has those
+ * days to read it in.
  */
 function NoticePage({ which }: { which: Notice }) {
   const t = useT();
@@ -81,6 +87,7 @@ function NoticePage({ which }: { which: Notice }) {
   const general = NOTICES[which].path;
   const latest = current ?? doc?.number ?? null;
   const old = doc && latest !== null && doc.number < latest;
+  const coming = doc && !doc.startsOn && !old ? doc.next : undefined;
   return (
     <article class="land pg">
       <header class="pg__head">
@@ -94,7 +101,28 @@ function NoticePage({ which }: { which: Notice }) {
             </a>
           </p>
         ) : null}
-        {doc ? <p class="pg__asof">{t('pages.notice.version', { number: doc.number, date: formatDate(doc.publishedAt) })}</p> : null}
+        {doc ? <p class="pg__asof">{doc.startsOn ? t('pages.notice.starts', { number: doc.number, date: daySaid(doc.startsOn) }) : t('pages.notice.version', { number: doc.number, date: formatDate(doc.publishedAt) })}</p> : null}
+        {coming ? (
+          <>
+            <p class="pg__old">
+              {t('pages.notice.comes', { number: coming.number, date: daySaid(coming.startsOn) })}{' '}
+              <button type="button" class="land__link pg__btn" onClick={() => openVersion(coming.number)}>
+                {t('pages.notice.readVersion', { number: coming.number })}
+              </button>
+            </p>
+            <p class="pg__changed">
+              {t('pages.notice.comesNote', { note: '' }).trim()} <bdi>{coming.changeNote}</bdi>
+            </p>
+          </>
+        ) : null}
+        {doc?.startsOn && latest !== null ? (
+          <p class="pg__old">
+            {t('pages.notice.notYet', { date: daySaid(doc.startsOn) })}{' '}
+            <button type="button" class="land__link pg__btn" onClick={() => openVersion(latest)}>
+              {t('pages.notice.current')}
+            </button>
+          </p>
+        ) : null}
         {old ? (
           <p class="pg__old">
             {t('pages.notice.reading', { number: doc.number, date: formatDate(doc.publishedAt) })}{' '}

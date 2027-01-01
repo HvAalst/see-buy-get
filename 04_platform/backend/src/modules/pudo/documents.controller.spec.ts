@@ -3,6 +3,9 @@ import { AgreementService } from '../../foundation/documents/agreement.service';
 import { DOCUMENT_SEEDS } from '../../foundation/documents/documents.seed';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import type { DocumentVersion } from '../../foundation/documents/documents.types';
+import type { OperatorAccountService } from '../../foundation/entity/operator-account.service';
+import type { CountryTermsService } from './country-terms.service';
+import type { DocumentNoticeService } from './document-notice.service';
 import { DocumentsController } from './documents.controller';
 
 /*
@@ -59,5 +62,36 @@ describe('Terms and notices as staff read them: the system’s own text beside t
     expect(line.pending).toMatchObject({ versionId: sent.versionId, mine: true });
     expect(line.current?.number).toBe(1);
     expect(() => controller.proposeSystem('contract', { reads: system.reads }, operator)).toThrow(/No such document/);
+  });
+
+  // 2027-01-01 — what the steps for publishing a text are made of: whom it is told to, whom it stops, who can be the second person, and what comes.
+  it('says how many a text is told to, how many agreed to it, who can publish it beside the reader, what comes, and how our companies are called', () => {
+    const agreements = new AgreementService(documents);
+    agreements.record('person:one', { terms: 1 }, 'test');
+    agreements.record('person:two', { terms: 1 }, 'test');
+    const sister = { entityId: 'sbg-ke', kind: 'sister', jurisdiction: 'KE', name: 'SeeBuyGet Kenya' };
+    const on = (operatorId: string, name: string, roles: string[], countries: string[]) => ({ operatorId, name, roles, countries });
+    const full = new DocumentsController(
+      documents,
+      agreements,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { list: () => [sister, { entityId: 'group', kind: 'mother' }] } as never,
+      { heldFor: () => undefined, namesOf: () => ['SeeBuyGet Kenya', 'SeeBuyGet Kenya Limited'] } as unknown as CountryTermsService,
+      { concerned: (kind: string, country?: string) => (kind === 'terms' && !country ? ['a', 'b', 'c'] : []) } as unknown as DocumentNoticeService,
+      { onStaff: () => [on('amina', 'Amina Otieno', ['admin'], ['*']), on('brian', 'Brian Kamau', ['admin'], ['*']), on('grace', 'Grace', ['admin'], ['KE']), on('sara', 'Sara', ['support'], ['*'])] } as unknown as OperatorAccountService,
+    );
+    const v = full.propose('terms', { title: 'Terms of use', body: 'New', changeNote: 'New', askAgain: true, noticeDays: 15, from: 'Our lawyer' }, operator);
+    expect(v).toMatchObject({ noticeDays: 15, from: 'Our lawyer' });
+    documents.publish(v.versionId, brian, T0 + 60_000);
+    const { items, companies } = full.staffDocuments(operator);
+    // Only administration of every country publishes a text: never the reader, never one of another role or of one country.
+    expect(items[0]).toMatchObject({ key: 'terms', people: 3, agreedEver: 2, seconds: ['Brian Kamau'], current: { number: 1 }, next: { number: 2, status: 'announced', startsOn: '2026-12-24' } });
+    expect(items[1]).toMatchObject({ key: 'privacy', people: 0, agreedEver: 0 });
+    expect(items[1]).not.toHaveProperty('next');
+    expect(companies).toEqual([{ country: 'KE', names: ['SeeBuyGet Kenya', 'SeeBuyGet Kenya Limited'] }]);
   });
 });

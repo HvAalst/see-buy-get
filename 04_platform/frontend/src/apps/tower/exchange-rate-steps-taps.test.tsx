@@ -189,7 +189,7 @@ describe('an exchange rate by hand, step by step', () => {
     const go = () => [...host.querySelectorAll<HTMLButtonElement>('button.cbtn--primary')].find((b) => b.textContent === t('tower.fxrates.decline'))!;
     expect([go().disabled, button(t('tower.fxrates.approve'))!.disabled]).toEqual([true, true]);
     expect(said()).toContain(t('tower.fx.why.reads', { by: AMINA }));
-    await type('fx-whynot', 'The bank writes 130');
+    await type('whynot', 'The bank writes 130');
     await tap(go());
     await settle();
     expect(calls[1]).toEqual(['decline', 'KES', { reason: 'The bank writes 130', by: BRIAN }]);
@@ -199,7 +199,7 @@ describe('an exchange rate by hand, step by step', () => {
     await ask('133');
     await press(t('tower.fxrates.ask'));
     await press(t('tower.fxrates.takeBack'));
-    await type('fx-whynot', 'I read the wrong day');
+    await type('whynot', 'I read the wrong day');
     await press(t('tower.fxrates.takeBack'));
     expect(calls[3]).toEqual(['decline', 'KES', { reason: 'I read the wrong day', by: AMINA }]);
     expect(said()).toContain(t('tower.fx.tookBack'));

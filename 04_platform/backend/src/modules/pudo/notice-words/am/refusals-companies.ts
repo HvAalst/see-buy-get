@@ -157,6 +157,7 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'የአጠቃቀም ደንቦች',
   'refuse.agreement.word.privacy': 'በመረጃዎ ላይ የሚሆነው',
   'refuse.agreement.word.cookies': 'የኩኪ መግለጫ',
+  'refuse.documents.announced': 'ስሪት {number} ተነግሯል፣ በ{day} ይጀምራል። እስከዚያ ይጠብቁ፣ ወይም መጀመሪያ መልሱት',
   'refuse.agreement.word.conduct': 'የጉምሩክ አስፈጻሚዎች የሥነ ምግባር ደንብ',
   'refuse.agreement.wordForCountry': 'የ{country} {word}',
   'refuse.agreement.readAndAgreeToFirst': 'መጀመሪያ {words} አንብበው ይስማሙ',

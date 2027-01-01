@@ -159,6 +159,7 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.agreement.word.terms': 'the terms of use',
   'refuse.agreement.word.privacy': 'what happens to your data',
   'refuse.agreement.word.cookies': 'the cookie statement',
+  'refuse.documents.announced': 'Version {number} was announced, and starts on {day}. Wait until then, or take it back first',
   'refuse.agreement.word.conduct': 'the code of conduct for clearing agents',
   'refuse.agreement.wordForCountry': '{word} for {country}',
   'refuse.agreement.readAndAgreeToFirst': 'Read and agree to {words} first',

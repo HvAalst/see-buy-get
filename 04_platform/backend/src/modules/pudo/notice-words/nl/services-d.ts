@@ -302,6 +302,12 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.established.askAgree': 'je wordt gevraagd ermee akkoord te gaan de volgende keer dat je de app opent.',
   'documentNotice.established.askRead': 'ze staan er om te lezen.',
   'documentNotice.changed.body': '{note}{dot} {asked}',
+  'documentNotice.coming.title': '{named}: nieuw vanaf {day}',
+  'documentNotice.coming.body': '{note}{dot} Dit geldt vanaf {day}; tot dan verandert er niets. {asked}',
+  'documentNotice.coming.agree': 'Vanaf die dag vraagt de app je ermee akkoord te gaan.',
+  'documentNotice.coming.agreeConduct': 'Ga er vanaf die dag mee akkoord op je Inklaarbureau, onder Wat je inklaart, om vermeld te blijven waar handelaren een douane-expediteur zoeken.',
+  'documentNotice.notComing.title': '{named}: de nieuwe versie komt er niet',
+  'documentNotice.notComing.body': 'De versie die op {day} zou ingaan, is teruggenomen. Wat je nu hebt, blijft zoals het is.',
 
   'ourGln.title.shop': 'Je afhaalpunt heeft zijn GS1-locatienummer',
   'ourGln.title.hub': 'Je hub heeft zijn GS1-locatienummer',

@@ -76,14 +76,14 @@ export function inlineParts(text: string): Array<{ kind: 'text' | 'bold'; text: 
   return parts;
 }
 
-function Inline({ text }: { text: string }) {
+function Inline({ text, page }: { text: string; page?: (path: string) => string }) {
   return (
     <>
       {inlineParts(text).map((p, i): ComponentChildren =>
         p.kind === 'bold' ? (
           <strong key={i}>{p.text}</strong>
         ) : p.kind === 'link' ? (
-          <a key={i} href={p.href} {...(/^https?:/i.test(p.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+          <a key={i} href={page && p.href.startsWith('/') ? page(p.href) : p.href} {...(page || /^https?:/i.test(p.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             {p.text}
           </a>
         ) : (
@@ -94,15 +94,19 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-/** The whole text, drawn. `headingLevel` 2 makes `## ` an <h2>; a sheet whose title is the <h2> passes 3. */
-export function Markdown({ text, class: cls, headingLevel = 2 }: { text: string; class?: string; headingLevel?: 2 | 3 }) {
+/**
+ * The whole text, drawn. `headingLevel` 2 makes `## ` an <h2>; a sheet whose title is the <h2> passes 3. `page`: where a page of ours is, for a
+ * text read on another address than the site's (the console): it opens beside what is being written, never in its place.
+ */
+export function Markdown({ text, class: cls, headingLevel = 2, page }: { text: string; class?: string; headingLevel?: 2 | 3; page?: (path: string) => string }) {
   return (
-    <div class={cls ?? 'md'}>
+    // The text is in one language, whoever reads it: it runs its own way on a page that runs the other.
+    <div class={cls ?? 'md'} dir="auto">
       {markdownBlocks(text).map((b, i) => {
         if ('items' in b) {
           const items = b.items.map((item, j) => (
             <li key={j}>
-              <Inline text={item} />
+              <Inline text={item} page={page} />
             </li>
           ));
           return b.kind === 'ul' ? <ul key={i}>{items}</ul> : <ol key={i}>{items}</ol>;
@@ -110,7 +114,7 @@ export function Markdown({ text, class: cls, headingLevel = 2 }: { text: string;
         if (b.kind === 'p') {
           return (
             <p key={i}>
-              <Inline text={b.text} />
+              <Inline text={b.text} page={page} />
             </p>
           );
         }
@@ -118,7 +122,7 @@ export function Markdown({ text, class: cls, headingLevel = 2 }: { text: string;
         const H = (`h${level}` as unknown) as 'h2';
         return (
           <H key={i}>
-            <Inline text={b.text} />
+            <Inline text={b.text} page={page} />
           </H>
         );
       })}

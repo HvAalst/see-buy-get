@@ -302,6 +302,12 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.established.askAgree': 'ще бъдете помолени да се съгласите с тях следващия път, когато го отворите.',
   'documentNotice.established.askRead': 'има ги, за да ги прочетете.',
   'documentNotice.changed.body': '{note}{dot} {asked}',
+  'documentNotice.coming.title': '{named}: ново от {day}',
+  'documentNotice.coming.body': '{note}{dot} Започва на {day}, а дотогава нищо не се променя. {asked}',
+  'documentNotice.coming.agree': 'От този ден приложението ще Ви помоли да се съгласите.',
+  'documentNotice.coming.agreeConduct': 'От този ден се съгласете с него в Митническото бюро, в „Какво освобождавате“, за да останете в списъка, където търговците търсят агент.',
+  'documentNotice.notComing.title': '{named}: новата версия няма да дойде',
+  'documentNotice.notComing.body': 'Версията, която щеше да започне на {day}, беше оттеглена. Това, което имате сега, остава същото.',
 
   'ourGln.title.shop': 'Вашата точка за получаване има своя GS1 номер на местоположение',
   'ourGln.title.hub': 'Вашият хъб има свой GS1 номер на местоположение',

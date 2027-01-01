@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
 import { Markdown } from '../../../shared/documents/markdown';
+import { sitePage } from '../../../shared/frontDoor';
 import { narrow, type SbgError } from '../../../lib/sbg';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
@@ -183,7 +184,7 @@ function NewCompany({ f, way, country, goTo, setCompany, reload, state, actions 
 }
 
 /** Its terms of use, from its own record, put forward in one press; published by the approval that switches it on. */
-function TermsPart({ f, country, busy, run, leaveTo, api }: CountryCtx) {
+function TermsPart({ f, country, busy, run, onTerms, api }: CountryCtx) {
   const t = useT();
   const [draft, setDraft] = useState<{ title: string; body: string; changeNote: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -214,7 +215,7 @@ function TermsPart({ f, country, busy, run, leaveTo, api }: CountryCtx) {
           <details>
             <summary>{t('tower.oc.co.terms.read')}</summary>
             <div class="twr-oc__terms">
-              <Markdown text={draft.body} />
+              <Markdown text={draft.body} page={sitePage} />
             </div>
           </details>
           {early ? null : (
@@ -227,10 +228,10 @@ function TermsPart({ f, country, busy, run, leaveTo, api }: CountryCtx) {
                 undo: t('tower.oc.co.terms.b.undo'),
               }}
             >
-              <button type="button" class="cbtn cbtn--primary" disabled={busy !== null} onClick={() => void run('terms', () => api.proposeDocument('terms', { title: draft.title, body: draft.body, changeNote: draft.changeNote, askAgain: true, country: f.code, ...(f.me ? { by: f.me } : {}) }), t('tower.oc.co.terms.done'))}>
+              <button type="button" class="cbtn cbtn--primary" disabled={busy !== null} onClick={() => void run('terms', () => api.proposeDocument('terms', { title: draft.title, body: draft.body, changeNote: draft.changeNote, askAgain: true, from: t('tower.dt.from.record', { company: record?.legalName ?? '' }), country: f.code, ...(f.me ? { by: f.me } : {}) }), t('tower.oc.co.terms.done'))}>
                 {t('tower.oc.co.terms.put')}
               </button>
-              <button type="button" class="cbtn cbtn--ghost" onClick={() => leaveTo('documents')}>
+              <button type="button" class="cbtn cbtn--ghost" onClick={onTerms}>
                 {t('tower.oc.co.terms.own')}
               </button>
             </BeforeItHappens>

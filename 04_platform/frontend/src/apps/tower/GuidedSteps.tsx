@@ -19,6 +19,8 @@ export interface GuidedStep<K extends string> {
   state: StepState;
   /** Whether it can be opened: a step whose own needs are not there yet cannot. */
   open: boolean;
+  /** Its state in words of its own, where the usual ones are not true: it waits for a day, and for nobody. */
+  said?: string;
 }
 
 /** Each state in words, for whoever hears the page or does not go by its look: a tick, a filled mark, an outline, a clock; `skip`: not needed. */
@@ -56,7 +58,7 @@ export function GuidedSteps<K extends string>({ title, steps, at, onAt, onLeave,
               </span>
               <span class="twr-steps__words">
                 <span class="twr-steps__name">{s.name}</span>
-                <span class="twr-steps__state">{t(STATE_WORDS[s.state])}</span>
+                <span class="twr-steps__state">{s.said ?? t(STATE_WORDS[s.state])}</span>
               </span>
             </button>
           </li>
@@ -157,6 +159,11 @@ export const LOOKUPS = {
   rateLine: ['tower.look.rateLine', 'tower.look.rateLine.1', 'tower.look.rateLine.2'],
   rateDay: ['tower.look.rateDay', 'tower.look.rateDay.1', 'tower.look.rateDay.2'],
   rateSecond: ['tower.look.rateSecond', 'tower.look.rateSecond.1', 'tower.look.rateSecond.2'],
+  sysText: ['tower.look.sysText', 'tower.look.sysText.1', 'tower.look.sysText.2'],
+  textFrom: ['tower.look.textFrom', 'tower.look.textFrom.1', 'tower.look.textFrom.2'],
+  askAgain: ['tower.look.askAgain', 'tower.look.askAgain.1', 'tower.look.askAgain.2', 'tower.look.askAgain.3'],
+  ahead: ['tower.look.ahead', 'tower.look.ahead.1', 'tower.look.ahead.2'],
+  textSecond: ['tower.look.textSecond', 'tower.look.textSecond.1', 'tower.look.textSecond.2'],
 } as const satisfies Record<string, readonly MessageKey[]>;
 export type LookupKey = keyof typeof LOOKUPS;
 

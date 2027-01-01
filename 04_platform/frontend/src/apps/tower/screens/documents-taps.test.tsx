@@ -1,294 +1,415 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../../shared/i18n';
 import { tap, withText } from '../../../shared/taps';
-import { DocumentsScreen, type DocEntry, type DocumentKind, type DocVersion } from './DocumentsScreen';
+import { startsOnAfter, type DocEntry, type DocumentKind, type DocVersion } from '../documentSteps';
 import { stampDay } from '../stamp';
+import type { TowerActions, TowerState } from '../useTowerApp';
+import { CountryTextSteps, DocumentsScreen } from './DocumentsScreen';
 
 /*
- * 2026-12-08 — W2, THE SYSTEM'S OWN TEXT BESIDE THE VERSION IN FORCE, TAPPED THROUGH (the owner: "Still many weaknesses,
- * fix them as well"): a release changes the text a new server starts with, never the version in force — and nothing said
- * so. Terms and notices now says it beside that version, shows the difference, and starts a new version from it, written
- * by one member of staff and published by a different one. A draft kept in the browser is never dropped unasked.
+ * TERMS AND NOTICES, TAPPED THROUGH BY TWO OF US (2026-12-08, the system's own text beside the version in force; 2026-12-28, published as it is;
+ * 2027-01-01, step by step: the owner, "after the push continue with publishing terms"). A small server that keeps the texts, and each act seen
+ * in what comes back to the other. Held here is what walking it found: nobody was made to read what they published; "everybody must agree" was
+ * a small tick at the foot of a form; a figure the system does not keep to went unseen; where a text came from was asked nowhere; a version
+ * could only start the moment it was published; and whoever wrote it could be the one it waited for.
  */
+const AMINA = 'Amina Otieno';
+const BRIAN = 'Brian Kamau';
 const TITLES: Record<DocumentKind, string> = { terms: 'Terms of use', privacy: 'Your data at SeeBuyGet', cookies: 'Cookies', conduct: 'Code of conduct for clearing agents' };
-const IN_FORCE = 'Opening words.\n\n## Who you agree with\n\n- An old promise.';
-const SYSTEM = { title: 'Terms of use', body: 'Opening words.\n\n## Who you agree with\n\n- A new promise.', since: '2026-12-08T05:00:00.000Z' };
+const IN_FORCE = 'Opening words.\n\n## What waits\n\n- A parcel waits at the shop for 3 days at no charge.\n\n## Money\n\n- A payment goes out after a person approved it.';
+const NEW = `${IN_FORCE}\n- It is shown in your app on the same day.`;
+const SYSTEM = { title: 'Terms of use', body: NEW, since: '2026-12-08T05:00:00.000Z', reads: 'text-of-today', news: { changeNote: 'New: a payment is shown in your app.', askAgain: true } };
 
-/** The same text on a server that carries a note for it: it can be published as it is (2026-12-28). */
-const READY = { ...SYSTEM, reads: 'text-of-today', news: { changeNote: 'New: what waiting at a shop costs.', askAgain: true } };
-
-const version = (over: Partial<DocVersion> = {}): DocVersion => ({
-  versionId: 'dv_terms1',
-  kind: 'terms',
-  number: 1,
-  title: 'Terms of use',
-  body: IN_FORCE,
-  changeNote: 'The first version, inserted with the system.',
-  askAgain: true,
-  status: 'published',
-  writtenBy: 'SeeBuyGet (inserted with the system)',
-  writtenAt: '2026-10-25T09:00:00.000Z',
-  publishedAt: '2026-10-25T09:00:00.000Z',
-  source: 'seed',
-  agreed: 3,
-  ...over,
-});
+const version = (over: Partial<DocVersion> = {}): DocVersion => ({ versionId: 'dv_terms1', kind: 'terms', number: 1, title: 'Terms of use', body: IN_FORCE, changeNote: 'The first version, inserted with the system.', askAgain: true, status: 'published', writtenBy: 'SeeBuyGet (inserted with the system)', writtenAt: '2026-10-25T09:00:00.000Z', publishedAt: '2026-10-25T09:00:00.000Z', source: 'seed', agreed: 3, ...over });
 const lineOf = (kind: DocumentKind, over: Partial<DocEntry> = {}): DocEntry => {
   const current = version({ versionId: `dv_${kind}1`, kind, title: TITLES[kind] });
-  return { key: kind, kind, path: `/${kind}/`, current, versions: [current], ...over };
+  return { key: kind, kind, path: `/${kind}/`, current, people: 731, agreedEver: 34, versions: [current], ...over };
 };
-const waiting = (over: Partial<DocVersion> = {}): DocVersion => ({
-  ...version({ versionId: 'dv_terms2', status: 'proposed', number: undefined, source: undefined, agreed: undefined, writtenBy: 'Brian Kamau', writtenAt: '2026-12-08T06:00:00.000Z', publishedAt: undefined, basedOn: 'dv_terms1', changeNote: 'Clearer words', askAgain: false }),
-  ...over,
-});
 
-const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
-
-describe('Terms and notices: the system’s own text beside the version in force', () => {
+describe('terms and notices, step by step', () => {
   let host: HTMLElement;
+  let me: string;
   let items: DocEntry[];
-  let proposeDocument: ReturnType<typeof vi.fn>;
-  let proposeSystemText: ReturnType<typeof vi.fn>;
+  let staff: string[];
+  let calls: Array<[string, ...unknown[]]>;
+  let refuse: string | null;
   /** A release since the page was opened: what the server says once, and the line as it reads from then on. */
-  let released: DocEntry[] | null = null;
-  const mount = async (lines: DocEntry[]) => {
-    items = lines;
-    proposeDocument = vi.fn(async (_kind: string, body: { title: string; body: string; changeNote: string }) => {
-      // What the server answers next: the version proposed now waits for a second person.
-      const pending = waiting({ title: body.title, body: body.body, changeNote: body.changeNote, writtenBy: 'Amina Otieno', mine: true });
-      items = items.map((l) => (l.key === 'terms' ? { ...l, pending, versions: [pending, ...l.versions] } : l));
-      return { data: pending };
-    });
-    proposeSystemText = vi.fn(async (_kind: string, reads: string) => {
-      if (released) {
-        items = released;
-        released = null;
-        return { error: { code: 'CONFLICT', detail: 'A release changed the system’s text since this page was opened.', status: 409, retryable: false } };
-      }
-      const system = items.find((l) => l.key === 'terms')!.system!;
-      const pending = waiting({ title: system.title, body: system.body, changeNote: system.news!.changeNote, askAgain: system.news!.askAgain, writtenBy: 'Amina Otieno', mine: true });
-      items = items.map((l) => (l.key === 'terms' ? { ...l, pending, versions: [pending, ...l.versions] } : l));
-      return { data: { ...pending, reads } };
-    });
-    const api = {
-      proposeSystemText,
-      documents: async () => ({ data: { items } }),
-      countryCatalogue: async () => ({ data: { items: [{ code: 'KE', name: 'Kenya' }] } }),
-      proposeDocument,
-    };
+  let released: (() => void) | null;
+  let draftOfRecord: unknown;
+  let actions: TowerActions;
+  let who: Partial<NonNullable<TowerState['who']>>;
+
+  const settle = (ms = 20) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+  const mine = (v?: DocVersion) => (v ? { ...v, mine: v.writtenBy === me } : undefined);
+  /** As the server hands it to whoever reads: what is theirs, and who of ours could be the second person. */
+  const handed = () => items.map((e) => ({ ...e, pending: mine(e.pending), seconds: staff.filter((s) => s !== me) }));
+  const change = (key: string, over: Partial<DocEntry>) => void (items = items.map((e) => (e.key === key ? { ...e, ...over } : e)));
+  const find = (versionId: string) => items.find((e) => e.pending?.versionId === versionId || e.next?.versionId === versionId)!;
+  const wait = (key: string, over: Partial<DocVersion>) => {
+    const e = items.find((x) => x.key === key)!;
+    const pending = version({ versionId: 'dv_new', kind: e.kind, country: e.country, number: undefined, source: undefined, agreed: undefined, publishedAt: undefined, status: 'proposed', writtenBy: me, writtenAt: '2027-01-01T06:00:00.000Z', basedOn: e.current?.versionId, ...over });
+    change(key, { pending, versions: [pending, ...e.versions] });
+    return { data: pending };
+  };
+
+  beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
-    await act(async () => {
-      render(<DocumentsScreen state={{ who: { mode: 'operator', name: 'Amina Otieno' } } as never} actions={{ client: () => ({ api }) } as never} />, host);
-    });
-    await settle();
-  };
+    me = AMINA;
+    who = {};
+    staff = [AMINA, BRIAN];
+    calls = [];
+    refuse = null;
+    released = null;
+    draftOfRecord = {};
+    items = [lineOf('terms'), lineOf('privacy'), lineOf('cookies')];
+    const does =
+      (name: string, done: (...args: never[]) => unknown) =>
+      async (...args: unknown[]) => {
+        calls.push([name, ...args]);
+        if (released) {
+          released();
+          released = null;
+          return { error: { code: 'CONFLICT', detail: 'A release changed the system’s text since this page was opened.', status: 409, retryable: false } };
+        }
+        if (refuse) return { error: { code: 'INVALID_STATE', detail: refuse, status: 409, retryable: false } };
+        return done(...(args as never[])) ?? { data: {} };
+      };
+    const api: Record<string, unknown> = {
+      documents: async () => ({ data: { items: handed(), companies: [{ country: 'KE', names: ['SeeBuyGet Kenya Limited'] }, { country: 'TZ', names: ['SeeBuyGet Tanzania Limited'] }] } }),
+      countryCatalogue: async () => ({ data: { items: [{ code: 'KE', name: 'Kenya' }] } }),
+      termsDraft: async () => ({ data: draftOfRecord }),
+      proposeDocument: does('propose', (kind: DocumentKind, b: Partial<DocVersion> & { country?: string }) => wait(b.country ? `${kind}@${b.country}` : kind, { title: b.title, body: b.body, changeNote: b.changeNote, askAgain: b.askAgain, from: b.from, link: b.link, noticeDays: b.noticeDays })),
+      proposeSystemText: does('system', (kind: DocumentKind, reads: string, _by: string, noticeDays?: number) => {
+        const s = items.find((e) => e.key === kind)!.system!;
+        return wait(kind, { title: s.title, body: s.body, changeNote: s.news!.changeNote, askAgain: s.news!.askAgain, system: reads, noticeDays });
+      }),
+      publishDocument: does('publish', (versionId: string) => {
+        const e = find(versionId);
+        const p = e.pending!;
+        const number = (e.current?.number ?? 0) + 1;
+        const v: DocVersion = { ...p, number, status: p.noticeDays ? 'announced' : 'published', decidedBy: me, decidedAt: '2027-01-01T07:00:00.000Z', ...(p.noticeDays ? { startsOn: startsOnAfter(p.noticeDays) } : { publishedAt: '2027-01-01T07:00:00.000Z', agreed: 0 }) };
+        change(e.key, { pending: undefined, system: undefined, versions: [v, ...e.versions.slice(1)], ...(p.noticeDays ? { next: v } : { current: v }) });
+      }),
+      declineDocument: does('decline', (versionId: string, reason: string) => {
+        const e = find(versionId);
+        const v: DocVersion = { ...(e.pending ?? e.next)!, status: 'declined', decidedBy: me, decidedAt: '2027-01-01T07:00:00.000Z', reason };
+        change(e.key, { pending: undefined, next: undefined, versions: [v, ...e.versions.slice(1)] });
+      }),
+    };
+    const client = { api: new Proxy({}, { get: (_o, k) => api[k as string] ?? (() => new Promise(() => undefined)) }) };
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn() } as unknown as TowerActions;
+  });
   afterEach(async () => {
-    await act(async () => {
-      render(null, host);
-    });
+    await act(async () => render(null, host));
     document.body.innerHTML = '';
     globalThis.localStorage?.clear();
   });
-  const panel = (kind: DocumentKind) => [...host.querySelectorAll('section.docs__panel')].find((s) => s.querySelector('.cons__panelt')?.textContent === TITLES[kind]) as HTMLElement;
-  const button = (where: ParentNode, key: Parameters<typeof t>[0]) => withText(where, 'button', t(key)) as HTMLButtonElement | undefined;
-  const field = (where: ParentNode, key: Parameters<typeof t>[0]) =>
-    [...where.querySelectorAll('label.cfield')].find((l) => l.querySelector('.cfield__label')?.textContent === t(key))?.querySelector('input, textarea') as HTMLInputElement | HTMLTextAreaElement | undefined;
-  const type = async (el: HTMLInputElement | HTMLTextAreaElement | undefined, value: string) => {
-    if (!el) throw new Error('nothing to type in');
+
+  const state = () => ({ who: { mode: 'operator', name: me, ...who } }) as unknown as TowerState;
+  /** The page as one of us opens it: from the menu, or at a text from the notice they have. */
+  const as = async (name: string, key?: string) => {
+    await act(async () => render(null, host));
+    me = name;
+    await act(async () => render(<DocumentsScreen state={state()} actions={actions} asked={key ? { key, seq: 1 } : null} />, host));
+    await settle();
+  };
+  const button = (key: Parameters<typeof t>[0], vars?: Record<string, unknown>, where: ParentNode = host) => withText(where, 'button', t(key, vars as never)) as HTMLButtonElement | undefined;
+  const press = async (key: Parameters<typeof t>[0], vars?: Record<string, unknown>) => {
+    const b = button(key, vars);
+    if (!b) throw new Error(`no button “${t(key, vars as never)}”; here: ${[...host.querySelectorAll('button')].map((x) => x.textContent).join(' | ')}`);
+    expect(b.disabled, `“${b.textContent}” cannot be pressed`).toBe(false);
+    await tap(b);
+    await settle();
+  };
+  const row = (key: string) => host.querySelector(`[data-text="${key}"]`)!;
+  const openRow = async (key: string) => {
+    await tap(row(key).querySelector('button.cbtn'));
+    await settle();
+  };
+  const said = () => host.querySelector('.twr-steps__body')!.textContent ?? '';
+  const at = () => host.querySelector('.twr-steps__head h2')?.textContent;
+  const type = async (id: string, value: string) => {
+    const el = host.querySelector(`#${id}`) as HTMLInputElement | HTMLTextAreaElement | null;
+    if (!el) throw new Error(`no field ${id}`);
     await act(async () => {
       el.value = value;
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
   };
-  const words = (where: ParentNode, selector: string) => [...where.querySelectorAll(selector)].map((e) => e.textContent ?? '').join(' ');
-  const withSystem = () => [lineOf('terms', { system: SYSTEM }), lineOf('privacy'), lineOf('cookies')];
-
-  it('says it on the general line whose version in force reads otherwise — with since when — and on no other', async () => {
-    await mount(withSystem());
-    const terms = panel('terms');
-    expect(terms.querySelector('.docs__system')?.textContent).toContain(t('tower.docs.systemTag'));
-    expect(terms.textContent).toContain(t('tower.docs.systemDiffers', { number: 1 }));
-    expect(terms.textContent).toContain(t('tower.docs.systemSince', { when: stampDay(SYSTEM.since) }));
-    expect(terms.textContent).toContain(t('tower.docs.systemWhy'));
-    // Said in words, never by its look alone.
-    expect(terms.querySelector('.docs__system .ctag')?.textContent).toBe(t('tower.docs.systemTag'));
-    expect(panel('privacy').querySelector('.docs__system')).toBeNull();
-    expect(panel('cookies').querySelector('.docs__system')).toBeNull();
-    // "Write a new version" stays the one main button.
-    expect(button(terms, 'tower.docs.systemStart')?.className).not.toContain('cbtn--primary');
-    expect(button(terms, 'tower.docs.write')?.className).toContain('cbtn--primary');
-  });
-
-  it('says "For everybody" over the general texts, and nothing where the reader is handed none', async () => {
-    await mount(withSystem());
-    expect(host.textContent).toContain(t('tower.docs.generalTitle'));
+  const tick = async (id: string) => {
+    const el = host.querySelector(`#${id}`) as HTMLInputElement;
     await act(async () => {
-      render(null, host);
+      el.checked = !el.checked;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await mount([lineOf('terms', { key: 'terms@KE', country: 'KE' })]);
+  };
+  const choose = async (key: Parameters<typeof t>[0], vars?: Record<string, unknown>) => {
+    const c = [...host.querySelectorAll('.twr-choice')].find((x) => x.querySelector('.twr-choice__t')?.textContent === t(key, vars as never));
+    await tap(c);
+  };
+  const next = () => press('common.next');
+  const last = () => calls[calls.length - 1];
+
+  it('each text has one row and one button that says what waits there; a country’s colleague is handed no general texts and no heading over nothing', async () => {
+    items = [lineOf('terms', { system: SYSTEM }), lineOf('privacy'), lineOf('terms', { key: 'terms@KE', country: 'KE', path: '/terms/?country=KE' })];
+    await as(AMINA);
+    expect(row('terms').textContent).toContain(t('tower.docs.systemTag'));
+    expect(row('terms').textContent).toContain(t('tower.dt.system.since', { day: stampDay(SYSTEM.since) }));
+    expect(row('terms').querySelector('button.cbtn')?.textContent).toBe(t('tower.dt.row.system'));
+    expect(row('privacy').textContent).not.toContain(t('tower.docs.systemTag'));
+    expect(row('privacy').querySelector('button.cbtn')?.textContent).toBe(t('tower.docs.write'));
+    expect(host.textContent).toContain(t('tower.docs.generalTitle'));
+    items = items.slice(2);
+    await as(AMINA);
     expect(host.textContent).not.toContain(t('tower.docs.generalTitle'));
-    expect(host.textContent).toContain(t('tower.docs.countriesTitle'));
-    expect(panel('terms')).toBeTruthy();
-  });
-
-  it('shows the difference on request — struck through in the version in force, underlined in the system’s — and closes again', async () => {
-    await mount(withSystem());
-    const terms = panel('terms');
-    const compare = button(terms, 'tower.docs.systemCompare')!;
-    expect(compare.getAttribute('aria-pressed')).toBe('false');
-    await tap(compare);
-    expect(compare.getAttribute('aria-pressed')).toBe('true');
-    expect(terms.textContent).toContain(t('tower.docs.systemKey', { number: 1 }));
-    expect(terms.querySelector('.docs__system .tdiff')?.getAttribute('aria-label')).toBe(t('tower.docs.systemCompareLabel', { number: 1 }));
-    expect(words(terms, '.docs__system .tdiff del')).toContain('old');
-    expect(words(terms, '.docs__system .tdiff ins')).toContain('new');
-    await tap(compare);
-    expect(terms.querySelector('.docs__system .tdiff')).toBeNull();
-    // Open again, then write a version of one's own: the editor's "What changed" compares with the version in force, alone.
-    await tap(button(terms, 'tower.docs.systemCompare'));
-    await tap(button(terms, 'tower.docs.write'));
-    expect(terms.querySelector('.docs__editor')).not.toBeNull();
-    expect(terms.querySelector('.docs__system .tdiff')).toBeNull();
-    expect(terms.textContent).toContain(t('tower.docs.systemDiffers', { number: 1 }));
-  });
-
-  it('starts a new version from it: the editor holds the system’s text, the note is the writer’s, and it then waits for a second person', async () => {
-    await mount(withSystem());
-    const terms = panel('terms');
-    await tap(button(terms, 'tower.docs.systemStart'));
-    expect(field(terms, 'tower.docs.f.title')?.value).toBe(SYSTEM.title);
-    expect(field(terms, 'tower.docs.f.body')?.value).toBe(SYSTEM.body);
-    expect(terms.textContent).toContain(t('tower.docs.fromSystem', { number: 1 }));
-    // Nothing is written for them: no note, no "Propose it".
-    expect(field(terms, 'tower.docs.f.note')?.value).toBe('');
-    const propose = button(terms, 'tower.docs.propose')!;
-    expect(propose.disabled).toBe(true);
-    // While writing, the line stays: no second way to start, and no comparing beside the editor.
-    expect(button(terms, 'tower.docs.systemStart')).toBeUndefined();
-    expect(button(terms, 'tower.docs.systemCompare')).toBeUndefined();
-    await type(field(terms, 'tower.docs.f.note'), 'What the system does now');
-    expect(propose.disabled).toBe(false);
-    await tap(propose);
-    await settle();
-    expect(proposeDocument).toHaveBeenCalledWith('terms', { title: SYSTEM.title, body: SYSTEM.body, changeNote: 'What the system does now', askAgain: false, by: 'Amina Otieno' });
-    const after = panel('terms');
-    expect(after.textContent).toContain(t('tower.docs.systemIsWaiting'));
-    expect(after.textContent).not.toContain(t('tower.docs.systemDiffers', { number: 1 }));
-    expect(button(after, 'tower.docs.systemStart')).toBeUndefined();
-    expect(button(after, 'tower.docs.systemCompare')).toBeUndefined();
+    expect(row('terms@KE')).toBeTruthy();
   });
 
   // 2026-12-28 — the owner: "I actually just want to publish the system version, but don't see that option."
-  it('publishes the system’s text as it is: what people read about it and whether they agree again are shown, and one tap sends it to a second person', async () => {
-    await mount([lineOf('terms', { system: READY }), lineOf('privacy'), lineOf('cookies')]);
-    const terms = panel('terms');
-    const publish = button(terms, 'tower.docs.systemPublish')!;
-    // The one main button of this document; writing one's own is still there.
-    expect(publish.className).toContain('cbtn--primary');
-    expect(button(terms, 'tower.docs.write')?.className).not.toContain('cbtn--primary');
-    await tap(publish);
-    expect(proposeSystemText).not.toHaveBeenCalled();
-    expect(terms.textContent).toContain(t('tower.docs.systemPublishLede', { number: 2, current: 1 }));
-    expect(terms.textContent).toContain(READY.news.changeNote);
-    expect(terms.textContent).toContain(t('tower.docs.systemPublishAsks'));
-    expect(terms.textContent).toContain(t('tower.docs.systemPublishTwo', { button: t('tower.docs.publish', { number: 2 }) }));
-    // Cancel sends nothing.
-    await tap(button(terms.querySelector('[data-publish-system]')!, 'tower.docs.cancel'));
-    expect(terms.querySelector('[data-publish-system]')).toBeNull();
-    await tap(button(terms, 'tower.docs.systemPublish'));
-    await tap(button(terms, 'tower.docs.systemSend'));
-    await settle();
+  it('the system’s text as it is: read, with what people read of it and who agrees, from a day that is chosen, and published by another', async () => {
+    items = [lineOf('terms', { system: SYSTEM }), lineOf('privacy')];
+    await as(AMINA);
+    await openRow('terms');
+    expect(at()).toBe(t('tower.dt.look'));
+    expect(said()).toContain(SYSTEM.news.changeNote);
+    await press('tower.dt.as.system.go');
+    expect(at()).toBe(t('tower.dt.text'));
+    // What it changes is in sight at once, and nothing in it can be typed over.
+    expect(host.querySelector('.tdiff ins')?.textContent).toContain('shown in your app');
+    expect(host.querySelector('#dt-body')).toBeNull();
+    expect(said()).toContain(t('tower.dt.found.none'));
+    await next();
+    expect(said()).toContain(t('tower.dt.say.system'));
+    expect(said()).toContain(SYSTEM.news.changeNote);
+    await next();
+    expect(said()).toContain(t('tower.docs.systemPublishAsks'));
+    // Nothing is chosen for them: from which day is asked.
+    expect(button('tower.docs.systemSend')?.disabled).toBe(true);
+    await choose('tower.dt.when.now');
+    expect(said()).toContain(t('tower.dt.doubt.early'));
+    await choose('tower.dt.when.ahead', { n: 15 });
+    expect(said()).not.toContain(t('tower.dt.doubt.early'));
+    expect(said()).toContain(t('tower.dt.b.toldSecond', { names: BRIAN }));
+    await press('tower.docs.systemSend');
     // Which text was shown, and nothing of its words: those are the server's own.
-    expect(proposeSystemText).toHaveBeenCalledTimes(1);
-    expect(proposeSystemText).toHaveBeenCalledWith('terms', 'text-of-today', 'Amina Otieno');
-    const after = panel('terms');
-    expect(after.textContent).toContain(t('tower.docs.systemIsWaiting'));
-    expect(after.textContent).toContain(t('tower.docs.ownProposal'));
-    expect(button(after, 'tower.docs.systemPublish')).toBeUndefined();
+    expect(last()).toEqual(['system', 'terms', 'text-of-today', AMINA, 15]);
+    expect(at()).toBe(t('tower.dt.second'));
+    expect(said()).toContain(t('tower.dt.sent'));
+    // Whoever wrote it is not asked to say yes to it.
+    expect(button('tower.dt.announce', { number: 2 })).toBeUndefined();
+
+    await as(BRIAN, 'terms');
+    expect(at()).toBe(t('tower.dt.second'));
+    expect(said()).toContain(t('tower.dt.from.system'));
+    expect(button('tower.dt.announce', { number: 2 })?.disabled).toBe(true);
+    await tick('dt-read');
+    await press('tower.dt.announce', { number: 2 });
+    expect(at()).toBe(t('tower.dt.use'));
+    expect(said()).toContain(t('tower.dt.comes.until', { number: 2, day: stampDay(startsOnAfter(15)), current: 1 }));
+    await press('tower.steps.leave');
+    expect(row('terms').textContent).toContain(t('tower.dt.row.comes', { day: stampDay(startsOnAfter(15)) }));
   });
 
-  it('says that nobody is asked again where the note says so, and offers it only for a text that carries a note', async () => {
-    await mount([lineOf('terms', { system: SYSTEM }), lineOf('privacy', { system: { ...READY, title: TITLES.privacy, news: { changeNote: 'Clearer.', askAgain: false } } }), lineOf('cookies')]);
-    expect(button(panel('terms'), 'tower.docs.systemPublish')).toBeUndefined();
-    await tap(button(panel('privacy'), 'tower.docs.systemPublish'));
-    expect(panel('privacy').textContent).toContain(t('tower.docs.systemPublishNoAsk'));
-    expect(panel('privacy').textContent).not.toContain(t('tower.docs.systemPublishAsks'));
-    // Writing one's own closes it: one thing at a time.
-    await tap(button(panel('privacy'), 'tower.docs.write'));
-    expect(panel('privacy').querySelector('[data-publish-system]')).toBeNull();
-    expect(panel('privacy').querySelector('.docs__editor')).not.toBeNull();
+  it('words of our own: a figure the system does not keep to is shown beside it and looked at, the source is asked, and the note has to say what changes', async () => {
+    await as(AMINA, 'terms');
+    await press('tower.dt.as.own.go', { number: 1 });
+    expect(said()).toContain(t('tower.docs.nothingChanged'));
+    await type('dt-body', IN_FORCE.replace('3 days', '5 days'));
+    const check = host.querySelector('[data-found="figure"]')!;
+    expect([check.querySelector('del')?.textContent, check.querySelector('ins')?.textContent]).toEqual(['3', '5']);
+    expect(button('common.next')?.disabled).toBe(true);
+    await tick('dt-looked');
+    expect(said()).toContain(t('tower.dt.wants.from'));
+    await type('dt-from', 'Our own decision of 30 December');
+    await type('dt-link', 'www.example.com');
+    expect(button('common.next')?.disabled).toBe(true);
+    await type('dt-link', 'https://www.example.com/decision');
+    await next();
+    await type('dt-note', 'Clearer words about waiting.');
+    expect(host.querySelector('[data-unsaid]')?.textContent).toContain(t('tower.dt.unsaid'));
+    await type('dt-note', 'A parcel now waits 5 days at no charge.');
+    expect(host.querySelector('[data-unsaid]')).toBeNull();
+    await next();
+    // Said with how many people it stops, before it is chosen.
+    expect(said()).toContain(t('tower.dt.asks.yes.is', { n: 34 }));
+    await choose('tower.dt.asks.no');
+    expect(host.querySelector('[data-doubt="figures"]')).not.toBeNull();
+    await choose('tower.dt.asks.yes');
+    expect(host.querySelector('[data-doubt="figures"]')).toBeNull();
+    await choose('tower.dt.when.ahead', { n: 30 });
+    await press('tower.docs.systemSend');
+    expect(last()).toEqual(['propose', 'terms', { title: 'Terms of use', body: IN_FORCE.replace('3 days', '5 days'), changeNote: 'A parcel now waits 5 days at no charge.', askAgain: true, from: 'Our own decision of 30 December', link: 'https://www.example.com/decision', noticeDays: 30, by: AMINA }]);
+    // Sent, it is not kept here any more.
+    expect(globalThis.localStorage.getItem('sbg-document-draft:terms')).toBeNull();
+
+    await as(BRIAN, 'terms');
+    expect(said()).toContain('Our own decision of 30 December');
+    expect((host.querySelector('a[href="https://www.example.com/decision"]') as HTMLAnchorElement).target).toBe('_blank');
+    expect(host.querySelector('[data-found="figure"]')).not.toBeNull();
+    // Both, before it can be published: read, and held against where it comes from.
+    await tick('dt-read');
+    expect(button('tower.dt.announce', { number: 2 })?.disabled).toBe(true);
+    await tick('dt-held');
+    expect(button('tower.dt.announce', { number: 2 })?.disabled).toBe(false);
   });
 
-  it('a page left open over a release is told so and shows the newer text; coming back to the page reads it again', async () => {
-    const newer = { ...READY, reads: 'text-of-tomorrow', news: { changeNote: 'New: opening days.', askAgain: true } };
-    await mount([lineOf('terms', { system: READY })]);
-    await tap(button(panel('terms'), 'tower.docs.systemPublish'));
-    released = [lineOf('terms', { system: newer })];
-    await tap(button(panel('terms'), 'tower.docs.systemSend'));
+  it('a place left open and lists that came without their marks cannot be sent; the lists are mended with one press', async () => {
+    await as(AMINA, 'terms');
+    await press('tower.dt.as.own.go', { number: 1 });
+    await type('dt-from', 'A lawyer, 30 December');
+    await type('dt-body', `${IN_FORCE.replace('- A parcel', '• A parcel')}\n- Write to [address].`);
+    expect([...host.querySelectorAll('[data-found]')].map((x) => x.getAttribute('data-found'))).toEqual(['open', 'lists']);
+    expect(host.querySelector('#dt-looked')).toBeNull();
+    expect(button('common.next')?.disabled).toBe(true);
+    await press('tower.dt.found.lists.go');
+    await type('dt-body', (host.querySelector('#dt-body') as HTMLTextAreaElement).value.replace('[address]', 'the office'));
+    expect(host.querySelector('[data-found]')).toBeNull();
+    expect(button('common.next')?.disabled).toBe(false);
+  });
+
+  it('given back with what has to change, and gone on with by whoever wrote it, every word kept', async () => {
+    change('terms', {});
+    wait('terms', { body: NEW, changeNote: 'A payment is shown.', from: 'Our own decision' });
+    await as(BRIAN, 'terms');
+    await press('tower.dt.giveBack');
+    const go = () => [...host.querySelectorAll('.twr-panelend button')].find((b) => b.textContent === t('tower.dt.giveBack')) as HTMLButtonElement;
+    expect(go().disabled).toBe(true);
+    await type('whynot', 'Say where it is shown');
+    await tap(go());
     await settle();
-    expect(panel('terms').textContent).toContain('A release changed the system’s text');
-    // The server's own sentence, never the shared line of every other conflict; and the newer note, to be read before it is sent.
-    expect(panel('terms').textContent).not.toContain(t('error.conflict'));
-    expect(panel('terms').textContent).toContain('New: opening days.');
-    await tap(button(panel('terms'), 'tower.docs.systemSend'));
+    expect(last()).toEqual(['decline', 'dv_new', 'Say where it is shown', BRIAN]);
+    expect(said()).toContain(t('tower.dt.gaveBack', { by: AMINA }));
+
+    await as(AMINA, 'terms');
+    expect(said()).toContain('Say where it is shown');
+    await press('tower.dt.as.back.go');
+    expect((host.querySelector('#dt-body') as HTMLTextAreaElement).value).toBe(NEW);
+    expect((host.querySelector('#dt-from') as HTMLInputElement).value).toBe('Our own decision');
+  });
+
+  it('taken back by whoever wrote it: nobody was told, and it lies open again as it was sent', async () => {
+    wait('terms', { body: NEW, changeNote: 'A payment is shown.', from: 'Our own decision', askAgain: false });
+    await as(AMINA, 'terms');
+    expect(said()).toContain(t('tower.pm.seconds', { names: BRIAN }));
+    await press('tower.docs.withdraw');
+    await type('whynot', 'A word is missing');
+    await tap([...host.querySelectorAll('.twr-panelend button')].find((b) => b.textContent === t('tower.docs.withdraw')));
     await settle();
-    expect(proposeSystemText).toHaveBeenLastCalledWith('terms', 'text-of-tomorrow', 'Amina Otieno');
-    // Published by a colleague meanwhile: seen on coming back, with no reload.
-    items = [lineOf('terms')];
+    expect(at()).toBe(t('tower.dt.text'));
+    expect((host.querySelector('#dt-body') as HTMLTextAreaElement).value).toBe(NEW);
+    expect(said()).toContain(t('tower.dt.tookBack'));
+  });
+
+  it('one that was announced can still be taken back before its day, with a reason', async () => {
+    const announced = version({ versionId: 'dv_next', number: 2, body: NEW, status: 'announced', noticeDays: 15, startsOn: '2027-01-17', writtenBy: AMINA, decidedBy: BRIAN, decidedAt: '2027-01-01T07:00:00.000Z', publishedAt: undefined, source: undefined });
+    change('terms', { next: announced, versions: [announced, version()] });
+    await as(BRIAN, 'terms');
+    expect(at()).toBe(t('tower.dt.use'));
+    await press('tower.dt.takeBack');
+    expect(said()).toContain(t('tower.dt.why.coming'));
+    await type('whynot', 'A court says otherwise');
+    await tap([...host.querySelectorAll('.twr-panelend button')].find((b) => b.textContent === t('tower.dt.takeBack')));
+    await settle();
+    expect(last()).toEqual(['decline', 'dv_next', 'A court says otherwise', BRIAN]);
+    expect(said()).toContain(t('tower.dt.notComing'));
+  });
+
+  it('a page left open over a release is told so in the server’s own sentence, and shows the newer text to be read before it is sent', async () => {
+    items = [lineOf('terms', { system: SYSTEM })];
+    await as(AMINA, 'terms');
+    await press('tower.dt.as.system.go');
+    await next();
+    await next();
+    await choose('tower.dt.when.ahead', { n: 15 });
+    released = () => change('terms', { system: { ...SYSTEM, body: `${NEW}\n- Opening days are shown.`, reads: 'text-of-tomorrow', news: { changeNote: 'New: opening days.', askAgain: true } } });
+    await press('tower.docs.systemSend');
+    expect(said()).toContain('A release changed the system’s text');
+    expect(said()).not.toContain(t('error.conflict'));
+    await press('tower.dt.text');
+    await press('tower.dt.system.again');
+    expect(said()).toContain('Opening days are shown.');
+    await next();
+    expect(said()).toContain('New: opening days.');
+    await next();
+    await press('tower.docs.systemSend');
+    expect(last()).toEqual(['system', 'terms', 'text-of-tomorrow', AMINA, 15]);
+    // Done by a colleague meanwhile: seen on coming back to the page, with no reload.
+    change('terms', { pending: undefined, system: undefined });
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
     await settle();
-    expect(panel('terms').querySelector('.docs__system')).toBeNull();
-    expect(panel('terms').querySelector('.docs__pending')).toBeNull();
+    expect(said()).toContain(t('tower.dt.second.none'));
   });
 
-  it('with another version waiting, starts none — the server would refuse it — but still shows the difference', async () => {
-    const pending = waiting();
-    await mount([lineOf('terms', { system: SYSTEM, pending, versions: [pending, version()] }), lineOf('privacy'), lineOf('cookies')]);
-    const terms = panel('terms');
-    expect(terms.textContent).toContain(t('tower.docs.systemDiffers', { number: 1 }));
-    expect(terms.textContent).toContain(t('tower.docs.systemWaits'));
-    expect(button(terms, 'tower.docs.systemStart')).toBeUndefined();
-    await tap(button(terms, 'tower.docs.systemCompare'));
-    expect(terms.textContent).toContain(t('tower.docs.systemKey', { number: 1 }));
-  });
-
-  it('never drops a draft kept in this browser unasked: open it, or drop it and start from the system’s text', async () => {
+  it('never drops a text begun in this browser unasked: gone on with, or thrown away after one more question', async () => {
     const DRAFT = 'sbg-document-draft:terms';
     globalThis.localStorage.setItem(DRAFT, JSON.stringify({ title: 'Terms of use', body: 'My own words.', changeNote: 'Mine', askAgain: false }));
-    await mount(withSystem());
-    const terms = panel('terms');
-    await tap(button(terms, 'tower.docs.systemStart'));
-    expect(terms.textContent).toContain(t('tower.docs.systemDraftKept'));
-    expect(terms.querySelector('.docs__editor')).toBeNull();
-    // Open it: the draft, as it was kept.
-    await tap(button(terms, 'tower.docs.openDraft'));
-    expect(field(terms, 'tower.docs.f.body')?.value).toBe('My own words.');
-    expect(terms.textContent).not.toContain(t('tower.docs.fromSystem', { number: 1 }));
-    await tap(button(terms.querySelector('.docs__editor')!, 'tower.docs.cancel'));
+    items = [lineOf('terms', { system: SYSTEM })];
+    await as(AMINA);
+    expect(row('terms').querySelector('button.cbtn')?.textContent).toBe(t('tower.zp.goOn'));
+    await openRow('terms');
+    expect((host.querySelector('#dt-body') as HTMLTextAreaElement).value).toBe('My own words.');
+    await press('common.back');
+    expect(button('tower.dt.as.system.go')).toBeUndefined();
+    await press('tower.dt.kept.drop');
+    await press('tower.dt.kept.keep');
     expect(globalThis.localStorage.getItem(DRAFT)).not.toBeNull();
-    // Asked again; Cancel changes nothing.
-    await tap(button(terms, 'tower.docs.systemStart'));
-    await tap(button(terms.querySelector('.docs__system')!, 'tower.docs.cancel'));
-    expect(terms.textContent).not.toContain(t('tower.docs.systemDraftKept'));
-    expect(globalThis.localStorage.getItem(DRAFT)).not.toBeNull();
-    // Drop it: the editor holds the system's text, and the draft is gone.
-    await tap(button(terms, 'tower.docs.systemStart'));
-    await tap(button(terms, 'tower.docs.systemDropDraft'));
-    expect(field(terms, 'tower.docs.f.body')?.value).toBe(SYSTEM.body);
+    await press('tower.dt.kept.drop');
+    await press('tower.dt.kept.sure');
     expect(globalThis.localStorage.getItem(DRAFT)).toBeNull();
+    expect(button('tower.dt.as.system.go')).toBeTruthy();
   });
 
-  it('opens at once a kept draft that is the system’s text, its note with it', async () => {
-    globalThis.localStorage.setItem('sbg-document-draft:terms', JSON.stringify({ title: SYSTEM.title, body: SYSTEM.body, changeNote: 'Kept note', askAgain: false }));
-    await mount(withSystem());
-    const terms = panel('terms');
-    await tap(button(terms, 'tower.docs.systemStart'));
-    expect(terms.textContent).not.toContain(t('tower.docs.systemDraftKept'));
-    expect(field(terms, 'tower.docs.f.body')?.value).toBe(SYSTEM.body);
-    expect(field(terms, 'tower.docs.f.note')?.value).toBe('Kept note');
+  it('who may not publish is told so before they press, and with nobody else who may, it is said that it would wait for good', async () => {
+    wait('terms', { body: NEW });
+    who = { roles: ['admin'], countries: ['KE'] } as never;
+    await as(BRIAN, 'terms');
+    expect(said()).toContain(t('tower.dt.notYours'));
+    expect(button('tower.docs.publish', { number: 2 })).toBeUndefined();
+    who = {};
+    staff = [AMINA];
+    await as(AMINA, 'terms');
+    expect(said()).toContain(t('tower.dt.nobody'));
+  });
+
+  it('a country’s first terms start from the record of its company; its first version counts for everybody there, and another country’s company is seen', async () => {
+    draftOfRecord = { title: 'Terms of use in Kenya', body: '## Who you agree with\n\n- In Kenya you agree with SeeBuyGet Tanzania Limited.', changeNote: 'The first terms for Kenya.', company: 'SeeBuyGet Kenya Limited' };
+    items = [lineOf('terms')];
+    const onLeave = vi.fn();
+    await act(async () => render(<CountryTextSteps state={state()} actions={actions} country="KE" onLeave={onLeave} />, host));
+    await settle();
+    // The record is asked for once the steps stand there.
+    await settle();
+    await press('tower.dt.as.record.go');
+    expect([...host.querySelectorAll('[data-found]')].map((x) => x.getAttribute('data-found'))).toEqual(['company', 'noCompany']);
+    await type('dt-body', '## Who you agree with\n\n- In Kenya you agree with SeeBuyGet Kenya Limited.');
+    expect(said()).toContain(t('tower.dt.found.none'));
+    await type('dt-from', 'The record of our company');
+    await next();
+    await next();
+    expect(said()).toContain(t('tower.docs.firstAsks', { country: 'Kenya' }));
+    await choose('tower.dt.when.now');
+    // Kenya is not in the European Union: no word on 15 days.
+    expect(said()).not.toContain(t('tower.dt.doubt.early'));
+    items = [...items, { key: 'terms@KE', kind: 'terms', country: 'KE', path: '/terms/?country=KE', versions: [] }];
+    await press('tower.docs.systemSend');
+    expect(last()[2]).toMatchObject({ country: 'KE', askAgain: true, from: 'The record of our company' });
+    await press('tower.steps.leave');
+    expect(onLeave).toHaveBeenCalled();
+  });
+
+  it('every version there was can be read, and compared with the one before it', async () => {
+    const two = version({ versionId: 'dv_terms2', number: 2, body: NEW, source: undefined, writtenBy: AMINA, decidedBy: BRIAN, publishedAt: '2026-12-01T09:00:00.000Z' });
+    change('terms', { current: two, versions: [two, version()] });
+    await as(AMINA, 'terms');
+    await tap(host.querySelectorAll('.twr-steps__item')[5]);
+    const versions = host.querySelector('.docs__versions')!;
+    await tap(button('tower.docs.compare', undefined, versions));
+    expect(versions.querySelector('.tdiff ins')?.textContent).toContain('shown in your app');
+    await tap(button('tower.docs.read', undefined, versions));
+    expect(versions.querySelector('.md')?.textContent).toContain('A payment goes out');
   });
 });

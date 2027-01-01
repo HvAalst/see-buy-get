@@ -959,33 +959,54 @@ describe('staff notices: a new Terms version waiting for a second person', () =>
 
   function withDocuments(people: StaffPerson[]) {
     const set = setUp(people);
-    const versions: Array<{ versionId: string; country?: string; writer: { name: string; key?: string } }> = [];
-    set.svc.useReads({ documents: { waitingForSecond: () => versions } });
-    return { ...set, versions };
+    const versions: Array<{ versionId: string; key: string; country?: string; writer: { name: string; key?: string } }> = [];
+    const answers: ReturnType<NonNullable<NoticeReads['documents']>['answers']> = [];
+    set.svc.useReads({ documents: { waitingForSecond: () => versions, answers: () => answers } });
+    return { ...set, versions, answers };
   }
 
   it('told at once to the administrators of every country who did not write it — not to its writer, an administrator of one country, or another role', async () => {
     const { svc, versions, bell, pushed } = withDocuments([ESTHER, HANNAH, GRACE, CHLOE, AMINA]);
-    versions.push({ versionId: 'dv_terms', writer });
+    versions.push({ versionId: 'dv_terms', key: 'terms', writer });
     await svc.sweep(T0);
     expect(bell(HANNAH)).toHaveLength(1);
-    expect(bell(HANNAH)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Terms and notices: 1.', link: '/?go=documents' });
+    // 2027-01-01 — at that one text, step by step.
+    expect(bell(HANNAH)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Terms and notices: 1.', link: '/?go=documents&doc=terms' });
     expect(pushed(HANNAH)).toHaveLength(1);
     for (const p of [ESTHER, GRACE, CHLOE, AMINA]) expect(`${p.name}: ${bell(p).length}`).toBe(`${p.name}: 0`);
   });
 
   it('a country’s own version too: told to administrators of every country, as only they may publish it', async () => {
     const { svc, versions, bell } = withDocuments([ESTHER, HANNAH, GRACE]);
-    versions.push({ versionId: 'dv_ke', country: 'KE', writer });
+    versions.push({ versionId: 'dv_ke', key: 'terms@KE', country: 'KE', writer });
     await svc.sweep(T0);
     expect(bell(HANNAH)).toHaveLength(1);
     expect(bell(GRACE)).toEqual([]);
     expect(bell(ESTHER)).toEqual([]);
   });
 
+  it('2027-01-01 — whoever wrote it hears what became of it: published, for its day, or given back; once, on its own, opening that text', async () => {
+    const { svc, answers, bell } = withDocuments([ESTHER, HANNAH]);
+    answers.push(
+      { versionId: 'dv_1', key: 'terms', became: 'published', at: '2026-12-04T08:00:00.000Z', staffId: ESTHER.operatorId },
+      { versionId: 'dv_2', key: 'privacy', became: 'announced', at: '2026-12-04T08:10:00.000Z', staffId: ESTHER.operatorId },
+      { versionId: 'dv_3', key: 'terms@KE', country: 'KE', became: 'declined', at: '2026-12-04T08:20:00.000Z', staffId: ESTHER.operatorId },
+    );
+    await svc.sweep(T0);
+    await svc.sweep(T0 + 5 * MIN);
+    const mine = bell(ESTHER).map((n) => [n.title, decodeURIComponent(n.link ?? '')]);
+    expect(mine).toHaveLength(3);
+    expect(mine).toEqual(expect.arrayContaining([
+      ['The text you wrote is published', '/?go=documents&doc=terms'],
+      ['The text you wrote starts on its day', '/?go=documents&doc=privacy'],
+      ['The text you wrote is not published', '/?go=documents&doc=terms@KE'],
+    ]));
+    expect(bell(HANNAH)).toEqual([]);
+  });
+
   it('published, declined or withdrawn: nobody is told of it again, and its notice is settled', async () => {
     const { svc, versions, bell, unread } = withDocuments([ESTHER, HANNAH]);
-    versions.push({ versionId: 'dv_terms', writer });
+    versions.push({ versionId: 'dv_terms', key: 'terms', writer });
     await svc.sweep(T0);
     expect(unread(HANNAH)).toBe(1);
     versions.length = 0;
@@ -997,11 +1018,11 @@ describe('staff notices: a new Terms version waiting for a second person', () =>
 
   it('a new version written later is a new thing to tell, even on the same line', async () => {
     const { svc, versions, bell } = withDocuments([ESTHER, HANNAH]);
-    versions.push({ versionId: 'dv_one', writer });
+    versions.push({ versionId: 'dv_one', key: 'terms', writer });
     await svc.sweep(T0);
-    versions.splice(0, 1, { versionId: 'dv_two', writer });
+    versions.splice(0, 1, { versionId: 'dv_two', key: 'terms', writer });
     await svc.sweep(T0 + 5 * MIN);
     expect(bell(HANNAH).filter((n) => !n.readAt)).toHaveLength(1);
-    expect(bell(HANNAH).map((n) => n.link)).toEqual(['/?go=documents']);
+    expect(bell(HANNAH).map((n) => n.link)).toEqual(['/?go=documents&doc=terms']);
   });
 });

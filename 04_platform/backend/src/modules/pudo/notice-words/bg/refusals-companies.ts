@@ -157,6 +157,7 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'условията за ползване',
   'refuse.agreement.word.privacy': 'какво се случва с данните Ви',
   'refuse.agreement.word.cookies': 'декларацията за бисквитките',
+  'refuse.documents.announced': 'Версия {number} е обявена и започва на {day}. Изчакайте дотогава или първо я оттеглете',
   'refuse.agreement.word.conduct': 'етичния кодекс за митническите агенти',
   'refuse.agreement.wordForCountry': '{word} за {country}',
   'refuse.agreement.readAndAgreeToFirst': 'Първо прочетете и приемете: {words}',

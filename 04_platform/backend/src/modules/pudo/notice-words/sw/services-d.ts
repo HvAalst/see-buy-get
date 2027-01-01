@@ -302,6 +302,12 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.established.askAgree': 'utaombwa kuyakubali wakati mwingine utakapoifungua.',
   'documentNotice.established.askRead': 'yapo kusomwa tu.',
   'documentNotice.changed.body': '{note}{dot} {asked}',
+  'documentNotice.coming.title': '{named}: mpya kuanzia {day}',
+  'documentNotice.coming.body': '{note}{dot} Inaanza {day}, na hadi siku hiyo hakuna kinachobadilika. {asked}',
+  'documentNotice.coming.agree': 'Kuanzia siku hiyo programu itakuomba ukubali.',
+  'documentNotice.coming.agreeConduct': 'Kuanzia siku hiyo, ikubali kwenye Dawati lako la forodha, chini ya Unachotoa forodhani, ili uendelee kuorodheshwa pale wafanyabiashara wanapotafuta wakala.',
+  'documentNotice.notComing.title': '{named}: toleo jipya halitakuja',
+  'documentNotice.notComing.body': 'Toleo ambalo lingeanza {day} limeondolewa. Ulichonacho sasa kinabaki kama kilivyo.',
 
   'ourGln.title.shop': 'Kituo chako cha kuchukulia kina nambari yake ya eneo ya GS1',
   'ourGln.title.hub': 'Hub yako ina nambari yake ya eneo ya GS1',

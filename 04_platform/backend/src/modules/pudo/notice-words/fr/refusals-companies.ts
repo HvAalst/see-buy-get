@@ -157,6 +157,7 @@ export const FR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.agreement.word.terms': 'les conditions d’utilisation',
   'refuse.agreement.word.privacy': 'l’usage qui est fait de vos données',
   'refuse.agreement.word.cookies': 'la déclaration sur les cookies',
+  'refuse.documents.announced': 'La version {number} a été annoncée et commence le {day}. Attendez ce jour, ou retirez-la d’abord',
   'refuse.agreement.word.conduct': 'le code de conduite des commissionnaires en douane',
   'refuse.agreement.wordForCountry': '{word} pour {country}',
   'refuse.agreement.readAndAgreeToFirst': 'Lisez et acceptez d’abord {words}',

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsObject, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 
 /**
  * WHAT SOMEBODY AGREES TO WHEN THEY SIGN UP, KEPT AS TEXT STAFF WRITE (the user, 2026-10-25: "every sign up needs an
@@ -44,13 +44,20 @@ export function documentPath(kind: DocumentKind, country?: string): string {
   return country ? `${DOCUMENT_PATHS[kind]}?country=${country.toUpperCase()}` : DOCUMENT_PATHS[kind];
 }
 
-export const DOCUMENT_STATES = ['proposed', 'published', 'declined'] as const;
+/**
+ * 2027-01-01 — `announced`: a second person approved it, everybody it concerns was told, and it starts on its day. Until then what was in
+ * force stays so. In the European Union somebody who sells to people through a platform is told of changed terms 15 days ahead at least
+ * (Regulation 2019/1150, article 3; question L127 for the lawyer), and until now a text could only start the moment it was published.
+ */
+export const DOCUMENT_STATES = ['proposed', 'announced', 'published', 'declined'] as const;
 export type DocumentState = (typeof DOCUMENT_STATES)[number];
 
 /** Long enough for any notice we would write, short enough that nobody pastes a book into the console by mistake. */
 export const MAX_DOCUMENT_BODY = 100_000;
 export const MAX_DOCUMENT_TITLE = 120;
 export const MAX_CHANGE_NOTE = 1_000;
+/** How many days ahead everybody can be told of a version; none of these: it starts the moment a second person publishes it. */
+export const NOTICE_DAYS = [15, 30] as const;
 
 export class DocumentVersion {
   @ApiProperty() versionId: string;
@@ -83,8 +90,29 @@ export class DocumentVersion {
   @ApiPropertyOptional({ enum: ['seed'] }) source?: 'seed';
   /** Said to whoever reads it: THEY wrote this one, so they cannot publish it. */
   @ApiPropertyOptional() mine?: boolean;
+  /** 2027-01-01 — where the text comes from, or who checked it, as its writer said it: what the second person holds it against. */
+  @ApiPropertyOptional() from?: string;
+  /** Where it can be read there. */
+  @ApiPropertyOptional() link?: string;
+  /** How many days ahead everybody is told of it before it starts. Absent: it starts when it is published. */
+  @ApiPropertyOptional({ enum: NOTICE_DAYS }) noticeDays?: number;
+  /** The day it starts, once it was announced. */
+  @ApiPropertyOptional() startsOn?: string;
+  /** Put forward as the system's own text, word for word: which text that was. */
+  @ApiPropertyOptional() system?: string;
+  /** Said of one that waits as the system's text: a release changed that text since, so this one is no longer it. */
+  @ApiPropertyOptional() outdated?: boolean;
   /** How many people agreed to this version. Staff only. */
   @ApiPropertyOptional() agreed?: number;
+}
+
+/** 2027-01-01 — a version that was announced and has not started: what comes, and from which day. */
+export class NextVersion {
+  @ApiProperty() number: number;
+  @ApiProperty() title: string;
+  @ApiProperty() startsOn: string;
+  @ApiProperty() changeNote: string;
+  @ApiProperty() askAgain: boolean;
 }
 
 /** A published version, as anybody reads it: the text, its number and date, and what changed. Never who wrote it. */
@@ -101,6 +129,10 @@ export class PublishedDocument {
   @ApiProperty() askAgain: boolean;
   /** Where it is read on the public site. */
   @ApiProperty() path: string;
+  /** This one has not started: the day it does. */
+  @ApiPropertyOptional() startsOn?: string;
+  /** What comes after this one, where a version was announced. */
+  @ApiPropertyOptional({ type: NextVersion }) next?: NextVersion;
 }
 
 /** One line of a document's public history: which version, when, and what changed. */
@@ -176,6 +208,12 @@ export class ProposeDocumentDto {
   @IsString() @MinLength(1) @MaxLength(MAX_DOCUMENT_BODY) body!: string;
   @IsString() @MinLength(1) @MaxLength(MAX_CHANGE_NOTE) changeNote!: string;
   @IsBoolean() askAgain!: boolean;
+  /** 2027-01-01 — where the text comes from, or who checked it. */
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(200) from?: string;
+  /** Where it can be read there. */
+  @IsOptional() @IsString() @MaxLength(500) @Matches(/^https:\/\/[^\s/]+\.[^\s]+$/, { message: 'Give the whole address of the page, starting with https://' }) link?: string;
+  /** Told this many days before it starts; left out, it starts when it is published. */
+  @IsOptional() @IsIn(NOTICE_DAYS) noticeDays?: number;
   /** The typed name beside the shared key on a laptop; a named sign-in says it itself. */
   @IsOptional() @IsString() @MaxLength(120) by?: string;
 }
@@ -183,6 +221,8 @@ export class ProposeDocumentDto {
 /** 2026-12-28 — the system's text put forward as it is: only which text was shown. Its words and its note are the server's own. */
 export class ProposeSystemDto {
   @IsString() @MinLength(1) @MaxLength(64) reads!: string;
+  /** 2027-01-01 — told this many days before it starts; left out, it starts when it is published. */
+  @IsOptional() @IsIn(NOTICE_DAYS) noticeDays?: number;
   /** The typed name beside the shared key on a laptop; a named sign-in says it itself. */
   @IsOptional() @IsString() @MaxLength(120) by?: string;
 }

@@ -27,6 +27,10 @@ export interface PublishedDocument {
   changeNote: string;
   askAgain: boolean;
   path: string;
+  /** 2027-01-01 — this one was announced and has not started: the day it does. */
+  startsOn?: string;
+  /** What comes after this one, and from which day, where a version was announced. */
+  next?: { number: number; title: string; startsOn: string; changeNote: string; askAgain: boolean };
 }
 
 /** One line of a document's public history. */

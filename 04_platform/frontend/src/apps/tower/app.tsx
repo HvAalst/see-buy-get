@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -142,6 +142,7 @@ export function App() {
   const [askedDetails, setAskedDetails] = useState<{ entityId: string; seq: number } | null>(null);
   // 2026-12-24 — the currency a notice asked for (`?rate=`): Exchange rates opens with it in sight, marked.
   const [askedRate, setAskedRate] = useState<{ currency: string; seq: number } | null>(null);
+  const [askedText, setAskedText] = useState<{ key: string; seq: number } | null>(null);
   // 2026-12-21 — what the console's bar asked a screen to open (ConsoleBar.tsx): each screen opens it once, by `seq`.
   const [askedSupport, setAskedSupport] = useState<SupportAsked | null>(null);
   const [askedMessage, setAskedMessage] = useState<{ reference: string; seq: number } | null>(null);
@@ -327,6 +328,8 @@ export function App() {
   });
   // 2026-12-24 — and a notice about one currency's rate opens Exchange rates at it (openFromLink.ts).
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
+  // 2027-01-01 — and a notice about one text opens its steps under Terms and notices (openFromLink.ts).
+  useOpenTextFromLink(available, actions.go, (key) => setAskedText((was) => ({ key, seq: (was?.seq ?? 0) + 1 })));
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
   useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
   // 2026-12-31 — and a notice that a price card waits opens that company's steps for zones and prices, at the approval (openFromLink.ts).
@@ -582,7 +585,7 @@ export function App() {
           ) : state.screen === 'staffreads' ? (
             <StaffReadsScreen state={state} actions={actions} />
           ) : state.screen === 'documents' ? (
-            <DocumentsScreen state={state} actions={actions} />
+            <DocumentsScreen state={state} actions={actions} asked={askedText} />
           ) : state.screen === 'languages' ? (
             <LanguagesScreen state={state} actions={actions} />
           ) : stepsOpen ? (

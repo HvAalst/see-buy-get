@@ -2,6 +2,7 @@ import { createECDH } from 'crypto';
 import { NotificationService, vapidKeysOf } from './notification.service';
 import { OutboxPushSender } from './push-sender';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
+import { PersistentMap } from '../../foundation/store/persistent-map';
 import { NotificationPayload, PushSender, PushSubscriptionRecord, WebPushSubscription } from './notification.types';
 
 const sub = (endpoint: string): WebPushSubscription => ({
@@ -24,6 +25,45 @@ describe('NotificationService — the push spine (N1)', () => {
       const svc = new NotificationService(new OutboxPushSender());
       expect(svc.vapidPublicKey()).not.toBe(svc.vapidCredentials().privateKey);
       expect(svc.vapidCredentials().privateKey.length).toBeGreaterThan(0);
+    });
+  });
+
+  // 2027-01-01 — telling everybody of a new text kept every other request waiting until the last was told.
+  describe('many people told of one thing', () => {
+    it('reaches each of them, fifty inboxes in one write, and lets whoever asks something in between', async () => {
+      const sender = new OutboxPushSender();
+      const svc = new NotificationService(sender);
+      const dids = Array.from({ length: 120 }, (_, i) => `did:person:${i}`);
+      svc.subscribe(dids[0], 'consumer', sub('https://push/1'));
+      const writes = jest.spyOn(PersistentMap.prototype, 'setMany');
+      let between = 0;
+      let going = true;
+      const others = () => {
+        between += 1;
+        if (going) setImmediate(others);
+      };
+      setImmediate(others);
+      try {
+        expect(await svc.notifyMany(dids.map((ownerDid) => ({ ownerDid, payload })))).toBe(120);
+      } finally {
+        going = false;
+      }
+      expect(writes.mock.calls.map(([entries]) => [...entries].length)).toEqual([50, 50, 20]);
+      writes.mockRestore();
+      expect(between).toBeGreaterThanOrEqual(2);
+      for (const did of [dids[0], dids[60], dids[119]]) expect(svc.inboxFor(did).map((n) => n.title)).toEqual(['hi']);
+      expect(sender.outboxFor()).toHaveLength(1);
+    });
+
+    it('a phone that cannot be rung stops nobody else, and its owner reads it in the app all the same', async () => {
+      const sender = new OutboxPushSender();
+      const svc = new NotificationService(sender);
+      for (const who of ['b', 'c']) svc.subscribe(`did:person:${who}`, 'consumer', sub(`https://push/${who}`));
+      const push = svc.pushToOwner.bind(svc);
+      jest.spyOn(svc, 'pushToOwner').mockImplementation((did, p, only) => (did === 'did:person:b' ? Promise.reject(new Error('no')) : push(did, p, only)));
+      expect(await svc.notifyMany(['did:person:a', 'did:person:b', 'did:person:c'].map((ownerDid) => ({ ownerDid, payload })))).toBe(3);
+      expect(svc.inboxFor('did:person:b')).toHaveLength(1);
+      expect(sender.outboxFor('did:person:c')).toHaveLength(1);
     });
   });
 

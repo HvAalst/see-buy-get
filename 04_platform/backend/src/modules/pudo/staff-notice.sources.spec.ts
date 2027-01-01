@@ -39,7 +39,7 @@ const EVERY: Required<NoticeReads> = {
   staff: { staffWaiting: none },
   presence: { staffWaiting: none },
   hubStops: { hubStops: none },
-  documents: { waitingForSecond: none },
+  documents: { waitingForSecond: none, answers: none },
   files: { waitingForSecond: none },
   addressChanges: { waiting: none },
   // 2026-12-15 — shops below a shop's least hours, and the closures shops planned (E6).
@@ -107,11 +107,21 @@ describe('staff notice sources', () => {
 
   it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {
     const writer = { name: 'Esther Mwangi', key: 'operator:op-esther' };
-    const source = staffNoticeSources({ documents: { waitingForSecond: () => [{ versionId: 'dv_1', writer }, { versionId: 'dv_2', country: 'KE', writer }] } }).find((x) => x.key === 'documents')!;
+    const reads: NoticeReads = {
+      documents: {
+        waitingForSecond: () => [{ versionId: 'dv_1', key: 'terms', writer }, { versionId: 'dv_2', key: 'terms@KE', country: 'KE', writer }],
+        answers: () => [{ versionId: 'dv_0', key: 'privacy', became: 'declined', at: '2027-01-01T09:00:00.000Z', staffId: 'op-esther' }],
+      },
+    };
+    const source = staffNoticeSources(reads).find((x) => x.key === 'documents')!;
+    // 2027-01-01 — and what became of it, to whoever wrote it alone.
+    const told = staffNoticeSources(reads).find((x) => x.key === 'documentsAnswered')!;
+    expect([told.group, told.screen]).toEqual(['textanswered', 'documents']);
+    expect(told.read(0)).toEqual([{ id: 'documentanswer:dv_0:2027-01-01T09:00:00.000Z', opens: 'privacy', onlyFor: ['op-esther'], alone: true, says: 'declined' }]);
     expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/documents', 'items', 'POST sbg/documents/versions/:versionId/publish', 'second', 'documents']);
     expect(source.read(0)).toEqual([
-      { id: 'document:dv_1', notFor: [writer] },
-      { id: 'document:dv_2', country: 'KE', notFor: [writer] },
+      { id: 'document:dv_1', opens: 'terms', notFor: [writer] },
+      { id: 'document:dv_2', country: 'KE', opens: 'terms@KE', notFor: [writer] },
     ]);
     // Published by administrators of every country: the publish door is not split by country.
     expect(STAFF_AREAS[source.decidedAt!]).toBe('admin');

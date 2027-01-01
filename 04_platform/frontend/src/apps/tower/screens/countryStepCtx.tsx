@@ -40,8 +40,9 @@ export interface CountryCtx {
   reload: () => Promise<void>;
   goTo: (key: CountryStep, said?: string) => void;
   leaveTo: (screen?: Screen) => void;
-  /** 2027-01-01 — the steps for the exchange rate of its money. */
+  /** 2027-01-01 — the steps for the exchange rate of its money, and for its terms of use. */
   onRate: () => void;
+  onTerms: () => void;
   api: NonNullable<ReturnType<TowerActions['client']>>['api'];
   state: TowerState;
   actions: TowerActions;
@@ -64,6 +65,29 @@ export function NotYet({ said, go, onGo }: { said: ComponentChildren; go: string
       <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={onGo}>
         {go}
       </button>
+    </div>
+  );
+}
+
+/** Why something is not used, is given back or is taken back: asked before it goes. */
+export function WhyNot({ label, hint, go, busy, onGo, onClose }: { label: string; hint?: string; go: string; busy: boolean; onGo: (why: string) => void; onClose: () => void }) {
+  const t = useT();
+  const [why, setWhy] = useState('');
+  return (
+    <div class="twr-before twr-before--wide">
+      <label class="cfield">
+        <span class="cfield__label">{label}</span>
+        <input id="whynot" class="cinput" maxLength={500} value={why} onInput={(e) => setWhy(e.currentTarget.value)} />
+      </label>
+      {hint ? <p class="chint">{hint}</p> : null}
+      <span class="twr-panelend">
+        <button type="button" class="cbtn cbtn--primary" disabled={busy || why.trim().length < 5} onClick={() => onGo(why.trim())}>
+          {go}
+        </button>
+        <button type="button" class="cbtn cbtn--ghost" onClick={onClose}>
+          {t('common.cancel')}
+        </button>
+      </span>
     </div>
   );
 }

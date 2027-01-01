@@ -14,6 +14,10 @@ export const enPrivacy = {
   'pages.notice.readVersion': 'Read version {number}',
   'pages.notice.reading': 'You are reading version {number}, of {date}. It is no longer the current one.',
   'pages.notice.current': 'Read the current version',
+  'pages.notice.comes': 'From {date} version {number} applies. Until then, what you read here does.',
+  'pages.notice.comesNote': 'What changes then: {note}',
+  'pages.notice.starts': 'Version {number}, from {date}',
+  'pages.notice.notYet': 'This version does not apply yet. It starts on {date}.',
   'pages.notice.loading': 'Loading…',
   'pages.notice.unavailable': 'This page could not be loaded just now. It needs signal: try again in a moment.',
   // A country's own, on top of the general text (the user, 2026-10-25: "general terms of use, global, and specific").

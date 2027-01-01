@@ -255,7 +255,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "At once, even with the console open: a critical case nobody has taken, a case of high priority nobody took in 4 hours, somebody who wrote to us about their safety, a driver who says the badge photo counters showed is not them, and a decision waiting for a second member of staff, a renewed card’s number read once among them. One notice of each, its count kept up to date in place.",
-      "A new version of the Terms, the data page or cookies, waiting for a second member of staff, is told at once to the staff who hold administration and work in every country, the people who may publish it. Never to the person who wrote it. The notice opens Terms and notices. Once it is published, declined or withdrawn, nobody is told of it again.",
+      "A new version of the Terms, the data page or cookies, waiting for a second member of staff, is told at once to the staff who hold administration and work in every country, the people who may publish it. Never to the person who wrote it. The notice opens that text at what waits. Once it is published, announced, given back or taken back, nobody is told of it again, and the one who wrote it is told what became of it.",
       "Anything else at most once an hour, and only while no console of yours is open. And once a day, from 8 in the morning on your clock until noon, what still waits from before: not while you are off duty, in your quiet hours or with the console open.",
       "Something urgent that nobody it is for has opened 30 minutes after it was told goes to everybody it is for who is on duty, or to everybody it is for when nobody is, and by email too, quiet hours or not. Opened means its screen was in front of somebody it is for.",
       "Something urgent that nobody on staff can open, because nobody holds the role or works in the country: the staff who hold administration are told, and by email, so that they can give somebody the role or the country.",
@@ -1136,23 +1136,27 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Terms and notices: a new version, published by two",
-    summary: "What everybody agrees to when they sign up — the terms of use, their data, and cookies — the general texts, and what a country’s law adds. A change is a new version: one member of staff writes it, a different one publishes it.",
+    summary: "What everybody agrees to when they sign up: the terms of use, their data, and cookies. The general texts, and what a country’s law adds. A change is a new version, in six steps: one member of staff writes it, a different one publishes it.",
     steps: [
-      "Open Terms and notices, under Setup. Only staff who hold administration see it.",
-      "On a document, press “Write a new version”. Under “Write”, change the “Title” and the “Text”; “How it reads” shows it as published, and “What changed” shows the lines changed.",
-      "Write “What changed, and why”: readers see it beside the version, and everybody it concerns is told it in their app.",
-      "Tick “Everybody must agree to this version” when the change asks something new of people or takes something from them. Press “Propose it”.",
-      "A different member of staff reads it and presses “Publish as version …”, or “Decline” with a reason.",
-      "For a country’s own text, press “Write a country’s own”, and choose the “Country” and “Which document”.",
-      "When a document says “Differs from the system’s text”, a release changed what the system says the document should read. Press “Compare with the system’s text” to read the difference.",
-      "To publish that text as it is, press “Publish the system’s text”. Read what people are told about it, and whether they are asked to agree again. Press “Send it to a second person”. A different member of staff then opens the same page, reads the changes, and presses “Publish as version …” under them.",
-      "To change something in it first, press “Start a new version from it”: the editor opens with the system’s text. Put back anything of yours it should keep, write “What changed, and why”, and press “Propose it”."
+      "Open Terms and notices, under Setup. Only staff who hold administration see it. Each text has one row, and its button says what waits there: “See what is new” when a release changed the system’s text, “Write a new version” when nothing waits.",
+      "Under “Where it stands”, choose what the new version starts from. “Take it as it is” takes the system’s text word for word. “Start from version …” takes the text in use, for a change of our own.",
+      "Under “The text”, write it or paste it. “What stands out in this text” says what may be wrong: a place left open, a figure the system does not keep to, a part that is gone, the company of another country. Put right what has to be, look at the rest, and tick that you did.",
+      "Answer “Where does the text come from, or who checked it?”: a lawyer and the day of their letter, a law, a decision of ours. The second person holds the text against it.",
+      "Under “What people read about it”, say what changed in plain words. Everybody it is for reads this in their app.",
+      "Under “Who agrees, and from when”, say whether something changes for the people who agreed before. “Yes, something changes” stops each of them at their next opening until they agree. Then choose the day: “At once”, or told 15 or 30 days ahead.",
+      "Read what happens, and press “Send it to a second person”.",
+      "The second person opens it from their notice, reads every change, holds the figures against where the text comes from, and ticks both. Then they press “Publish as version …”, or “Announce version …” when people are told ahead. Or “Give it back”, with what has to change.",
+      "For a country’s own text, press “Write a country’s own”, and choose the “Country” and “Which document”."
     ],
     notes: [
-      "You cannot publish a version you wrote.",
+      "You cannot publish a version you wrote. Publishing is for an administrator who works in every country; who that can be is said by name before you send it.",
+      "A version that was announced starts by itself on its day. Until then the one in use counts, the page on the site says what comes, and “Take it back” stops it: everybody who was told is then told that it does not come.",
+      "In the European Union, somebody who sells to people through us has to be told of changed terms 15 days ahead. The step says so when you choose less.",
+      "Whoever wrote a version has a notice when it is published, announced or given back. Given back, “Go on with it” opens it again with every word kept.",
+      "A text you began is kept in your browser until you send it.",
+      "The system’s text never replaces the version in use by itself. Sent as it is or changed first, it is published by a different member of staff, like any other.",
       "The general texts, under “For everybody”, are shown to staff who work in every country, whichever country is chosen at the top. Staff of one country see that country’s own texts.",
-      "The system’s text never replaces the version in force by itself: sent as it is or changed first, it is published by a different member of staff, like any other.",
-      "Every version is kept: “Compare with the one before” shows what changed, word by word.",
+      "Every version is kept, under “In use”: “Compare with the one before” shows what changed, word by word.",
       "A country’s own text adds to the general one, never replaces it: everybody in that country agrees to both.",
       "A text that names a company not switched on yet is published by the approval that switches the country on."
     ]

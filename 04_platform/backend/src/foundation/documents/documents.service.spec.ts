@@ -1,4 +1,4 @@
-import { DocumentsService, SEED_WRITER, normaliseBody, systemFingerprint } from './documents.service';
+import { DocumentsService, SEED_WRITER, normaliseBody, startsOnAfter, systemFingerprint } from './documents.service';
 import { AgreementService, agreementSubjects } from './agreement.service';
 import { DOCUMENT_SEEDS } from './documents.seed';
 import { DOCUMENT_KINDS, MAX_CHANGE_NOTE, SIGN_UP_KINDS, type DocumentKind, type DocumentVersion } from './documents.types';
@@ -110,6 +110,106 @@ describe('the documents a sign-up agrees to', () => {
     });
   });
 
+  /*
+   * 2027-01-01 — A VERSION THAT IS TOLD AHEAD. In the European Union somebody who sells to people through a platform is told of changed terms
+   * 15 days before they start, at least; until now a version could only start the moment it was published.
+   */
+  describe('a version told ahead starts on its day', () => {
+    const DAY = 86_400_000;
+    const ahead = (over: Partial<Parameters<DocumentsService['propose']>[1]> = {}, at = T0 + 60_000) =>
+      documents.propose('terms', { title: 'Terms of use', body: 'A later text.', changeNote: 'A later text', askAgain: true, noticeDays: 15, from: 'Our lawyer, by email', link: 'https://law.example/terms', ...over }, amina, at);
+    const heard = () => {
+      const out: string[] = [];
+      documents.whenAnnounced((v) => out.push(`announced ${v.number} ${v.startsOn}`));
+      documents.whenPublished((v) => out.push(`published ${v.number}`));
+      documents.whenTakenBack((v) => out.push(`taken back ${v.startsOn}`));
+      return out;
+    };
+
+    it('counts whole days from the moment it is approved, never part of one', () => {
+      // Told on 1 January at eleven: 15 whole days are over at the end of the 16th.
+      expect(startsOnAfter(15, Date.parse('2027-01-01T11:00:00Z'))).toBe('2027-01-17');
+      expect(startsOnAfter(15, Date.parse('2027-01-01T00:00:00Z'))).toBe('2027-01-16');
+      for (const at of ['2027-01-01T00:00:01Z', '2027-02-20T23:59:59Z', '2028-02-15T12:00:00Z'].map((d) => Date.parse(d))) expect(Date.parse(startsOnAfter(15, at)) - at).toBeGreaterThanOrEqual(15 * DAY);
+    });
+
+    it('is announced by the second person, with its number and its day, and changes nothing until then', () => {
+      const out = heard();
+      const written = ahead();
+      expect(written).toMatchObject({ status: 'proposed', noticeDays: 15, from: 'Our lawyer, by email', link: 'https://law.example/terms' });
+      // It waited five days for its second person: the days ahead are counted from the approval.
+      const approvedAt = T0 + 5 * DAY;
+      const announced = documents.publish(written.versionId, brian, approvedAt);
+      expect(announced).toMatchObject({ status: 'announced', number: 2, startsOn: '2026-11-15', decidedBy: 'Brian Kamau' });
+      expect(announced.publishedAt).toBeUndefined();
+      expect(out).toEqual(['announced 2 2026-11-15']);
+      // What is in force, what a sign-up agrees to and the public history stay; the page says what comes, and it can be read.
+      expect(documents.current('terms').number).toBe(1);
+      expect(documents.agreementSet().find((d) => d.key === 'terms')).toMatchObject({ number: 1, since: 1 });
+      expect(documents.publicHistory('terms').map((v) => v.number)).toEqual([1]);
+      expect(documents.publicView(documents.current('terms'))).toMatchObject({ number: 1, next: { number: 2, startsOn: '2026-11-15', changeNote: 'A later text', askAgain: true } });
+      expect(documents.publicView(documents.published('terms', 2))).toMatchObject({ number: 2, body: 'A later text.', startsOn: '2026-11-15', publishedAt: '2026-11-15T00:00:00.000Z' });
+      expect(JSON.stringify(documents.publicView(documents.published('terms', 2)))).not.toMatch(/Amina|Brian|lawyer/);
+      // And nobody starts another meanwhile: it would undo what everybody was told.
+      expect(() => propose()).toThrow(/Version 2 was announced, and starts on 15 Nov 2026/);
+    });
+
+    it('starts by itself on its day, once, and is what everybody agrees to from then on', () => {
+      const out = heard();
+      documents.publish(ahead().versionId, brian, T0);
+      expect(documents.startDue(Date.parse('2026-11-09T23:59:59Z'))).toEqual([]);
+      const starts = Date.parse('2026-11-10T00:04:00Z');
+      expect(documents.startDue(starts).map((v) => v.number)).toEqual([2]);
+      expect(documents.startDue(starts + 600_000)).toEqual([]);
+      expect(out).toEqual(['announced 2 2026-11-10', 'published 2']);
+      expect(documents.current('terms')).toMatchObject({ number: 2, status: 'published', publishedAt: new Date(starts).toISOString() });
+      expect(documents.agreementSet().find((d) => d.key === 'terms')).toMatchObject({ number: 2, since: 2 });
+      expect(documents.publicView(documents.current('terms'))).not.toHaveProperty('next');
+    });
+
+    it('can be taken back until its day, with a reason: what was in force stays, and the next one gets its number', () => {
+      const out = heard();
+      const announced = documents.publish(ahead().versionId, brian, T0);
+      const back = documents.decline(announced.versionId, brian, 'The lawyer found a mistake', T0 + DAY);
+      expect(back).toMatchObject({ status: 'declined', reason: 'The lawyer found a mistake', startsOn: '2026-11-10' });
+      expect(back.number).toBeUndefined();
+      expect(out).toEqual(['announced 2 2026-11-10', 'taken back 2026-11-10']);
+      expect(documents.startDue(Date.parse('2026-12-01T00:00:00Z'))).toEqual([]);
+      expect(documents.publish(propose().versionId, brian).number).toBe(2);
+      // One nobody was told of yet is only given back.
+      const quiet = heard();
+      documents.decline(propose({ body: 'Another' }).versionId, brian, 'Not now');
+      expect(quiet).toEqual([]);
+    });
+
+    it('starts at once all the same where it goes with something bigger, as a company of ours that is switched on', () => {
+      const written = documents.propose('terms', { title: 'Terms in Kenya', body: 'Who you agree with', changeNote: 'Who you agree with', askAgain: true, country: 'KE', noticeDays: 30 }, amina, T0);
+      expect(documents.publish(written.versionId, brian, T0, { established: { company: 'SeeBuyGet Kenya Limited' } })).toMatchObject({ status: 'published', number: 1 });
+    });
+  });
+
+  describe('what became of a version, for whoever wrote it', () => {
+    const sara = { name: 'Sara Lemma', key: 'operator:sara' };
+    it('published, announced or given back — never what they did themselves, and not for ever', () => {
+      const answers = (at: number) => documents.answers(at).map((a) => [a.key, a.became, a.staffId]);
+      const first = propose({ body: 'One' }, sara);
+      expect(answers(T0 + 120_000)).toEqual([]);
+      documents.decline(first.versionId, brian, 'The third line is wrong', T0 + 120_000);
+      expect(answers(T0 + 130_000)).toEqual([['terms', 'declined', 'sara']]);
+      // Taken back by its own writer: they know.
+      documents.decline(propose({ body: 'Two' }, sara).versionId, sara, 'Not yet', T0 + 140_000);
+      expect(answers(T0 + 150_000)).toHaveLength(1);
+      documents.publish(propose({ body: 'Three' }, sara).versionId, brian, T0 + 160_000);
+      const own = documents.propose('terms', { title: 'Kenya', body: 'K', changeNote: 'K', askAgain: true, country: 'KE', noticeDays: 15 }, sara, T0);
+      documents.publish(own.versionId, brian, T0 + 170_000);
+      expect(answers(T0 + 180_000)).toEqual([['terms', 'declined', 'sara'], ['terms', 'published', 'sara'], ['terms@KE', 'announced', 'sara']]);
+      // On its day it starts by itself: its writer is not told a second time.
+      documents.startDue(T0 + 20 * 86_400_000);
+      expect(documents.answers(T0 + 171_000).find((a) => a.key === 'terms@KE')).toMatchObject({ became: 'announced', country: 'KE' });
+      expect(answers(T0 + 15 * 86_400_000)).toEqual([]);
+    });
+  });
+
   describe('what a sign-up agrees to', () => {
     it('is the current version of each, and asks again only after a version that says so', () => {
       expect(documents.agreementSet().map((d) => [d.key, d.number, d.since])).toEqual([
@@ -198,6 +298,21 @@ describe('the documents a sign-up agrees to', () => {
       documents.publish(sent.versionId, brian, T0 + 120_000);
       expect(documents.current('terms')).toMatchObject({ number: 2, ...systemOf('terms') });
       expect(() => documents.proposeSystem('terms', reads, amina)).toThrow(/Nothing in it differs/);
+    });
+
+    it('says of one that waits that a release changed the text since: approved, it would be out of date the same day', () => {
+      const store = (documents as unknown as { versions: Map<string, DocumentVersion> }).versions;
+      const terms = documents.published('terms', 1);
+      store.set(terms.versionId, { ...terms, body: 'What it said in October.' });
+      const waiting = documents.proposeSystem('terms', systemFingerprint('terms'), amina, T0, 15);
+      expect(waiting).toMatchObject({ noticeDays: 15, system: systemFingerprint('terms') });
+      expect(documents.history('terms')[0]).not.toHaveProperty('outdated');
+      store.set(waiting.versionId, { ...waiting, system: 'the text of a release before this one' });
+      expect(documents.history('terms')[0]).toMatchObject({ status: 'proposed', outdated: true });
+      // One somebody wrote is nobody's text but theirs: never out of date by a release.
+      documents.decline(waiting.versionId, brian, 'The newer one');
+      propose();
+      expect(documents.history('terms')[0]).not.toHaveProperty('outdated');
     });
 
     it('is not put forward from a page that showed another text, or where it carries no note of its own', () => {

@@ -302,6 +302,12 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.established.askAgree': 'መተግበሪያውን በሚቀጥለው ጊዜ ሲከፍቱ እንዲስማሙባቸው ይጠየቃሉ።',
   'documentNotice.established.askRead': 'ለማንበብ ብቻ ናቸው።',
   'documentNotice.changed.body': '{note}{dot} {asked}',
+  'documentNotice.coming.title': '{named}፦ ከ{day} ጀምሮ አዲስ',
+  'documentNotice.coming.body': '{note}{dot} በ{day} ይጀምራል፣ እስከዚያ ድረስ ምንም አይቀየርም። {asked}',
+  'documentNotice.coming.agree': 'ከዚያ ቀን ጀምሮ መተግበሪያው እንዲስማሙ ይጠይቅዎታል።',
+  'documentNotice.coming.agreeConduct': 'ነጋዴዎች ወኪል በሚፈልጉበት ቦታ ተዘርዝረው ለመቆየት፣ ከዚያ ቀን ጀምሮ በጉምሩክ ዴስክዎ ላይ፣ በየሚያስለቅቁት ስር ይስማሙበት።',
+  'documentNotice.notComing.title': '{named}፦ አዲሱ ስሪት አይመጣም',
+  'documentNotice.notComing.body': 'በ{day} ሊጀምር የነበረው ስሪት ተመልሷል። አሁን ያለዎት እንዳለ ይቆያል።',
 
   'ourGln.title.shop': 'የመረከቢያ ቦታዎ የGS1 የአካባቢ ቁጥር አለው',
   'ourGln.title.hub': 'ሃብዎ የGS1 የአካባቢ ቁጥር አለው',

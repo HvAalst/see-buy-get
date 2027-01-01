@@ -38,6 +38,8 @@ describe('the text staff write', () => {
     expect(html).not.toContain('href="javascript');
     expect(html).toContain('&lt;script>');
     // Links out open apart from the page; a page of ours opens in place.
+    // Read in the console, which has an address of its own, a page of ours opens on the site and beside it.
+    expect(renderToString(<Markdown text="[b](/terms/)" page={(p) => `https://site.example${p}`} />)).toContain('href="https://site.example/terms/" target="_blank"');
     expect(renderToString(<Markdown text="[a](https://x.example/) [b](/terms/)" />)).toMatch(/href="https:\/\/x\.example\/" target="_blank" rel="noopener noreferrer".*href="\/terms\/"/);
   });
 

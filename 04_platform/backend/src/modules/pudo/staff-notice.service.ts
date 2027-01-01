@@ -83,6 +83,7 @@ import { UseHealthService } from './use-health.service';
 import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
+import { documentKey } from '../../foundation/documents/documents.types';
 import { CountryTermsService } from './country-terms.service';
 
 /** A member of staff the sweep may tell: who they are, the roles and countries that decide what is theirs, their address. */
@@ -136,6 +137,13 @@ const COPY_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   unset: ['staffNotice.copies.unset.title', 'staffNotice.copies.unset.body'],
   missed: ['staffNotice.copies.missed.title', 'staffNotice.copies.missed.body'],
   broken: ['staffNotice.copies.broken.title', 'staffNotice.copies.broken.body'],
+};
+
+/** 2027-01-01 — what became of the text somebody wrote under Terms and notices. */
+const TEXT_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
+  published: ['staffNotice.textPublished.title', 'staffNotice.textPublished.body'],
+  announced: ['staffNotice.textAnnounced.title', 'staffNotice.textAnnounced.body'],
+  declined: ['staffNotice.textDeclined.title', 'staffNotice.textDeclined.body'],
 };
 
 /** 2026-12-29 — what a partner's contacts are told of it, each on its own. */
@@ -409,7 +417,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.
       documents: documents
-        ? { waitingForSecond: () => documents.waitingForSecond().filter(({ version }) => !countryTerms?.heldFor(version)).map(({ version, writer }) => ({ versionId: version.versionId, ...(version.country ? { country: version.country } : {}), writer })) }
+        ? { waitingForSecond: () => documents.waitingForSecond().filter(({ version }) => !countryTerms?.heldFor(version)).map(({ version, writer }) => ({ versionId: version.versionId, key: documentKey(version.kind, version.country), ...(version.country ? { country: version.country } : {}), writer })), answers: (now: number) => documents.answers(now) }
         : undefined,
     };
     this.reads = reads;
@@ -686,6 +694,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     if (i.group === 'rateanswered') {
       const [title, text] = i.says === 'used' ? (['staffNotice.rateUsed.title', 'staffNotice.rateUsed.body'] as const) : (['staffNotice.rateDeclined.title', 'staffNotice.rateDeclined.body'] as const);
       return this.tell(key, ownTag(i), said(title, { currency: i.opens ?? '' }), said(text), i.screen, undefined, i.opens);
+    }
+    // 2027-01-01 — the text they wrote: published, announced for its day, or given back. Which text, who decided and why is where it opens.
+    if (i.group === 'textanswered') {
+      const [title, text] = TEXT_WORDS[i.says ?? ''] ?? TEXT_WORDS.published;
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens);
     }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);

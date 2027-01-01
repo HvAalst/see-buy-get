@@ -25,4 +25,16 @@ describe('the mark in the top bar', () => {
     expect(frontDoorUrl({ protocol: 'http:', hostname: 'localhost' }, true)).toBe('http://localhost:5180/');
     expect(frontDoorUrl({ protocol: 'https:', hostname: 'seebuyget.com' }, false)).toBe('/');
   });
+
+  it('is the site’s whole address from the console, which is deployed on an address of its own', () => {
+    // 2027-01-01 — “Open the Partner app” in the live console opened the console once more: its root is itself.
+    const site = 'https://seebuyget.example';
+    expect(frontDoorUrl({ protocol: 'https:', hostname: 'ops.seebuyget.example', host: 'ops.seebuyget.example' }, false, site)).toBe(`${site}/`);
+    expect(frontDoorUrl({ protocol: 'https:', hostname: 'seebuyget.example', host: 'seebuyget.example' }, false, `${site}/`)).toBe('/');
+    // On one machine the two differ by their port alone.
+    expect(frontDoorUrl({ protocol: 'http:', hostname: 'localhost', host: 'localhost:8081' }, false, 'http://localhost:8080')).toBe('http://localhost:8080/');
+    expect(frontDoorUrl({ protocol: 'http:', hostname: 'localhost', host: 'localhost:8080' }, false, 'http://localhost:8080')).toBe('/');
+    // The build of the pages has no address around it, and no site is named in a test.
+    expect(frontDoorUrl(undefined, false, site)).toBe('/');
+  });
 });

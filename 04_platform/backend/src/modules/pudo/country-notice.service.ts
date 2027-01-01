@@ -113,16 +113,12 @@ export class CountryNoticeService {
     const country = catalogueEntry(code)?.name ?? code;
     const lostSaid = input.lost.map((c) => LOSS_SAID[c]).reduce((a: Said, b: Said) => said('countryNotice.join', { a, b }));
     const noticeWords = noticeOf(said('countryNotice.lowered.title', { country: countryName(country, code) }), said('countryNotice.lowered.body', { lost: lostSaid, kept: said('countryNotice.kept') }));
-    let told = 0;
+    const people = this.recipientsIn(code);
+    // One notice per country and level: told again after a further change, the newer replaces the older on a phone.
+    const payload = { kind: 'country_changed' as const, ...noticeWords, link: '/', tag: `country:${code}:${input.level}`, data: { country: code, level: input.level } };
+    const told = await this.notifications.notifyMany(people.map((r) => ({ ownerDid: r.did, payload })));
     let emailed = 0;
-    for (const r of this.recipientsIn(code)) {
-      try {
-        // One notice per country and level: told again after a further change, the newer replaces the older on a phone.
-        await this.notifications.notify(r.did, { kind: 'country_changed', ...noticeWords, link: '/', tag: `country:${code}:${input.level}`, data: { country: code, level: input.level } });
-        told += 1;
-      } catch (err) {
-        this.logger.warn(`country notice failed for ${r.did}: ${(err as Error).message}`);
-      }
+    for (const r of people) {
       if (r.email && this.mail) {
         try {
           if (await this.mail.send('country-changed', { address: r.email, name: r.name }, { country: countryName(country, code), lost: input.lost.map((c) => LOSS_SAID[c]), kept: KEPT_SAID, app: r.app })) emailed += 1;
@@ -145,19 +141,17 @@ export class CountryNoticeService {
     const code = input.jurisdiction.trim().toUpperCase();
     const country = catalogueEntry(code)?.name ?? code;
     const whom = input.company ? said('countryNotice.opened.company', { company: input.company }) : said('countryNotice.opened.noCompany');
-    let told = 0;
+    const people = this.recipientsIn(code);
+    const payloadOf = (ready: boolean) => ({
+      kind: 'country_changed' as const,
+      ...noticeOf(said('countryNotice.opened.title', { country: countryName(country, code) }), said('countryNotice.opened.body', { ready: said(ready ? 'countryNotice.opened.ready' : 'countryNotice.opened.notReady'), whom })),
+      link: '/',
+      tag: `country:${code}:${input.level}`,
+      data: { country: code, level: input.level },
+    });
+    const told = await this.notifications.notifyMany(people.map((r) => ({ ownerDid: r.did, payload: payloadOf(r.ready) })));
     let emailed = 0;
-    for (const r of this.recipientsIn(code)) {
-      const noticeWords = noticeOf(
-        said('countryNotice.opened.title', { country: countryName(country, code) }),
-        said('countryNotice.opened.body', { ready: said(r.ready ? 'countryNotice.opened.ready' : 'countryNotice.opened.notReady'), whom }),
-      );
-      try {
-        await this.notifications.notify(r.did, { kind: 'country_changed', ...noticeWords, link: '/', tag: `country:${code}:${input.level}`, data: { country: code, level: input.level } });
-        told += 1;
-      } catch (err) {
-        this.logger.warn(`country opening notice failed for ${r.did}: ${(err as Error).message}`);
-      }
+    for (const r of people) {
       if (r.email && this.mail) {
         try {
           if (await this.mail.send('country-opened', { address: r.email, name: r.name }, { country: countryName(country, code), ready: r.ready, ...(input.company ? { company: input.company } : {}), app: r.app })) emailed += 1;

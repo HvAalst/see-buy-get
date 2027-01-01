@@ -5,6 +5,11 @@
  * Line by line first: a document is paragraphs and list items, one to a line. A line taken out and another put in its
  * place is shown as ONE changed line, with the words taken out struck through and the words put in marked — which is
  * what somebody checking a legal text reads; a whole paragraph shown twice hides the one word that moved.
+ *
+ * 2027-01-01 — A LINE WRITTEN ANEW IS TWO LINES. The first line taken out was paired with the first put in whatever they said, and "none stands
+ * yet, you agree with" came out word through word with "a partner carries the parcels": whoever had to read every change could not. Lines are
+ * paired where they have enough words in common, and words struck or put in side by side are struck and put in together. An empty line more or
+ * less is no change anybody reads.
  */
 export type WordPart = { kind: 'same' | 'added' | 'removed'; text: string };
 export type DiffLine =
@@ -44,12 +49,62 @@ export function wordDiff(before: string, after: string): WordPart[] {
     if (last && last.kind === kind) last.text += text;
     else parts.push({ kind, text });
   };
+  // What was taken out and put in since the last word that stayed. A space between two changed words is part of both.
+  let gone = '';
+  let come = '';
+  let space = '';
+  const changed = () => {
+    if (gone) push('removed', gone);
+    if (come) push('added', come);
+    gone = come = '';
+  };
   for (const step of walk(tokens(before), tokens(after))) {
-    if (step.op === 'same') push('same', step.a!);
-    else if (step.op === 'del') push('removed', step.a!);
-    else push('added', step.b!);
+    if (step.op === 'same' && !step.a!.trim() && (gone || come)) space = step.a!;
+    else if (step.op === 'same') {
+      changed();
+      push('same', space + step.a!);
+      space = '';
+    } else {
+      if (space) {
+        gone += space;
+        come += space;
+        space = '';
+      }
+      if (step.op === 'del') gone += step.a!;
+      else come += step.b!;
+    }
   }
+  changed();
+  if (space) push('same', space);
   return parts;
+}
+
+const wordsIn = (line: string): Set<string> => new Set(line.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+/** How much two lines have in common: 0 no word, 1 every word. */
+function alike(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let both = 0;
+  for (const w of a) if (b.has(w)) both += 1;
+  return (2 * both) / (a.size + b.size);
+}
+/** Half their words in common, and it is the same line with a change in it. */
+const SAME_LINE = 0.5;
+
+/** Lines taken out and lines put in between two that stayed: which is which line written anew, in the order they stand in. */
+function pairUp(removed: string[], added: string[]): DiffLine[] {
+  const [was, is] = [removed.map(wordsIn), added.map(wordsIn)];
+  const best: number[][] = Array.from({ length: was.length + 1 }, () => new Array<number>(is.length + 1).fill(0));
+  const much = was.map((a) => is.map((b) => { const n = alike(a, b); return n >= SAME_LINE ? n : 0; }));
+  for (let i = was.length - 1; i >= 0; i--) for (let j = is.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], much[i][j] ? much[i][j] + best[i + 1][j + 1] : 0);
+  const out: DiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < was.length || j < is.length) {
+    if (i < was.length && j < is.length && much[i][j] && best[i][j] === much[i][j] + best[i + 1][j + 1]) out.push({ kind: 'changed', parts: wordDiff(removed[i++], added[j++]) });
+    else if (i < was.length && (j === is.length || best[i][j] === best[i + 1][j])) out.push({ kind: 'removed', text: removed[i++] });
+    else out.push({ kind: 'added', text: added[j++] });
+  }
+  return out.filter((l) => l.kind === 'changed' || ('text' in l && l.text.trim()));
 }
 
 /** Every line of the newer version against the older one. */
@@ -71,10 +126,7 @@ export function textDiff(before: string, after: string): DiffLine[] {
       else added.push(steps[k].b!);
       k++;
     }
-    const pairs = Math.min(removed.length, added.length);
-    for (let p = 0; p < pairs; p++) out.push({ kind: 'changed', parts: wordDiff(removed[p], added[p]) });
-    for (const text of removed.slice(pairs)) out.push({ kind: 'removed', text });
-    for (const text of added.slice(pairs)) out.push({ kind: 'added', text });
+    out.push(...pairUp(removed, added));
   }
   return out;
 }

@@ -156,6 +156,24 @@ export function useOpenRateFromLink<S extends string>(offered: readonly S[], go:
 }
 
 /**
+ * 2027-01-01 — A NOTICE ABOUT ONE TEXT OPENS ITS STEPS (a version waits for a second person, or whoever wrote one is told what became of it):
+ * the link `?go=documents&doc=terms@KE` opens Terms and notices at that text. Only for somebody offered that screen; anybody else is left
+ * where they are.
+ */
+export function useOpenTextFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (key: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('documents' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('doc', (key) => {
+      latest.current.go('documents' as S);
+      latest.current.open(key);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */

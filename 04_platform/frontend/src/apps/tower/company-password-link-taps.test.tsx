@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
@@ -438,6 +438,8 @@ describe('the token off a company administrator’s link', () => {
 
 describe('the whole console, opened by the link in an email', () => {
   const who = { email: 'wanjiru@example.test', name: 'Wanjiru Kamau', company: 'Kilima Logistics' };
+  // 2027-01-01 — reading every screen of the console takes longer than one test may: it is done before the first, and not on its clock.
+  beforeAll(async () => void (await import('./app')), 60_000);
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     clearCreds();

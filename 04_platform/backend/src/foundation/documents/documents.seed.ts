@@ -36,9 +36,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
     news: {
-      of: '22e300fd96cf',
+      of: '32d11faba88e',
       changeNote:
-        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money, and what SeeBuyGet pays from it with the key the partner gives; the emails a partner answers in its name; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; buying and selling with an order link in a chat, what happens when a buyer does not come, what can stand on SeeBuyGet’s own page and how a thing is taken down; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money, and what SeeBuyGet pays from it with the key the partner gives; the emails a partner answers in its name; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; buying and selling with an order link in a chat, what happens when a buyer does not come, what can stand on SeeBuyGet’s own page and how a thing is taken down; that the apps belong to SeeBuyGet; and that a change can be announced ahead. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
       askAgain: true,
     },
     body: [
@@ -177,7 +177,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '- Every version of these terms is kept, with its date and what changed.',
       '- When a new version is published, you are told in your SeeBuyGet app, with what changed.',
-      '- When it asks something new of you, your app asks you to agree to it before you go on. Any other change is shown here, with its date.',
+      '- A new version can be announced for a later day. You are then told before it starts, this page says from which day, and until that day nothing changes for you.',
+      '- When it asks something new of you, your app asks you to agree to it before you go on, from the day it starts. Any other change is shown here, with its date.',
       '- You can stop using SeeBuyGet at any time. How an account is rested or closed is said in [Your data at SeeBuyGet](/privacy/).',
     ].join('\n'),
   },

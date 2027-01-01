@@ -1884,11 +1884,6 @@
 
 /* ------------------------------------------- terms and notices (DocumentsScreen, 2026-10-25) -- */
 
-.docs__panel {
-  display: grid;
-  gap: 10px;
-}
-
 .docs__path {
   font-size: var(--c-fs-sm);
   color: var(--tx3);
@@ -1906,8 +1901,6 @@
   color: var(--tx);
 }
 
-.docs__pending,
-.docs__editor,
 .docs__view {
   display: grid;
   gap: 10px;
@@ -1917,14 +1910,13 @@
   border-radius: var(--r-card);
 }
 
-/* The system's own text beside the version in force (2026-12-08, W2): its line, why, and what can be done with it. */
-.docs__system {
+/* Every version there was, under what is in use: its own list, with the one that is read or compared below it. */
+.docs__versions {
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
-.docs__actions,
-.docs__decide,
 .docs__tabs,
 .docs__rowacts {
   display: flex;
@@ -1936,15 +1928,6 @@
 .docs__rowacts {
   flex: none;
   align-items: center;
-}
-
-.docs__reason {
-  min-width: 220px;
-  flex: 1;
-}
-
-.docs__toggle {
-  justify-self: start;
 }
 
 .docs__text {
@@ -2017,6 +2000,16 @@
   background: var(--dang-light);
 }
 
+/* In a fold that closes, every change in full: who says they read them all has nothing left behind an edge. */
+details .tdiff {
+  max-height: none;
+}
+
+/* A word struck and the one in its place: two words, not one. */
+.tdiff__line del + ins {
+  margin-inline-start: 4px;
+}
+
 /* The text staff write (shared/documents/markdown.tsx), as the console previews it. */
 .md {
   font-size: var(--c-fs-lg);
@@ -2054,31 +2047,6 @@
   padding: 2px 8px;
   font-size: var(--c-fs-sm);
   color: var(--tx3);
-}
-
-/*
- * TERMS AND NOTICES IN GROUPS — the general texts, then each country's own (2026-10-25). Named like the rail's groups:
- * small and above the panels in them, so the 18px panel titles stay the distinction between documents.
- */
-.docs__group {
-  margin-top: 28px;
-  font-size: var(--c-fs);
-  font-weight: 700;
-  color: var(--tx3);
-}
-
-.docs__grouplede {
-  margin-top: 4px;
-  max-width: 78ch;
-  color: var(--tx2);
-  font-size: var(--c-fs);
-}
-
-.docs__countryname {
-  margin-top: 18px;
-  font-size: var(--c-fs);
-  font-weight: 700;
-  color: var(--navy);
 }
 
 .docs__pick {

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { components, SbgError } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
+import { siteOrigin } from '../../../shared/frontDoor';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
@@ -31,7 +32,8 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
   const [said, setSaid] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const origin = globalThis.location?.origin ?? 'https://seebuyget.com';
+  // 2027-01-01 — the invitation is opened by whoever runs the hub, on the site: the live console's own address is no door of theirs.
+  const origin = siteOrigin();
 
   const act = async (write: () => Promise<unknown>, message: string) => {
     setBusy(true);

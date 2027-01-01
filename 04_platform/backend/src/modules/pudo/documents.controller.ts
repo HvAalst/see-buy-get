@@ -3,6 +3,7 @@ import { ApiQuery } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { staffMay } from '../../foundation/auth/staff-roles';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
@@ -26,8 +27,11 @@ import {
   type SystemText,
 } from '../../foundation/documents/documents.types';
 import { EntityService } from '../../foundation/entity/entity.service';
+import { OperatorAccountService, operatorKey } from '../../foundation/entity/operator-account.service';
+import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { AgentService } from './agent.service';
 import { CountryTermsService } from './country-terms.service';
+import { DocumentNoticeService } from './document-notice.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -49,7 +53,21 @@ interface StaffLine {
   heldFor?: { company: string; country: string };
   /** The system's own text (documents.seed.ts), on a general line whose version in force no longer reads as it. */
   system?: SystemText;
+  /** 2027-01-01 — a version everybody was told of, that starts on its day. */
+  next?: DocumentVersion;
+  /** How many people a version of it is told to. */
+  people?: number;
+  /** How many agreed to any version of it: they are the ones a version that asks again stops at their next opening. */
+  agreedEver: number;
+  /** Who of ours could publish it beside the reader, by name. Absent where the staff cannot be read. */
+  seconds?: string[];
   versions: DocumentVersion[];
+}
+
+/** A company of ours, by every name a text may call it: what a country's text, or the general one, is held against. */
+interface NamedCompany {
+  country: string;
+  names: string[];
 }
 
 /**
@@ -68,6 +86,8 @@ export class DocumentsController {
     @Optional() private readonly managers?: FleetManagerService,
     @Optional() private readonly entities?: EntityService,
     @Optional() private readonly countryTerms?: CountryTermsService,
+    @Optional() private readonly notices?: DocumentNoticeService,
+    @Optional() private readonly staff?: OperatorAccountService,
   ) {}
 
   /* ------------------------------------------------------------------- anybody -- */
@@ -158,8 +178,9 @@ export class DocumentsController {
    */
   @Roles('operator')
   @Get('documents')
-  staffDocuments(@Actor() actor: IntrospectionResult): { items: StaffLine[] } {
+  staffDocuments(@Actor() actor: IntrospectionResult): { items: StaffLine[]; companies: NamedCompany[] } {
     const reader = actor?.actorName && actor.revocationKey ? { name: actor.actorName, key: actor.revocationKey } : undefined;
+    const seconds = this.secondsFor(reader);
     const line = (kind: DocumentKind, country?: string): StaffLine | null => {
       const key = documentKey(kind, country);
       const counts = this.agreements.countsFor(key);
@@ -167,6 +188,7 @@ export class DocumentsController {
       if (!versions.length && country) return null;
       const current = this.documents.currentOrNone(kind, country);
       const pending = versions.find((v) => v.status === 'proposed');
+      const next = versions.find((v) => v.status === 'announced');
       const held = pending ? this.countryTerms?.heldFor(pending) : undefined;
       // A country's own line has no text of the system's: only a general one is inserted with it.
       const system = country ? undefined : this.documents.systemTextIfDifferent(kind);
@@ -179,12 +201,34 @@ export class DocumentsController {
         ...(pending ? { pending } : {}),
         ...(held && country ? { heldFor: { company: this.countryTerms!.nameOf(held), country } } : {}),
         ...(system ? { system } : {}),
+        ...(next ? { next } : {}),
+        ...(this.notices ? { people: this.notices.concerned(kind, country).length } : {}),
+        agreedEver: Object.values(counts).reduce((all, n) => all + n, 0),
+        ...(seconds ? { seconds } : {}),
         versions,
       };
     };
     const general = DOCUMENT_KINDS.map((kind) => line(kind)!);
     const own = this.documents.countries().flatMap((country) => DOCUMENT_KINDS.map((kind) => line(kind, country)).filter((l): l is StaffLine => Boolean(l)));
-    return { items: [...general, ...own] };
+    return { items: [...general, ...own], companies: this.companies() };
+  }
+
+  /** 2027-01-01 — who of ours may publish a text beside the reader: administration, in every country (staff-country-sources.ts says so of that door). */
+  private secondsFor(me: Signer | undefined): string[] | undefined {
+    return this.staff
+      ?.onStaff()
+      .filter((p) => staffMay(p.roles, 'admin') && p.countries.includes('*') && !(me && sameSigner(me, { name: p.name, key: operatorKey(p.operatorId) })))
+      .map((p) => p.name)
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  private companies(): NamedCompany[] {
+    if (!this.entities || !this.countryTerms) return [];
+    return this.entities
+      .list()
+      .filter((e) => e.kind === 'sister' && e.jurisdiction)
+      .map((e) => ({ country: e.jurisdiction!, names: this.countryTerms!.namesOf(e) }))
+      .filter((c) => c.names.length > 0);
   }
 
   /** Write a new version — of the general text, or (`country`) of a country's own. It changes nothing until a different member of staff publishes it. */
@@ -192,14 +236,14 @@ export class DocumentsController {
   @Post('documents/:kind/versions')
   propose(@Param('kind') kind: string, @Body() dto: ProposeDocumentDto, @Actor() actor: IntrospectionResult): DocumentVersion {
     const who = staffOf(actor, dto.by);
-    return this.documents.propose(this.documents.requireKind(kind), { title: dto.title, body: dto.body, changeNote: dto.changeNote, askAgain: dto.askAgain, country: dto.country }, who);
+    return this.documents.propose(this.documents.requireKind(kind), { title: dto.title, body: dto.body, changeNote: dto.changeNote, askAgain: dto.askAgain, country: dto.country, from: dto.from, link: dto.link, noticeDays: dto.noticeDays }, who);
   }
 
   /** Put the system's own text of a general document forward as it is, with the note it carries. A different member of staff publishes it. */
   @Roles('operator')
   @Post('documents/:kind/system')
   proposeSystem(@Param('kind') kind: string, @Body() dto: ProposeSystemDto, @Actor() actor: IntrospectionResult): DocumentVersion {
-    return this.documents.proposeSystem(this.documents.requireKind(kind), dto.reads, staffOf(actor, dto.by));
+    return this.documents.proposeSystem(this.documents.requireKind(kind), dto.reads, staffOf(actor, dto.by), Date.now(), dto.noticeDays);
   }
 
   /**

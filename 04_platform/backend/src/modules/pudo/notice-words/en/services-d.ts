@@ -313,6 +313,12 @@ export const EN_SERVICES_D = {
   'documentNotice.established.askAgree': 'you are asked to agree to them the next time you open it.',
   'documentNotice.established.askRead': 'they are there to read.',
   'documentNotice.changed.body': '{note}{dot} {asked}',
+  'documentNotice.coming.title': '{named}: new from {day}',
+  'documentNotice.coming.body': '{note}{dot} It starts on {day}, and until then nothing changes. {asked}',
+  'documentNotice.coming.agree': 'From that day the app asks you to agree to it.',
+  'documentNotice.coming.agreeConduct': 'From that day, agree to it on your Clearing desk, under What you clear, to stay listed where traders look for an agent.',
+  'documentNotice.notComing.title': '{named}: the new version does not come',
+  'documentNotice.notComing.body': 'The version that would start on {day} was taken back. What you have now stays as it is.',
 
   // our-gln.service.ts
   'ourGln.title.shop': 'Your collection point has its GS1 location number',

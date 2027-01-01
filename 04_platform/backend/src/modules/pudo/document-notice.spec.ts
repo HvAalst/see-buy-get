@@ -71,7 +71,7 @@ describe('a published version is told in the bell of everybody it concerns', () 
     // Wanjiru agreed for Kenya, Okello for Uganda; the newest person has agreed to nothing yet.
     agreements.record('person:did:person:wanjiru', { terms: 1, privacy: 1, cookies: 1 }, 'identity/enroll', 'KE');
     agreements.record('person:did:person:okello', { terms: 1, privacy: 1, cookies: 1 }, 'identity/enroll', 'UG');
-    const publish = (input: { body: string; changeNote: string; askAgain: boolean; country?: string; title?: string }) =>
+    const publish = (input: { body: string; changeNote: string; askAgain: boolean; country?: string; title?: string; noticeDays?: number }) =>
       documents.publish(documents.propose('terms', { title: input.title ?? 'Terms of use', ...input }, amina).versionId, brian);
     return { notifications, publish, documents };
   };
@@ -94,6 +94,36 @@ describe('a published version is told in the bell of everybody it concerns', () 
     publish({ body: 'Clearer words', changeNote: 'Clearer words.', askAgain: false });
     await settle();
     expect(told(notifications, 'did:shop:ug')[0].body).toBe('Clearer words. Nothing to do: it is there to read.');
+  });
+
+  it('2027-01-01 — a version that starts on a day: told when it is announced, with the day, and again when it starts', async () => {
+    const { notifications, publish, documents } = build();
+    const v = publish({ body: 'A new rule', changeNote: 'Waiting at a shop costs more', askAgain: true, noticeDays: 15 });
+    await settle();
+    const day = new Date(Date.parse(v.startsOn!)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    expect(told(notifications, 'did:shop:ug')).toHaveLength(1);
+    expect(told(notifications, 'did:shop:ug')[0]).toMatchObject({
+      title: `Terms of use: new from ${day}`,
+      body: `Waiting at a shop costs more. It starts on ${day}, and until then nothing changes. From that day the app asks you to agree to it.`,
+      link: '/terms/',
+      data: { key: 'terms', number: 2, startsOn: v.startsOn },
+    });
+    documents.startDue(Date.parse(v.startsOn!) + 1);
+    await settle();
+    expect(told(notifications, 'did:shop:ug').map((n) => n.title)).toEqual(['Terms of use: a new version', `Terms of use: new from ${day}`]);
+  });
+
+  it('2027-01-01 — taken back before its day: whoever heard that it comes hears that it does not; one nobody heard of is given back in silence', async () => {
+    const { notifications, publish, documents } = build();
+    const v = publish({ body: 'A new rule', changeNote: 'A new rule.', askAgain: false, noticeDays: 30 });
+    await settle();
+    expect(told(notifications, 'did:driver:ke')[0].body).toMatch(/until then nothing changes\. Nothing to do: it is there to read\.$/);
+    documents.decline(v.versionId, brian, 'A mistake');
+    await settle();
+    expect(told(notifications, 'did:driver:ke')[0]).toMatchObject({ title: 'Terms of use: the new version does not come', body: expect.stringMatching(/was taken back\. What you have now stays as it is\.$/) });
+    documents.decline(documents.propose('terms', { title: 'Terms of use', body: 'Another', changeNote: 'x', askAgain: false }, amina).versionId, brian, 'No');
+    await settle();
+    expect(told(notifications, 'did:driver:ke')).toHaveLength(2);
   });
 
   it('tells a country’s own only to those there: its shops, hubs, fleets, couriers, businesses — and the people who agreed for it', async () => {
