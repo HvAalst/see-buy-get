@@ -111,6 +111,20 @@ export interface StaffRow {
   passwordLinkUntil?: string;
   /** The setup key asked to take this sign-in away: from when it can finish, unless a member of staff stops it. */
   removalFrom?: string;
+  /** 2027-01-01 — the request it came from, and what whoever asked said of who they are and how we know them. */
+  proposalId?: string;
+  from?: string;
+  askedBy?: string;
+  approvedBy?: string;
+  /** While no password is chosen: when the link was last sent, and the six digits a colleague tells them. */
+  passwordLinkSentAt?: string;
+  joinCode?: string;
+  /** The code was typed wrong too often: the link is closed until a new one is sent. */
+  joinCodeSpent?: boolean;
+  firstInAt?: string;
+  /** When they promised to keep what they see here to themselves, and the name they typed for it. */
+  promisedAt?: string;
+  promisedAs?: string;
 }
 
 /** What a second person's approval, or a link sent again, answers: whether the email went. Never a password — there is none. */
@@ -276,13 +290,18 @@ export function clearCreds(): void {
 }
 
 /** Whose link is this? Asked before "choose your password" is shown. @Public: the link is all the caller has. */
-export function staffWelcomeCheck(token: string): Promise<Result<{ email: string; name: string; first: boolean }>> {
-  return publicRequest<{ email: string; name: string; first: boolean }>(towerConfig(), '/v1/sbg/operators/welcome/check', { body: { token } });
+export function staffWelcomeCheck(token: string): Promise<Result<{ email: string; name: string; first: boolean; /** 2027-01-01 — six digits a colleague tells them are asked beside it. */ code: boolean }>> {
+  return publicRequest<{ email: string; name: string; first: boolean; code: boolean }>(towerConfig(), '/v1/sbg/operators/welcome/check', { body: { token } });
 }
 
 /** A member of staff chooses their own password, proven by the link they were emailed: the first, or a new one. It works once. */
-export function staffWelcome(token: string, password: string): Promise<Result<{ ok: true; email: string }>> {
-  return publicRequest<{ ok: true; email: string }>(towerConfig(), '/v1/sbg/operators/welcome', { body: { token, password } });
+export function staffWelcome(token: string, password: string, own: { code?: string; signedAs?: string } = {}): Promise<Result<{ ok: true; email: string }>> {
+  return publicRequest<{ ok: true; email: string }>(towerConfig(), '/v1/sbg/operators/welcome', { body: { token, password, ...own } });
+}
+
+/** 2027-01-01 — somebody on staff from before it was asked promises to keep what they see here to themselves: their name, once. */
+export function promiseStaff(client: TowerClient, name: string): Promise<Result<StaffRow>> {
+  return client.client.sbg.request((raw) => raw.POST('/v1/sbg/operators/me/promise' as never, { body: { name } } as never) as never) as Promise<Result<StaffRow>>;
 }
 
 /** 2026-12-25 — "Forgot your password?" for staff: one answer whatever was typed; the link goes to the address if it is a member of staff's. */
@@ -325,7 +344,7 @@ export function stopStaffRemoval(client: TowerClient, operatorId: string): Promi
  * 2026-12-05 — THE SCREENS A STAFF NOTICE OPENS (the server's NOTICE_SCREENS, staff-notice.types.ts): opening one of them is
  * seeing what is urgent there, so nobody is told of it again for having waited.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections', 'zoneprices'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'staff', 'connections', 'zoneprices'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 export function isNoticeScreen(screen: string): screen is NoticeScreen {

@@ -174,6 +174,24 @@ export function useOpenTextFromLink<S extends string>(offered: readonly S[], go:
 }
 
 /**
+ * 2027-01-01 — A NOTICE ABOUT A NEW COLLEAGUE OPENS THEIR STEPS (one waits for a second person, or whoever asked is told what became of it):
+ * the link `?go=staff&newcomer=<request>` opens Network staff at that one. Only for somebody offered that screen; anybody else is left where
+ * they are.
+ */
+export function useOpenNewcomerFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (id: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('staff' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('newcomer', (id) => {
+      latest.current.open(id);
+      latest.current.go('staff' as S);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */

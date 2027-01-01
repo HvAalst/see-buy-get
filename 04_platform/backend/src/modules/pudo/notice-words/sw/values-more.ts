@@ -39,6 +39,10 @@ export const SW_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'Misimbo mingi mno isiyo sahihi. Subiri dakika 15, kisha tumia msimbo unaoonyeshwa na programu yako ya uthibitishaji.',
   'refuse.staffCode.typeTheCode': 'Andika msimbo wa tarakimu 6 kutoka kwenye programu yako ya uthibitishaji',
   'refuse.staffCode.notRight': 'Msimbo huo si sahihi — andika ule ambao programu yako ya uthibitishaji inaonyesha sasa',
+  'refuse.staffWelcome.typeTheCode': 'Andika tarakimu sita ulizoambiwa na mwenzako',
+  'refuse.staffWelcome.notRight': 'Msimbo huo si sahihi. Mpigie mwenzako aliyekuambia. {left, plural, one {Unaweza kujaribu mara # zaidi} other {Unaweza kujaribu mara # zaidi}}, kisha kiungo kitaacha kufanya kazi.',
+  'refuse.staffWelcome.codeSpent': 'Msimbo uliandikwa vibaya mara nyingi mno, kwa hiyo kiungo hiki hakifanyi kazi tena. Mwombe mwenzako akutumie kipya: kitakuja na msimbo mpya.',
+  'refuse.staffWelcome.sign': 'Andika jina lako chini ya ahadi',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'Ufikiaji wa wafanyakazi uko wazi tu kutoka kwenye mitandao ambayo wafanyakazi wa SeeBuyGet wanafanyia kazi',
   'refuse.setupKey.signInNotOpenHere': 'Kuingia kwa ufunguo wa kuanzisha hakuko wazi kwenye seva hii: hakuna siri ya mteja (client secret) iliyowekwa',
 };

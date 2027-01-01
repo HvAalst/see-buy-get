@@ -227,7 +227,10 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
         { kind: 'paragraph', text: w.say('mail.staff-account-welcome.lede', { addedBy: p.addedBy, name: p.name }) },
         { kind: 'facts', rows: [[w.say('mail.staff-account-welcome.factSignIn'), p.email], [w.say('mail.staff-account-welcome.factScreen'), w.say('mail.staff-account-welcome.screenValue')]] },
         { kind: 'paragraph', text: w.say('mail.staff-account-welcome.passwordNote', { hours: p.hours }) },
+        // 2027-01-01 — the code comes from a colleague, never from here; and the phone is needed at the first sign-in.
+        { kind: 'paragraph', text: w.say('mail.staff-account-welcome.codeNote') },
         { kind: 'button', label: w.say('mail.staff-account-welcome.button'), href: p.link },
+        { kind: 'paragraph', text: w.say('mail.staff-account-welcome.appNote') },
         { kind: 'warning', title: w.say('mail.staff-account-welcome.warnTitle'), text: w.say('mail.staff-account-welcome.warnText', { addedBy: p.addedBy }) },
       ],
       reason: w.say('mail.staff-account-welcome.reason'),
@@ -311,7 +314,7 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
     sendLater: 48,
     sample: {
       what: 'Amina Otieno asked for a network staff account for Chloe Wanjiru (chloe@seebuyget.example).',
-      next: 'Nothing was made, and nobody can sign in with it until a second member of staff approves it: Overview, then Network staff. Approve it only if you know this person and this is their address. If Amina Otieno did not ask for it, decline it and take their sign-in away: it may be in somebody else’s hands.',
+      next: 'Nothing was made, and nobody can sign in with it until a second member of staff approves it: Staff tools, then Network staff. Approve it only if you know this person and this is their address. If Amina Otieno did not ask for it, decline it and take their sign-in away: it may be in somebody else’s hands.',
       when: '2026-10-11T09:12:00Z',
     },
     phrased: true,

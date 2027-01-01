@@ -40,6 +40,10 @@ export const FR_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'Trop de codes erronés. Attendez 15 minutes, puis utilisez le code que montre votre application d’authentification.',
   'refuse.staffCode.typeTheCode': 'Saisissez le code à 6 chiffres de votre application d’authentification',
   'refuse.staffCode.notRight': 'Ce code n’est pas correct — saisissez celui que votre application d’authentification montre maintenant',
+  'refuse.staffWelcome.typeTheCode': 'Saisissez les six chiffres qu’un collègue vous a dits',
+  'refuse.staffWelcome.notRight': 'Ce code n’est pas correct. Appelez le collègue qui vous l’a dit. {left, plural, one {Vous pouvez encore essayer # fois} other {Vous pouvez encore essayer # fois}}, puis le lien cessera de fonctionner.',
+  'refuse.staffWelcome.codeSpent': 'Le code a été mal saisi trop souvent : ce lien ne fonctionne plus. Demandez à un collègue de vous en envoyer un nouveau : il vient avec un nouveau code.',
+  'refuse.staffWelcome.sign': 'Saisissez votre nom sous la promesse',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'L’accès de l’équipe n’est ouvert que depuis les réseaux sur lesquels travaille l’équipe SeeBuyGet',
   'refuse.setupKey.signInNotOpenHere': 'La connexion avec la clé d’installation n’est pas ouverte sur ce serveur : aucun secret client n’est configuré',
 };

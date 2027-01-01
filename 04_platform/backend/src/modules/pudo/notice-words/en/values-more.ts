@@ -52,6 +52,10 @@ export const EN_VALUES_MORE = {
   'refuse.staffCode.tooManyWrong': 'Too many wrong codes. Wait 15 minutes, then use the code your authenticator app shows.',
   'refuse.staffCode.typeTheCode': 'Type the 6-digit code from your authenticator app',
   'refuse.staffCode.notRight': 'That code is not right — type the one your authenticator app shows now',
+  'refuse.staffWelcome.typeTheCode': 'Type the six digits a colleague told you',
+  'refuse.staffWelcome.notRight': 'That code is not right. Call the colleague who told you. {left, plural, one {You can try # more time} other {You can try # more times}}, and then the link stops working.',
+  'refuse.staffWelcome.codeSpent': 'The code was typed wrong too often, so this link no longer works. Ask a colleague to send you a new one: it comes with a new code.',
+  'refuse.staffWelcome.sign': 'Type your name under the promise',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'Staff access is open only from the networks SeeBuyGet staff work on',
   'refuse.setupKey.signInNotOpenHere': 'Signing in with the setup key is not open on this server: no client secret is configured',
 } as const;

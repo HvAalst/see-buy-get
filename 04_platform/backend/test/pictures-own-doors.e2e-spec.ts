@@ -60,7 +60,7 @@ describe('the console’s pictures through their own record’s door, over the w
     const join = async (who: ReturnType<typeof person>, approver: Record<string, string>) => {
       const asked = (await http().post('/v1/sbg/operators/proposals').set(first).send(who).expect(201)).body;
       const invited = (await http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(approver).expect(201)).body;
-      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), password: `${who.email}-pw-9` }).expect(201);
+      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), code: invited.joinCode, signedAs: 'Typed by themselves', password: `${who.email}-pw-9` }).expect(201);
       return bearer(await signIn(who.email, `${who.email}-pw-9`));
     };
     // A second who works everywhere; a vetter in Kenya, one in Zambia, a Kenyan colleague who answers people (support); and,

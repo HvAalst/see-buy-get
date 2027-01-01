@@ -70,8 +70,8 @@ describe('staff hold roles, over the wire', () => {
     expect(made.roles).toEqual(ALL);
     const firstToken = await signIn(first.email, made.temporaryPassword);
     const approve = (id: string, token: string) => http().post(`/v1/sbg/operators/proposals/${id}/approve`).set(bearer(token));
-    const welcomeAndSignIn = async (who: { email: string }, invited: { link: string }) => {
-      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), password: `${who.email}-pw-9` }).expect(201);
+    const welcomeAndSignIn = async (who: { email: string }, invited: { link: string; joinCode: string }) => {
+      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), code: invited.joinCode, signedAs: 'Typed by themselves', password: `${who.email}-pw-9` }).expect(201);
       return signIn(who.email, `${who.email}-pw-9`);
     };
 

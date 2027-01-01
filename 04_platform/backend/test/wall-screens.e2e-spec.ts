@@ -250,7 +250,7 @@ describe('a hub’s wall screen, paired once, over the wire', () => {
     const join = async (who: ReturnType<typeof person>, approver: Record<string, string>) => {
       const asked = (await http().post('/v1/sbg/operators/proposals').set(bearer(firstToken)).send(who).expect(201)).body;
       const invited = (await http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(approver).expect(201)).body;
-      await http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], password: `${who.email}-pw-9` }).expect(201);
+      await http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `${who.email}-pw-9` }).expect(201);
       return signIn(who.email, `${who.email}-pw-9`);
     };
     const second = await join(person('wallsecond', ['*']), operator);

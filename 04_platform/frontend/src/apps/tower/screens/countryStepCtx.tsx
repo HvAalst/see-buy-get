@@ -246,7 +246,7 @@ export function DoorPart({ door, said, ask, ...p }: CountryCtx & { door: Door; s
   const can = approversOf(people, f, door, way);
   if (can && !can.length) {
     const writer = people?.length && f.terms ? f.terms.writtenBy : null;
-    return writer ? <p class="cerr">{t('tower.oc.d.stuck', { who: writer })}</p> : <NotYet said={t('tower.oc.nobody', { country })} go={t('tower.staff.title')} onGo={() => leaveTo('staff')} />;
+    return writer ? <p class="cerr">{t('tower.oc.d.stuck', { who: writer })}</p> : <NotYet said={t('tower.oc.nobody', { country })} go={t('tower.sf.add')} onGo={() => leaveTo('staff')} />;
   }
   const body = doorBody(door, f, way ?? 'match');
   return (

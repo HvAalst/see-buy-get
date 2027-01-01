@@ -36,7 +36,7 @@ const EVERY: Required<NoticeReads> = {
   support: { inbox: () => ({ items: [] }) },
   constraints: { disputed: none },
   risks: { openProposals: none, overdue: none },
-  staff: { staffWaiting: none },
+  staff: { staffWaiting: none, newcomers: none },
   presence: { staffWaiting: none },
   hubStops: { hubStops: none },
   documents: { waitingForSecond: none, answers: none },
@@ -103,6 +103,21 @@ describe('staff notice sources', () => {
       expect(`${s.decidedAt}: ${/^(POST|PUT|PATCH|DELETE) sbg\//.test(s.decidedAt)} ${['any', STAFF_AREAS[s.decidedAt]].includes(STAFF_AREAS[s.route] ?? '')}`).toBe(`${s.decidedAt}: true true`);
       expect(`${s.decidedAt}: ${Boolean(countrySourceOf(s.decidedAt))}`).toBe(`${s.decidedAt}: true`);
     }
+  });
+
+  it('2027-01-01 — a new colleague: the second person is brought to that one request, and whoever asked hears what became of it', () => {
+    const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const reads: NoticeReads = {
+      staff: {
+        staffWaiting: () => [{ proposalId: 'spr_1', countries: ['KE'], first }, { proposalId: 'spr_2', countries: ['KE'], first, about: { name: 'Zara Ali', key: 'operator:op-zara' } }],
+        newcomers: () => [{ id: 'opr_9:approved:2027-01-01T09:00:00.000Z', opens: 'spr_9', became: 'approved', countries: ['KE'], staffId: 'op-esther' }],
+      },
+    };
+    const sources = staffNoticeSources(reads);
+    expect(sources.map((s) => [s.key, s.group, s.screen, s.route, s.at])).toEqual([['staff', 'second', 'staff', 'GET sbg/operators', '*'], ['newcomers', 'newcomer', 'staff', 'GET sbg/operators', '*']]);
+    // A change of somebody's roles is decided in the list itself: only a new colleague has steps to open.
+    expect(sources[0].read(0).map((r) => [r.id, r.opens])).toEqual([['staffask:spr_1', 'spr_1'], ['staffask:spr_2', undefined]]);
+    expect(sources[1].read(0)).toEqual([{ id: 'newcomer:opr_9:approved:2027-01-01T09:00:00.000Z', country: ['KE'], opens: 'spr_9', onlyFor: ['op-esther'], alone: true, says: 'approved' }]);
   });
 
   it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {
@@ -244,7 +259,7 @@ describe('staff notice sources', () => {
       // 2026-12-27 — a driver objects to a pause of their loads: somebody else than whoever paused looks again.
       ratingReviews: { staffWaiting: () => [{ did: 'd1', reviewId: 'rrv1', objection: true, first }] },
       paperReports: { staffWaiting: () => [{ caseId: 'p1', entityId: 'e1', first }] },
-      staff: { staffWaiting: () => [{ proposalId: 's1', countries: ['KE'], first, about: zara }] },
+      staff: { staffWaiting: () => [{ proposalId: 's1', countries: ['KE'], first, about: zara }], newcomers: none },
       presence: { staffWaiting: () => [{ proposalId: 'r1', jurisdiction: 'KE', first }] },
       // 2026-12-05 — a renewed card's number read off a badge photo's ID: a second, different member of staff reads it.
       drivers: { kycQueue: none, idPhotoQueue: none, badgePhotoQueue: () => [{ did: 'd1', portraitSent: { sentAt: '2026-12-05T08:00:00Z' }, renewed: { at: '2026-12-05T09:00:00Z', first } }] },

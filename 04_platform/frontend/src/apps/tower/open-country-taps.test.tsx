@@ -7,6 +7,7 @@ import { act } from 'preact/test-utils';
 import { t, type MessageKey } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import type { ChecklistItemView } from './checklist';
+import { takeStaffAsk } from './staffSteps';
 import { LEVEL_DEFAULTS, blankRow, takesGoods, type PresenceCompany, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
 import { OpenCountrySteps } from './screens/OpenCountrySteps';
 import { PresenceScreen } from './screens/PresenceScreen';
@@ -340,8 +341,10 @@ describe('opening a country, step by step', () => {
     await tap(host.querySelectorAll('.twr-choice')[0]);
     await press(t('common.next'));
     expect(button(t('tower.zp.start.ask'))).toBeUndefined();
-    await tap(withText(host, '.twr-notyet button', t('tower.staff.title')));
+    await tap(withText(host, '.twr-notyet button', t('tower.sf.add')));
     expect(actions.go).toHaveBeenCalledWith('staff');
+    // 2027-01-01 — and the steps for a new colleague are asked for, with what this country lacks filled in.
+    expect(takeStaffAsk()).toEqual({ start: { countries: ['GH'], roles: ['admin'] } });
   });
 
   it('several partners in one country: which of them stands in for us is chosen, or a new one put on record', async () => {

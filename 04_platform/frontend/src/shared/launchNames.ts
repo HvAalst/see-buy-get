@@ -52,6 +52,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   rate: ['rate'],
   // 2027-01-01 — one text under Terms and notices, in the console.
   doc: ['doc'],
+  // 2027-01-01 — the steps for one new colleague of ours, in the console.
+  newcomer: ['newcomer'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.
   screen: ['screen'],
   // 2026-12-26 — the code a computer shows beside a sign-in, opened on a phone: connected under Settings.

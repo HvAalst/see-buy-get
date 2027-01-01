@@ -2558,3 +2558,80 @@ button.twr-oc__line:hover {
     padding: 14px;
   }
 }
+
+/* ---------------------------------------------------------- a new colleague -- */
+
+/* The six digits somebody reads out on the phone: large, with air between them, and one click takes all of them. */
+.twr-joincode {
+  margin: 0;
+  font-size: var(--c-fs-title, 22px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+/* Where they are typed: six digits wide, and as large as they are read. */
+.twr-codebox {
+  max-width: 10ch;
+  font-size: var(--c-fs-title, 22px);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The lessons that are asked, each with where it stands. */
+.twr-lessons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twr-lessons > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bd-soft);
+}
+
+/* What everybody on staff promises, in a box of its own with their name under it: read before it is signed. */
+.twr-promise {
+  display: grid;
+  gap: 6px;
+  list-style: disc;
+  margin: 0;
+  padding-inline-start: 18px;
+  max-width: 70ch;
+}
+
+.twr-promise__box {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  min-width: 0;
+}
+
+.twr-promise__box > legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.twr-promise__sign {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.twr-promise__sign > .cfield {
+  width: 100%;
+}

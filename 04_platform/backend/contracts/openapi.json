@@ -25063,7 +25063,7 @@
             }
           }
         },
-        "summary": "The second person approves — never the one who asked. A member of staff; or the setup key, for somebody who is the\nonly one able to sign in. No password is made: the new person is emailed a link to choose their own.",
+        "summary": "The second person approves — never the one who asked. A member of staff; or the setup key, where\nnobody else on staff could. No password is made: the new person is emailed a link to choose their own.",
         "tags": [
           "Sbg"
         ]
@@ -25159,7 +25159,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffWelcomeDto"
+                "$ref": "#/components/schemas/StaffOwnPasswordDto"
               }
             }
           }
@@ -25345,6 +25345,38 @@
           }
         },
         "summary": "The signed-in member of staff's own account — what their Settings reads.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/operators/me/promise": {
+      "post": {
+        "operationId": "Sbg.promiseAsStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPromiseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorAccountView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2027-01-01 — promise to keep what they see here to themselves, for whoever came on staff before it was asked at the door.",
         "tags": [
           "Sbg"
         ]
@@ -105137,6 +105169,42 @@
             "type": "string",
             "description": "The setup key asked to take this sign-in away: from when it can finish, unless a member of staff stops it."
           },
+          "proposalId": {
+            "type": "string",
+            "description": "2027-01-01 — the request it came from, and what the one who asked said of who they are and how we know them."
+          },
+          "from": {
+            "type": "string"
+          },
+          "askedBy": {
+            "type": "string",
+            "description": "Who asked for it, and the second person; while no password is chosen, when the link was last sent."
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "passwordLinkSentAt": {
+            "type": "string"
+          },
+          "joinCode": {
+            "type": "string",
+            "description": "While no password is chosen: the six digits a colleague tells them. Only in the staff list, and only to a member of staff."
+          },
+          "joinCodeSpent": {
+            "type": "boolean",
+            "description": "The code was typed wrong too often: the link is dead until a new one is sent, with a new code."
+          },
+          "firstInAt": {
+            "type": "string",
+            "description": "When they first signed in."
+          },
+          "promisedAt": {
+            "type": "string",
+            "description": "When they promised to keep what they see here to themselves, and the name they typed for it."
+          },
+          "promisedAs": {
+            "type": "string"
+          },
           "operatorId": {
             "type": "string"
           },
@@ -105223,6 +105291,10 @@
             "type": "boolean",
             "description": "Round 38 — a change of the reader's OWN roles: theirs to read, never to approve or decline."
           },
+          "from": {
+            "type": "string",
+            "description": "2027-01-01 — who they are and how we know them, as the one who asked said it."
+          },
           "proposalId": {
             "type": "string"
           },
@@ -105248,7 +105320,7 @@
           },
           "forSetupKey": {
             "type": "boolean",
-            "description": "The one who asked is the only one able to sign in, so there is no second member of staff: the setup key approves."
+            "description": "Nobody else on staff could approve it (no other who holds administration and works in these countries): the setup key does."
           }
         },
         "required": [
@@ -105262,6 +105334,59 @@
           "until",
           "mine",
           "forSetupKey"
+        ]
+      },
+      "StaffGivenBackView": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "support",
+                "vetting",
+                "money",
+                "admin",
+                "languages"
+              ]
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "from": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roles",
+          "countries",
+          "proposalId",
+          "email",
+          "name",
+          "at"
         ]
       },
       "StaffAccountList": {
@@ -105282,11 +105407,19 @@
             "items": {
               "$ref": "#/components/schemas/StaffProposalView"
             }
+          },
+          "givenBack": {
+            "description": "2027-01-01 — what the reader asked for that was given back, or that nobody decided on, in the last week, and nobody asked for again since.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffGivenBackView"
+            }
           }
         },
         "required": [
           "items",
-          "waiting"
+          "waiting",
+          "givenBack"
         ]
       },
       "StaffProposalDto": {
@@ -105313,6 +105446,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "from": {
+            "type": "string",
+            "description": "2027-01-01 — who they are and how we know them: read by the second person.",
+            "maxLength": 500
           },
           "email": {
             "type": "string"
@@ -105408,6 +105546,42 @@
             "type": "string",
             "description": "The setup key asked to take this sign-in away: from when it can finish, unless a member of staff stops it."
           },
+          "proposalId": {
+            "type": "string",
+            "description": "2027-01-01 — the request it came from, and what the one who asked said of who they are and how we know them."
+          },
+          "from": {
+            "type": "string"
+          },
+          "askedBy": {
+            "type": "string",
+            "description": "Who asked for it, and the second person; while no password is chosen, when the link was last sent."
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "passwordLinkSentAt": {
+            "type": "string"
+          },
+          "joinCode": {
+            "type": "string",
+            "description": "While no password is chosen: the six digits a colleague tells them. Only in the staff list, and only to a member of staff."
+          },
+          "joinCodeSpent": {
+            "type": "boolean",
+            "description": "The code was typed wrong too often: the link is dead until a new one is sent, with a new code."
+          },
+          "firstInAt": {
+            "type": "string",
+            "description": "When they first signed in."
+          },
+          "promisedAt": {
+            "type": "string",
+            "description": "When they promised to keep what they see here to themselves, and the name they typed for it."
+          },
+          "promisedAs": {
+            "type": "string"
+          },
           "link": {
             "type": "string",
             "description": "IN A SANDBOX ONLY, where no email leaves: the link that was written, so the laptop can be walked through."
@@ -105468,12 +105642,20 @@
           "token"
         ]
       },
-      "StaffWelcomeDto": {
+      "StaffOwnPasswordDto": {
         "type": "object",
         "properties": {
           "token": {
             "type": "string",
             "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "signedAs": {
+            "type": "string",
+            "maxLength": 120
           },
           "password": {
             "type": "string",
@@ -105537,6 +105719,18 @@
           "newPassword"
         ]
       },
+      "StaffPromiseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "TwoStepCodeDto": {
         "type": "object",
         "properties": {
@@ -105563,6 +105757,23 @@
         },
         "required": [
           "email",
+          "password"
+        ]
+      },
+      "StaffWelcomeDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "token",
           "password"
         ]
       },
@@ -153790,6 +154001,7 @@
               "documents",
               "legal",
               "files",
+              "staff",
               "connections"
             ]
           }

@@ -1833,6 +1833,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/operators/me/notices/seen': 'self',
   'POST sbg/operators/me/notices/subscribe': 'self',
   'POST sbg/operators/me/notices/test': 'self',
+  'POST sbg/operators/me/promise': 'self',
   'POST sbg/operators/me/two-step': 'self',
   'POST sbg/operators/me/two-step/confirm': 'self',
   'POST sbg/operators/proposals': 'admin',

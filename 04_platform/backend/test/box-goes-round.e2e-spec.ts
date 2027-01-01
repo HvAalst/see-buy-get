@@ -100,7 +100,10 @@ describe('a box sold in a chat goes round, as live, in a country open to testers
     const asked = await must(http().post('/v1/sbg/operators/proposals').set(amina).send(second));
     await must(http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(setupKey));
     const token = JSON.stringify(mailTo(second.email, 'staff-account-welcome')).match(/#welcome=([A-Za-z0-9_-]+)/)?.[1];
-    await must(http().post('/v1/sbg/operators/welcome').send({ token, password: 'brian-chose-this-himself-9' }));
+    // The six digits the link asks for are not in the email: Amina reads them in the console, and tells Brian.
+    const code = (await must(http().get('/v1/sbg/operators').set(amina), 200)).items.find((a: { email: string }) => a.email === second.email).joinCode as string;
+    expect(code).toMatch(/^\d{6}$/);
+    await must(http().post('/v1/sbg/operators/welcome').send({ token, code, signedAs: second.name, password: 'brian-chose-this-himself-9' }));
     brian = await staffSignIn(second.email, 'brian-chose-this-himself-9');
 
     nl = (await must(http().post('/v1/sbg/entities').set(amina).send({ kind: 'sister', jurisdiction: 'NL', name: 'SeeBuyGet Nederland' }))).entityId;

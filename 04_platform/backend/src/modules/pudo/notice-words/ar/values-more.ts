@@ -40,6 +40,10 @@ export const AR_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'رموز خاطئة كثيرة. انتظر 15 دقيقة، ثم استخدم الرمز الذي يعرضه تطبيق المصادقة.',
   'refuse.staffCode.typeTheCode': 'اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة',
   'refuse.staffCode.notRight': 'هذا الرمز غير صحيح — اكتب الرمز الذي يعرضه تطبيق المصادقة الآن',
+  'refuse.staffWelcome.typeTheCode': 'اكتب الأرقام الستة التي أخبرك بها زميلك',
+  'refuse.staffWelcome.notRight': 'هذا الرمز غير صحيح. اتصل بالزميل الذي أخبرك به. {left, plural, one {يمكنك المحاولة مرة واحدة أخرى (#)} other {يمكنك المحاولة # مرات أخرى}}، ثم يتوقف الرابط عن العمل.',
+  'refuse.staffWelcome.codeSpent': 'كُتب الرمز خطأً مرات كثيرة، فلم يعد هذا الرابط يعمل. اطلب من زميل أن يرسل لك رابطًا جديدًا: سيأتي معه رمز جديد.',
+  'refuse.staffWelcome.sign': 'اكتب اسمك تحت التعهد',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'دخول الفريق مفتوح فقط من الشبكات التي يعمل عليها فريق SeeBuyGet',
   'refuse.setupKey.signInNotOpenHere': 'تسجيل الدخول بمفتاح الإعداد غير متاح على هذا الخادم: لم يُضبط أي سر للعميل',
 };

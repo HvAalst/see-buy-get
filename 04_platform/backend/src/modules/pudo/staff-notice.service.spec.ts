@@ -468,7 +468,7 @@ describe('staff notices: a stopped hub reminded once a day', () => {
     // The next morning: a line in the morning's notice; it opens the hub, the only thing in it.
     await svc.sweep(DAY1 + 32 * H);
     const morning = bell(DAWIT).find((n) => n.tag === 'staff:morning');
-    expect(morning).toMatchObject({ title: 'This morning, 1 thing waits for you in the console', body: 'Network staff: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 46 hours.', link: '/?go=network&hub=mdp_ke' });
+    expect(morning).toMatchObject({ title: 'This morning, 1 thing waits for you in the console', body: 'At a glance: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 46 hours.', link: '/?go=network&hub=mdp_ke' });
     expect(own(pushed(DAWIT))).toHaveLength(1);
     // It stays unread while the hub still holds bags: nothing else waits, but the stop does.
     await svc.sweep(DAY1 + 33 * H);
@@ -480,7 +480,7 @@ describe('staff notices: a stopped hub reminded once a day', () => {
     // The morning after, again — now in whole days.
     await svc.sweep(DAY1 + 56 * H);
     expect(mornings(pushed(DAWIT))).toHaveLength(2);
-    expect(bell(DAWIT).find((n) => n.tag === 'staff:morning')?.body).toBe('Network staff: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 2 days.');
+    expect(bell(DAWIT).find((n) => n.tag === 'staff:morning')?.body).toBe('At a glance: 1. A hub stopped by staff still holds 2 bags; the oldest has waited 2 days.');
     // No bag waits: nothing more, its notice read at once. Bags held again the same day: not told again that day.
     stops[0] = { ...holding(0) };
     await svc.sweep(DAY1 + 57 * H);
@@ -1002,6 +1002,21 @@ describe('staff notices: a new Terms version waiting for a second person', () =>
       ['The text you wrote is not published', '/?go=documents&doc=terms@KE'],
     ]));
     expect(bell(HANNAH)).toEqual([]);
+  });
+
+  it('2027-01-01 — whoever asked for a new colleague hears each thing that became of it, once, opening that colleague’s steps', async () => {
+    const set = setUp([ESTHER, HANNAH]);
+    const became: ReturnType<NonNullable<NoticeReads['staff']>['newcomers']> = [];
+    set.svc.useReads({ staff: { staffWaiting: () => [], newcomers: () => became } });
+    const say = (what: string) => became.splice(0, became.length, { id: `opr_1:${what}:x`, opens: 'spr_1', became: what, countries: ['KE'], staffId: ESTHER.operatorId });
+    for (const [i, what] of ['approved', 'lapsed', 'guessed', 'in', 'declined'].entries()) {
+      say(what);
+      await set.svc.sweep(T0 + i * 10 * MIN);
+      await set.svc.sweep(T0 + i * 10 * MIN + MIN);
+    }
+    expect(set.bell(ESTHER).map((n) => n.title).sort()).toEqual(['The code of your new colleague was typed wrong too often', 'The colleague you asked for was not approved', 'Your new colleague has not come in', 'Your new colleague is in', 'Your new colleague was approved: tell them the code']);
+    for (const n of set.bell(ESTHER)) expect(n.link).toBe('/?go=staff&newcomer=spr_1');
+    expect(set.bell(HANNAH)).toEqual([]);
   });
 
   it('published, declined or withdrawn: nobody is told of it again, and its notice is settled', async () => {

@@ -55,7 +55,7 @@ describe('a member of staff who forgot their password', () => {
     const letters = await mailsTo(mina.email, 'staff-password-link');
     expect(letters).toHaveLength(1);
     const token = /#welcome=([\w-]{16,200})/.exec(letters[0].text)![1];
-    expect((await http().post('/v1/sbg/operators/welcome/check').send({ token }).expect(201)).body).toEqual({ email: mina.email, name: `mina ${tag}`, first: false });
+    expect((await http().post('/v1/sbg/operators/welcome/check').send({ token }).expect(201)).body).toEqual({ email: mina.email, name: `mina ${tag}`, first: false, code: false });
     expect((await http().post('/v1/sbg/operators/welcome').send({ token, password: 'mina-chose-this-one' }).expect(201)).body).toEqual({ ok: true, email: mina.email });
 
     // The old password and the old session are gone; the new password alone is not enough.

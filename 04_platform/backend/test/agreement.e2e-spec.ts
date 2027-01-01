@@ -111,7 +111,7 @@ describe('agreeing to the terms, over the wire', () => {
     const second = { email: `brian-${tag}@sbg.test`, name: `Brian ${tag}`, roles: ['support', 'vetting', 'money', 'admin'] };
     const asked = await must(http().post('/v1/sbg/operators/proposals').set(bearer(amina)).send(second));
     const invited = await must(http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(bearer(setupKey)));
-    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], password: `brian-${tag}-chose-this-9` }));
+    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `brian-${tag}-chose-this-9` }));
     brian = await signIn(second.email, `brian-${tag}-chose-this-9`);
     // Staff are SeeBuyGet's own, not somebody signing up to it: nothing is asked of them here.
     expect(await refused(http().get('/v1/sbg/agreement/mine').set(bearer(amina)))).toEqual([403, 'FORBIDDEN', undefined]);

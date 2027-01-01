@@ -46,7 +46,7 @@ describe('a new installation’s first days', () => {
   });
 
   it('goes from nobody to three: the key makes the first, seconds the second, and is nobody’s second after that', async () => {
-    expect(await listed(setupKey)).toEqual({ items: [], waiting: [] });
+    expect(await listed(setupKey)).toEqual({ items: [], waiting: [], givenBack: [] });
 
     // THE FIRST: made by the setup key alone, with a password shown once to whoever holds the key.
     const first = person('first');
@@ -74,13 +74,13 @@ describe('a new installation’s first days', () => {
     expect(wanted.forSetupKey).toBe(true);
 
     // The second chooses their own password by the link, and signs in with it.
-    await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), password: 'second-chose-this-one' }).expect(201);
+    await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), code: invited.joinCode, signedAs: 'Typed by themselves', password: 'second-chose-this-one' }).expect(201);
     const secondToken = await signIn(second.email, 'second-chose-this-one');
 
     // TWO CAN SIGN IN: the setup key is nobody's second any more — a colleague is.
     expect((await listed(secondToken)).waiting).toEqual([expect.objectContaining({ proposalId: wanted.proposalId, mine: false, forSetupKey: false })]);
     const refused = await approve(wanted.proposalId, setupKey).expect(403);
-    expect(refused.body.detail ?? refused.body.message).toMatch(/The setup key approves only for somebody who is the only one able to sign in/);
+    expect(refused.body.detail ?? refused.body.message).toMatch(/The setup key approves only where nobody else on staff could/);
     expect((await listed(firstToken)).items.some((a) => a.email === third.email)).toBe(false);
     expect((await approve(wanted.proposalId, secondToken).expect(201)).body).toMatchObject({ email: third.email, sent: true });
     expect((await listed(firstToken)).items.map((a) => a.email)).toEqual([first.email, second.email, third.email]);

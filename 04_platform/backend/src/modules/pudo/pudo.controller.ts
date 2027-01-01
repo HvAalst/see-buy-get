@@ -252,7 +252,7 @@ import { AcceptParcelDto, CounterPaymentDto, BookFreightDto, OpenConsignmentDto,
   CompanyDeclarationDto,
   CompanyDocumentDto,
   DocumentDecisionDto,
-  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, AnswerRestDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, EntityAdminForgotDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, PriceCardBackDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, HandOverSheetAnswerDto, HandOverShopAnswerDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, HubAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, StorePinAddressView, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, RefuseAtCounterDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, FleetShiftsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, FreightLabelsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto, ClearanceStepDto, WithdrawClearanceStepDto } from './pudo.dto';
+  StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, AnswerRestDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, EntityAdminForgotDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, StaffOwnPasswordDto, StaffPromiseDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, PriceCardBackDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, HandOverSheetAnswerDto, HandOverShopAnswerDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, HubAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, StorePinAddressView, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, RefuseAtCounterDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, FleetShiftsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, FreightLabelsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto, ClearanceStepDto, WithdrawClearanceStepDto } from './pudo.dto';
 import { CarrierInviteService } from './carrier-invite.service';
 import { PartnerContactService } from './partner-contact.service';
 import { SaleService } from './sale.service';
@@ -3301,9 +3301,12 @@ export class SbgController {
   @SetupKeyMay()
   @Get('operators')
   listOperators(@Actor() actor: IntrospectionResult): StaffAccountList {
+    const me = staffIdOf(actor?.revocationKey);
     return {
-      items: this.operatorAccounts.list(),
-      waiting: this.operatorAccounts.waitingFor(staffIdOf(actor?.revocationKey)),
+      // 2027-01-01 — the code a new colleague is told is read by members of staff, never by the setup key.
+      items: me ? this.operatorAccounts.listForStaff() : this.operatorAccounts.list(),
+      waiting: this.operatorAccounts.waitingFor(me),
+      givenBack: this.operatorAccounts.givenBackTo(me),
       // Outside a sandbox this is all the setup key reaches: said, so the console shows it and nothing else.
       ...(setupKeyOutsideSandbox(actor) ? { setupOnly: true } : {}),
     };
@@ -3313,7 +3316,7 @@ export class SbgController {
   @Roles('operator')
   @Post('operators/proposals')
   proposeOperator(@Body() dto: StaffProposalDto, @Actor() actor: IntrospectionResult): StaffProposalView {
-    return this.operatorAccounts.propose({ email: dto.email, name: dto.name, roles: dto.roles, ...(dto.countries ? { countries: dto.countries } : {}) }, this.staffSelf(actor));
+    return this.operatorAccounts.propose({ email: dto.email, name: dto.name, roles: dto.roles, ...(dto.countries ? { countries: dto.countries } : {}), ...(dto.from ? { from: dto.from } : {}) }, this.staffSelf(actor));
   }
 
   /**
@@ -3337,8 +3340,8 @@ export class SbgController {
   }
 
   /**
-   * The second person approves — never the one who asked. A member of staff; or the setup key, for somebody who is the
-   * only one able to sign in. No password is made: the new person is emailed a link to choose their own.
+   * The second person approves — never the one who asked. A member of staff; or the setup key, where
+   * nobody else on staff could. No password is made: the new person is emailed a link to choose their own.
    */
   @Roles('operator')
   @SetupKeyMay()
@@ -3385,9 +3388,9 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(20, 15 * 60)
   @Post('operators/welcome')
-  staffWelcome(@Body() dto: StaffWelcomeDto, @Req() req: { ip?: string }) {
+  staffWelcome(@Body() dto: StaffOwnPasswordDto, @Req() req: { ip?: string }) {
     this.assertStaffNetwork(req.ip);
-    return this.operatorAccounts.choosePassword(dto.token, dto.password);
+    return this.operatorAccounts.choosePassword(dto.token, dto.password, Date.now(), { ...(dto.code ? { code: dto.code } : {}), ...(dto.signedAs ? { signedAs: dto.signedAs } : {}) });
   }
 
   /** The setup key asked to take a sign-in away, and everybody was told: any member of staff stops it. */
@@ -3444,6 +3447,13 @@ export class SbgController {
   @Get('operators/me')
   myStaffAccount(@Actor() actor: IntrospectionResult) {
     return this.operatorAccounts.view(this.staffSelf(actor).operatorId);
+  }
+
+  /** 2027-01-01 — promise to keep what they see here to themselves, for whoever came on staff before it was asked at the door. */
+  @Roles('operator')
+  @Post('operators/me/promise')
+  promiseAsStaff(@Body() dto: StaffPromiseDto, @Actor() actor: IntrospectionResult) {
+    return this.operatorAccounts.promise(this.staffSelf(actor).operatorId, dto.name);
   }
 
   /** Set up two-step sign-in from Settings: a secret to scan. Its first code turns it on (`…/confirm`). */

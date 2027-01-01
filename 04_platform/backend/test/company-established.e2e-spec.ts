@@ -77,7 +77,7 @@ describe('a company of ours switched on where people already work', () => {
     const second = { email: `brian-zm-${tag}@sbg.test`, name: `Brian ${tag}`, roles: ['support', 'vetting', 'money', 'admin'] };
     const asked = await must(http().post('/v1/sbg/operators/proposals').set(bearer(amina)).send(second));
     const invited = await must(http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(bearer(setupKey)));
-    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], password: `brian-zm-${tag}-chose-this-9` }));
+    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `brian-zm-${tag}-chose-this-9` }));
     brian = await signIn(second.email, `brian-zm-${tag}-chose-this-9`);
   });
 

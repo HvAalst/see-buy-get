@@ -486,17 +486,35 @@ describe('the whole console, opened by the link in an email', () => {
   });
 
   it('a member of staff’s link opens the staff screen as before, and their sign-in after it', async () => {
-    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: true }, error: null } as never);
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: true, code: true }, error: null } as never);
     vi.mocked(staffWelcome).mockResolvedValue({ data: { ok: true, email: 'chloe@sbg.test' }, error: null } as never);
     await open(`#welcome=${TOKEN}`);
     expect(host.querySelector('[data-choose-password="staff"]')).toBeTruthy();
     expect(companyLinkCheck).not.toHaveBeenCalled();
     await type(passwords()[0], 'a-much-longer-one');
     await type(passwords()[1], 'a-much-longer-one');
+    // 2027-01-01 — not without the digits a colleague told them, nor without their name under what everybody on staff promises.
     await submit();
+    expect(staffWelcome).not.toHaveBeenCalled();
+    await type(host.querySelector('#welcome-code')!, '123 456');
+    await type(host.querySelector('#welcome-name')!, 'Chloe Wanjiru');
+    await submit();
+    expect(vi.mocked(staffWelcome).mock.calls).toEqual([[TOKEN, 'a-much-longer-one', { code: '123456', signedAs: 'Chloe Wanjiru' }]]);
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.staffTitle'));
     expect(host.querySelector('[data-forgot]')).toBeTruthy();
     expect(host.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe('chloe@sbg.test');
+  });
+
+  it('a link pasted into a tab where the console is open already: the page is not loaded again, and the screen for it comes all the same', async () => {
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: true, code: true }, error: null } as never);
+    await open('');
+    expect(host.querySelector('[data-choose-password]')).toBeNull();
+    await act(async () => {
+      history.replaceState(null, '', `/#welcome=${TOKEN}`);
+      window.dispatchEvent(new Event('hashchange'));
+    });
+    await pause();
+    expect(host.querySelector('[data-choose-password="staff"]')).toBeTruthy();
   });
 
   it('an address with no link in it opens the sign-in, on the staff door', async () => {

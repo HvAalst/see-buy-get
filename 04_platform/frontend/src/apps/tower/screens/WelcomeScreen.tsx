@@ -4,6 +4,7 @@ import { BrandMark, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { companyLinkCheck, companyLinkPassword, staffWelcome, staffWelcomeCheck } from '../api';
 import { passwordBlocker } from '../staff';
+import { PromiseLines } from './StaffPromise';
 import type { Result, SbgError } from '../../../lib/sbg';
 
 /**
@@ -20,21 +21,27 @@ import type { Result, SbgError } from '../../../lib/sbg';
  * the one "Forgot your password?" sent. The screen says which company the sign-in is for. A member of staff who forgot
  * theirs comes by the staff link too (`first: false`). A dead link of either sends them to the sign-in, where a new one is
  * asked for.
+ *
+ * 2027-01-01 — A NEW MEMBER OF STAFF is asked six digits as well, which a colleague tells them: an address typed one letter wrong made whoever
+ * reads that mailbox one of us. Above the password, since without them nothing else here is of use; and under it what they promise of what they
+ * will see, with their own name typed for it. A forgotten password asks neither again.
  */
 export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { token: string; onDone: (email: string) => void; onLeave: () => void; kind?: 'staff' | 'company' }) {
   const t = useT();
   const company = kind === 'company';
-  const [who, setWho] = useState<{ email: string; name: string; company?: string; first?: boolean } | null>(null);
+  const [who, setWho] = useState<{ email: string; name: string; company?: string; first?: boolean; code?: boolean } | null>(null);
   // The link itself opens nothing any more: the server's own words.
   const [dead, setDead] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let gone = false;
-    const asked: Promise<Result<{ email: string; name: string; company?: string; first?: boolean }>> = company ? companyLinkCheck(token) : staffWelcomeCheck(token);
+    const asked: Promise<Result<{ email: string; name: string; company?: string; first?: boolean; code?: boolean }>> = company ? companyLinkCheck(token) : staffWelcomeCheck(token);
     void asked.then((r) => {
       if (gone) return;
       if (r.error || !r.data) setDead(deadWords(r.error));
@@ -51,17 +58,23 @@ export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { toke
     return refusalSentence(error) || t('tower.welcome.deadTitle');
   };
 
+  const asksCode = !company && Boolean(who?.code);
+  const promises = !company && who?.first !== false;
+
   const submit = async (e: Event) => {
     e.preventDefault();
+    const digits = code.replace(/\D/g, '');
+    if (asksCode && digits.length !== 6) return setError(t('tower.welcome.needCode'));
     const blocker = passwordBlocker(password, again);
     if (blocker) return setError(t(blocker));
+    if (promises && name.trim().length < 2) return setError(t('tower.welcome.needName'));
     setBusy(true);
     setError(null);
-    const r = await (company ? companyLinkPassword : staffWelcome)(token, password);
+    const r = await (company ? companyLinkPassword(token, password) : staffWelcome(token, password, { ...(asksCode ? { code: digits } : {}), ...(promises ? { signedAs: name.trim() } : {}) }));
     setBusy(false);
     if (r.error) {
       // The link is spent or has lapsed: nothing typed here can help. Anything else is about the password, and the link still works.
-      if (r.error.code === 'WINDOW_EXPIRED') return setDead(deadWords(r.error));
+      if (r.error.code === 'WINDOW_EXPIRED' || r.error.code === 'INVALID_STATE') return setDead(deadWords(r.error));
       return setError(refusalSentence(r.error));
     }
     onDone(r.data?.email ?? who?.email ?? '');
@@ -100,6 +113,13 @@ export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { toke
             </p>
             {/* Named for a password manager: this is the sign-in it will be asked to fill next. */}
             <input type="email" name="username" autocomplete="username" value={who.email} readOnly hidden />
+            {asksCode ? (
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.welcome.code')}</span>
+                <input id="welcome-code" class="cinput twr-codebox" dir="ltr" inputMode="numeric" autoComplete="off" maxLength={7} value={code} onInput={(e) => setCode(e.currentTarget.value)} />
+                <span class="chint">{t('tower.welcome.codeHint')}</span>
+              </label>
+            ) : null}
             <label class="cfield">
               <span class="cfield__label">{t('tower.welcome.password')}</span>
               <input class="cinput" type="password" name="new-password" value={password} autocomplete="new-password" onInput={(e) => setPassword((e.target as HTMLInputElement).value)} />
@@ -110,10 +130,21 @@ export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { toke
               <input class="cinput" type="password" name="new-password-again" value={again} autocomplete="new-password" onInput={(e) => setAgain((e.target as HTMLInputElement).value)} />
             </label>
 
-            {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
+            {promises ? (
+              <fieldset class="twr-promise__box">
+                <legend>{t('tower.promise.title')}</legend>
+                <PromiseLines />
+                <label class="cfield">
+                  <span class="cfield__label">{t('tower.promise.name')}</span>
+                  <input id="welcome-name" class="cinput" dir="auto" autoComplete="off" maxLength={120} placeholder={who.name} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+                </label>
+              </fieldset>
+            ) : null}
+
+            {error ? <p class="cerr" role="alert"><Abbreviated text={error} /></p> : null}
 
             <button type="submit" class="cbtn cbtn--primary" disabled={busy} style="margin-top:8px">
-              {t('tower.welcome.cta')}
+              {t(promises ? 'tower.welcome.ctaPromise' : 'tower.welcome.cta')}
             </button>
           </form>
         )}

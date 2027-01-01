@@ -50,7 +50,7 @@ describe('the staff library, over the wire', () => {
     const join = async (who: ReturnType<typeof person>, approver: string) => {
       const asked = (await http().post('/v1/sbg/operators/proposals').set(bearer(first)).send(who).expect(201)).body;
       const invited = (await http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(bearer(approver)).expect(201)).body;
-      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), password: `${who.email}-pw-9` }).expect(201);
+      await http().post('/v1/sbg/operators/welcome').send({ token: tokenOf(invited.link), code: invited.joinCode, signedAs: 'Typed by themselves', password: `${who.email}-pw-9` }).expect(201);
       return signIn(who.email, `${who.email}-pw-9`);
     };
     // A second with every country (the setup key approves while the first is alone); then the colleagues of one country.

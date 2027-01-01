@@ -130,7 +130,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     summary: "Every member of staff holds one or more of four working roles, and the console shows each person only the screens of theirs: support for parcels, loads and cases; vetting for joining and papers; money for payouts and books; administration for staff and settings. A fifth role, Languages, is a proofreader’s: it opens the Languages screen for their country and nothing else.",
     steps: [
       "To see who holds what: Staff tools, then Network staff. The Roles column lists what each person holds. Only staff who hold administration see this page. The same list is also at the foot of At a glance.",
-      "To ask for a new account: press Add a person, type their name and email, and tick the roles they will hold, at least one. A second member of staff approves the account and its roles together.",
+      "For a new account, press “Add a person”: the steps ask what the colleague will do, and show the pages each role opens. A second member of staff approves the account and its roles together.",
       "To change somebody’s roles: press Change roles beside them, tick the roles they should hold, and press Ask for this change. Nothing changes until a second member of staff approves it in the list of what waits for a second member of staff.",
       "Once it is approved, that person is signed out. When they sign in again, the console shows the screens of their new roles."
     ],
@@ -149,7 +149,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     summary: "Every member of staff works in named countries, or in every country. They see the records and lists of their own countries and nothing of any other: a record of another country answers as one that does not exist.",
     steps: [
       "To see who works where: Staff tools, then Network staff. The Countries column lists each person’s countries, or Every country.",
-      "A new colleague is asked for in named countries, under The countries they work in. Only countries you work in yourself are offered, and Every country only to somebody who works in every country. A second member of staff approves the account with its countries.",
+      "A new colleague is asked for in named countries, in the step “Where they work”. Only countries you work in yourself are offered, and Every country only to somebody who works in every country. A second member of staff approves the account with its countries.",
       "To change somebody’s countries: press Change countries beside them, add or take away countries, and press Ask for this change. Nothing changes until a second member of staff approves it; the person is then signed out, and signs in again to work in the new countries.",
       "Working in more than one country? Country, beside your name, narrows your lists to one of them, and the money too: At a glance and The network’s ledger then say that country’s money alone. With several countries in view, each one’s money is on a line with its name. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
     ],
@@ -193,8 +193,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open the console at the address staff were given — it is not linked from the public site. Choose Network staff and type your email and password.",
       "Then the 6-digit code from your authenticator app. The first time, the console shows a QR code to scan with the app; the first code turns two-step sign-in on.",
-      "New here? You were emailed a link: open it and choose your password. Nobody on staff was shown one for you. Then sign in as above. (Only the very first account on a new installation is given a password; change that one straight away: your name at the top, then Settings.)",
-      "Add a colleague: Network staff (under Staff tools), then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
+      "New here? You were emailed a link, and a colleague tells you six digits by phone or face to face. Open the link, type the digits, choose your password, read what everybody on staff promises and type your name under it. Nobody on staff was shown a password for you. Then sign in as above. (Only the very first account on a new installation is given a password; change that one straight away: your name at the top, then Settings.)",
+      "Add a colleague: Network staff (under Staff tools), then “Add a person”. Six steps do it with you: see “A new colleague, step by step”.",
       "Forgot your password? On the sign-in screen, under Network staff, press “Forgot your password?”, type your address and press “Send the link”. The link comes to your own mailbox, works once and for one hour, and you choose a new password with it. You are signed out everywhere, and the code from your authenticator app is still asked for.",
       "A company’s own sign-ins are not on that page. They are kept with the company: The companies (under Setup), open the company, then People and sign-ins, and press “Add somebody”. A staff email and password do not work at the company sign-in, and a company’s do not work at the staff one.",
       "Somebody leaving: Take away. Their open sessions end at once; their decisions keep their name. An account they asked for that nobody approved yet is dropped with it."
@@ -205,9 +205,37 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The console in another language: your name at the top, then Settings, then Language. It changes at once and is remembered on this computer; the server answers in it too. This help stays in English.",
       "Larger text: your name at the top, then Settings, then Text size, then Larger. Every size in the console goes up at once; it is remembered on this computer.",
       "Five wrong passwords lock your sign-in for 15 minutes, and for longer each time it happens again: an hour, six hours, then a day. While it is locked nobody gets in, not even with the right password. You get an email saying so. “Forgot your password?” opens it at once: a password chosen with the link ends the lock. A new password you choose cannot be one that is easy to guess: a common word with a number on the end, your own name or email address, only digits, or a run like 12345678.",
-      "Why a new sign-in takes two of you: if one sign-in could make another alone, whoever held it could become a second person and approve their own decisions. Approve an account only if you know the person and the address is theirs. Everybody else on staff gets an email when one is asked for. If the colleague named in it did not ask, decline it and take their sign-in away. A request waits 7 days; you can take back your own, and decline somebody else’s with a reason they are told.",
-      "The link to choose a password works once, for 48 hours, and only the newest one works. If it did not arrive or has lapsed, a member of staff who holds administration sends a new one: Network staff (under Staff tools), then Send a new link. The colleague can ask for it too, with “Forgot your password?” on the sign-in screen. It always goes to the colleague’s own address.",
-      "If you are the only one who can sign in, there is no colleague to approve what you ask for: the setup key approves it. Whoever holds the key signs in with it and finds your request under Network staff."
+      "Why a new sign-in takes two of you: if one sign-in could make another alone, whoever held it could become a second person and approve their own decisions. Approve an account only if you know the person and the address is theirs. Everybody else on staff gets an email when one is asked for. If the colleague named in it did not ask, give it back and take their sign-in away. A request waits 7 days; you can take back your own, and give somebody else’s back with a reason they are told.",
+      "If nobody else on staff can approve what you ask for, the setup key does. That is so when you are the only one who can sign in, and when nobody else holds administration in the same countries as you. Whoever holds the key signs in with it and finds your request under Network staff. Give the new colleague administration in your countries, and the two of you need the key no more.",
+      "What everybody on staff promises stands in Settings too. Whoever was on staff before it was asked types their name under it there. Network staff shows under each name when it was signed."
+    ]
+  },
+  // 2027-01-01 — a new colleague, step by step (apps/tower/screens/StaffSteps.tsx; the owner: "after that continue with new staff member").
+  {
+    id: "new-colleague",
+    apps: [
+      "console"
+    ],
+    title: "A new colleague, step by step",
+    summary: "From the day you ask until their first lesson: who it is, what they will do, where, a second person who checks it, how they come in, and what they learn first. Only staff who hold administration see it.",
+    steps: [
+      "Open Network staff, under Staff tools, and press “Add a person”.",
+      "Under “Who it is”, type their full name and their own email address, and write who they are and how you know them. “Look at this once more” says what may be wrong: an address one letter beside a known one, a mailbox several people read, somebody who has a sign-in already. Put it right, or tick that it is right as it is.",
+      "Under “What they will do”, choose only what they need now. Under your choice stand the pages they will have in their menu.",
+      "Under “Where they work”, choose the countries they really work in.",
+      "Under “A second person”, read who can approve it and what happens, and press “Ask for the account”. Nothing is made yet, and the new colleague hears nothing.",
+      "The second person opens it from their notice. They ask about the person by phone or face to face, read the address letter by letter, tick both, and press “Approve”. Or “Give it back”, with what has to be different.",
+      "Under “They come in” stand six digits. Tell them to your colleague by phone or face to face, never in an email. The email carries the link, and the link opens nothing without the digits.",
+      "Your colleague opens the link, types the digits, chooses a password, reads what everybody on staff promises and types their name under it. At their first sign-in they set up an authenticator app.",
+      "Under “What they learn first” you see which lessons they still have to pass. Where a lesson for vetting or for money is released, its pages stay closed until it is passed. Say so on the first day."
+    ],
+    notes: [
+      "Why six digits: with one wrong letter in the address, the link goes to a stranger. Without the digits it makes nobody a member of staff. After five wrong tries the link closes; call your colleague, check the address, and press “Send a new link”. It comes with new digits.",
+      "The link works once, for 48 hours, and only the newest one works. In the list under Network staff, “See where it stands” opens somebody who has not come in yet.",
+      "The address was wrong after all? Press “The address is wrong”: the sign-in nobody used is taken away, and you ask again with everything else filled in.",
+      "Whoever asked has a notice when it is approved, when it is given back, and when nobody decided within 7 days. Given back, “Go on” in the list opens it with everything still filled in.",
+      "What you type is kept while the console is open, and nowhere else: nobody’s name or address is left behind on a computer.",
+      "Roles and countries are changed later in the list, with “Change roles” and “Change countries”. Two people again."
     ]
   },
   // 2026-12-24 — the console's standard look (the owner: "Am getting a bit lost on the console pages … we should follow ISO

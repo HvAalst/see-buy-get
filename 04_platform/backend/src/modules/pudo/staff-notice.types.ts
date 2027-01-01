@@ -42,7 +42,8 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
 // once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
 // 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
+// 2027-01-01 — `newcomer`: what became of a colleague they asked for: given back, approved (the code waits to be told), the link lapsed or guessed at, or in.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'newcomer', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -53,7 +54,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'zoneprices', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'zoneprices', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'staff', 'connections'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
@@ -126,9 +127,10 @@ export interface WaitingItem {
 // 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
 // 2026-12-31 — and a company's prices, step by step (`steps`, `?go=zoneprices&steps=<company>`): a price card that waits for a second person.
 // 2027-01-01 — and one text under Terms and notices, step by step (`doc`, `?go=documents&doc=terms@KE`): by the name of its line.
+// 2027-01-01 — and one new colleague, step by step (`newcomer`, `?go=staff&newcomer=<request>`).
 // 2026-12-29 — and one message (`message`, `?go=messages&message=<reference>`).
 // 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps' | 'doc'>> = { documents: 'doc', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps' | 'doc' | 'newcomer'>> = { documents: 'doc', staff: 'newcomer', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

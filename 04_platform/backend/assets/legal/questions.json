@@ -2174,6 +2174,27 @@
    "case": "On 1 March we publish terms that say a parcel waits 3 days at no charge where it was 7. A seller in Sofia has forty parcels on shelves that day, is charged for the waiting, and writes that nobody told them beforehand.",
    "meanwhile": "The console says at the choice that in the European Union people have to be told 15 days ahead, and offers it with one tap. It does not stop anybody: staff can still publish at once, and a second person reads that they chose so. Every version stays readable, with who published it and when. We ask the lawyer, and do not wait.",
    "source": "The owner, 1 January 2027: “after the push continue with publishing terms”. Regulation (EU) 2019/1150, article 3, by secondary sources only (the Competition and Consumer Protection Commission of Ireland, and law firms); Directive 2011/83/EU; the proposal 2025/0360(COD)."
+  },
+  {
+   "id": "L128",
+   "area": "data",
+   "when": "before-test",
+   "status": "open",
+   "nations": [
+    "all",
+    "NL",
+    "BG",
+    "EU",
+    "KE",
+    "UG",
+    "TZ",
+    "ET"
+   ],
+   "q": "The promise of everybody who works in our console to keep what they see there to themselves. From 1 January 2027 a new member of staff reads four short lines before they can sign in, and types their name under them: I look only at what my work needs; what I see here of people and companies I keep to myself, also when I no longer work with SeeBuyGet, and I make no photos or copies for myself; my sign-in is mine alone; when something goes wrong, or I lose my phone or computer, I tell a colleague the same day. Whoever was on staff before is asked the same under Settings. We keep the name they typed and the time. (1) Is this enough as the commitment to confidentiality that data protection law asks of people who handle personal data (Regulation (EU) 2016/679, articles 28(3)(b), 29 and 32(4)), or must it be a signed paper, and say what happens when it is broken? (2) Some of them are not employed by us: a proofreader, a colleague of a partner company, somebody who helps for some hours. Does each need a contract beside it, and what must that say about our data? (3) Somebody signs in from another country than the one whose records they read, such as Kenya for the Netherlands. Is that a transfer of data to that country, and what do we need for it? (4) How long do we keep the promise and the record of what they opened, after somebody leaves? (5) Do Kenya, Uganda, Tanzania and Ethiopia ask for other words, or for the promise in another form?",
+   "moment": "Before the first member of staff who is not the owner reads records of real people.",
+   "case": "A member of staff with Support in Kenya looks up where a neighbour’s parcel was collected, and tells somebody else in the street. They signed the four lines in their first week. The neighbour complains to the data protection office in Nairobi.",
+   "meanwhile": "Nobody new gets in without typing their name under the four lines. Who has not done it yet is shown under each name in the list of staff. Every record somebody opens is kept under “What staff opened”. Each person sees only the countries and the pages their work needs. We ask the lawyer, and do not wait.",
+   "source": "The owner, 1 January 2027: “after that continue with new staff member”. Regulation (EU) 2016/679, articles 28, 29, 32 and chapter V; Kenya: Data Protection Act 2019; Uganda: Data Protection and Privacy Act 2019; Tanzania: Personal Data Protection Act 2022; Ethiopia: Personal Data Protection Proclamation 1321/2024."
   }
  ]
 }

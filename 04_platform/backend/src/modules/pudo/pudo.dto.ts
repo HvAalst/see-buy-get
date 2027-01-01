@@ -2062,6 +2062,17 @@ export class StaffWelcomeDto extends StaffWelcomeCheckDto {
   @IsString() @MaxLength(200) password!: string;
 }
 
+/** 2027-01-01 — and for the first password of a member of staff: the six digits a colleague told them, and their name under the promise. */
+export class StaffOwnPasswordDto extends StaffWelcomeDto {
+  @IsOptional() @IsString() @MaxLength(12) code?: string;
+  @IsOptional() @IsString() @MaxLength(120) signedAs?: string;
+}
+
+/** 2027-01-01 — a member of staff's own name, typed under the promise to keep what they see here to themselves. */
+export class StaffPromiseDto {
+  @IsString() @MaxLength(120) name!: string;
+}
+
 /** The six digits an authenticator app shows. */
 export class TwoStepCodeDto {
   @IsString() @MaxLength(12) code!: string;
@@ -2399,6 +2410,10 @@ export class StaffProposalDto extends StaffRolesDto {
   @IsOptional() @IsArray() @ArrayMinSize(1) @IsString({ each: true })
   @ApiPropertyOptional({ type: [String] })
   countries?: string[];
+  /** 2027-01-01 — who they are and how we know them: read by the second person. */
+  @IsOptional() @IsString() @MaxLength(500)
+  @ApiPropertyOptional()
+  from?: string;
 }
 
 /** 2026-11-01 — the countries a member of staff is to work in instead: country codes, or `*` for every country. */

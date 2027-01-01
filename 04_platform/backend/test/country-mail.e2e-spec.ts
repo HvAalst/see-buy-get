@@ -41,7 +41,7 @@ describe('a country’s own mail, over the wire', () => {
     const email = `${name.toLowerCase()}-${tag}@sbg.test`;
     const asked = (await http().post(`${V}/operators/proposals`).set(asks).send({ email, name: `${name} ${tag}`, roles, countries }).expect(201)).body;
     const invited = (await http().post(`${V}/operators/proposals/${asked.proposalId}/approve`).set(approves).expect(201)).body;
-    await http().post(`${V}/operators/welcome`).send({ token: String(invited.link).split('#welcome=')[1], password: `${email}-pw-9` }).expect(201);
+    await http().post(`${V}/operators/welcome`).send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `${email}-pw-9` }).expect(201);
     return { token: await signIn(email, `${email}-pw-9`), id: invited.operatorId, email };
   };
   const arrives = (m: { to?: string; from: string; subject: string; text: string }, tamper?: string) => {

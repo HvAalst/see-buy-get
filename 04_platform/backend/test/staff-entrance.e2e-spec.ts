@@ -90,10 +90,10 @@ describe('the staff entrance', () => {
       const amina = await make('amina2');
       const brian = await make('brian2');
       const [aminaToken, brianToken] = [await signIn(amina), await signIn(brian)];
-      const eve = { email: `eve-${tag}@sbg.test`, name: `Eve ${tag}`, roles: ['support', 'vetting', 'money', 'admin'] };
+      const eve = { email: `eve-${tag}@sbg.test`, name: `Eve ${tag}`, roles: ['support', 'vetting', 'money', 'admin'], from: 'The sister of Amina, started on Monday' };
 
       // The old way, with a staff sign-in: refused, and nothing is made.
-      const alone = await http().post('/v1/sbg/operators').set(bearer(aminaToken)).send(eve).expect(403);
+      const alone = await http().post('/v1/sbg/operators').set(bearer(aminaToken)).send({ email: eve.email, name: eve.name }).expect(403);
       expect(alone.body.detail ?? alone.body.message).toMatch(/a second member of staff approves it/);
       expect(alone.body).not.toHaveProperty('temporaryPassword');
       // The setup key is nobody in particular: it cannot ask, approve or decline.
@@ -123,13 +123,24 @@ describe('the staff entrance', () => {
       const welcome = (body: object, path = '') => http().post(`/v1/sbg/operators/welcome${path}`).send(body);
       // Nothing signs in until its holder has chosen a password — and the link's token is not one.
       await http().post('/v1/sbg/operators/login').send({ email: eve.email, password: token }).expect(401);
-      expect((await welcome({ token }, '/check').expect(201)).body).toEqual({ email: eve.email, name: eve.name, first: true });
+      expect((await welcome({ token }, '/check').expect(201)).body).toEqual({ email: eve.email, name: eve.name, first: true, code: true });
       expect((await welcome({ token: 'A'.repeat(32) }, '/check').expect(400)).body.code).toBe('WINDOW_EXPIRED');
-      expect((await welcome({ token, password: 'too-short' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
-      expect((await welcome({ token, password: eve.email }).expect(400)).body.code).toBe('PASSWORD_GUESSABLE');
-      expect((await welcome({ token, password: 'eve-chose-this-one' }).expect(201)).body).toEqual({ ok: true, email: eve.email });
+      // 2027-01-01 — and the link alone makes nobody a member of staff: the six digits a colleague tells them, and their name under the promise.
+      const own = { code: made.joinCode as string, signedAs: eve.name };
+      expect(own.code).toMatch(/^\d{6}$/);
+      expect((await listed(brianToken)).items.find((a) => a.email === eve.email)).toMatchObject({ joinCode: own.code, from: 'The sister of Amina, started on Monday', askedBy: `amina2 ${tag}` });
+      expect((await listed(setupKey)).items.find((a) => a.email === eve.email)).not.toHaveProperty('joinCode');
+      expect((await welcome({ token, password: 'eve-chose-this-one' }).expect(400)).body.params?.field).toBe('code');
+      expect((await welcome({ token, code: own.code === '123456' ? '654321' : '123456', password: 'eve-chose-this-one' }).expect(401)).body.code).toBe('AUTH_FAILED');
+      expect((await welcome({ token, code: own.code, password: 'eve-chose-this-one' }).expect(400)).body.params?.field).toBe('signedAs');
+      expect((await welcome({ token, ...own, password: 'too-short' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
+      expect((await welcome({ token, ...own, password: eve.email }).expect(400)).body.code).toBe('PASSWORD_GUESSABLE');
+      expect((await welcome({ token, ...own, password: 'eve-chose-this-one' }).expect(201)).body).toEqual({ ok: true, email: eve.email });
       const eveToken = await signIn({ email: eve.email, temporaryPassword: 'eve-chose-this-one' });
-      expect((await http().get('/v1/sbg/operators/me').set(bearer(eveToken)).expect(200)).body.name).toBe(eve.name);
+      const me = (await http().get('/v1/sbg/operators/me').set(bearer(eveToken)).expect(200)).body;
+      expect(me).toMatchObject({ name: eve.name, promisedAs: eve.name });
+      // What was said of them when they were asked for is read by whoever keeps the list, not handed to them here.
+      expect(me).not.toHaveProperty('from');
       // Once: whoever finds the email afterwards opens nothing with it.
       expect((await welcome({ token, password: 'somebody-else-chose-this' }).expect(400)).body.code).toBe('WINDOW_EXPIRED');
       expect((await welcome({ token }, '/check').expect(400)).body.code).toBe('WINDOW_EXPIRED');
@@ -159,8 +170,10 @@ describe('the staff entrance', () => {
       expect(again).toMatchObject({ email: hal.email, sent: true });
       const [first, second] = [made.link, again.link].map((l: string) => l.split('#welcome=')[1]);
       expect(second).not.toBe(first);
-      expect((await http().post('/v1/sbg/operators/welcome').send({ token: first, password: 'hal-chose-this-one' }).expect(400)).body.code).toBe('WINDOW_EXPIRED');
-      await http().post('/v1/sbg/operators/welcome').send({ token: second, password: 'hal-chose-this-one' }).expect(201);
+      // The code told once is still the code: a link sent again does not make it wrong.
+      expect(again.joinCode).toBe(made.joinCode);
+      expect((await http().post('/v1/sbg/operators/welcome').send({ token: first, code: made.joinCode, signedAs: hal.name, password: 'hal-chose-this-one' }).expect(400)).body.code).toBe('WINDOW_EXPIRED');
+      await http().post('/v1/sbg/operators/welcome').send({ token: second, code: again.joinCode, signedAs: hal.name, password: 'hal-chose-this-one' }).expect(201);
       expect(await row()).not.toHaveProperty('passwordLinkUntil');
       // Nothing to send to somebody who has chosen; and it is a door for staff only.
       expect((await http().post(`/v1/sbg/operators/${made.operatorId}/welcome-link`).set(bearer(aminaToken)).expect(400)).body.code).toBe('INVALID_STATE');

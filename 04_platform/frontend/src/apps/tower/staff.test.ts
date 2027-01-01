@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { askedLine, linkWords, opensItself, passwordBlocker, staffAddWay, staffFoldHint, staffListOf, waitingActions, waitingLine, welcomeTokenFrom, type StaffWaiting } from './staff';
+import { linkWords, opensItself, passwordBlocker, staffFoldHint, staffListOf, waitingActions, waitingLine, welcomeTokenFrom, type StaffWaiting } from './staff';
 
 const day = (iso: string) => iso.slice(0, 10);
 const asked: StaffWaiting = { proposalId: 'spr_1', email: 'chloe@sbg.test', name: 'Chloe Wanjiru', askedBy: 'Amina Otieno', askedAt: '2026-10-11T09:00:00Z', until: '2026-10-18T09:00:00Z', mine: false, forSetupKey: false };
 
 describe('adding a member of staff takes two people', () => {
-  it('has somebody with their own account ask, and the setup key make', () => {
-    expect(staffAddWay(true)).toBe('ask');
-    expect(staffAddWay(false)).toBe('key');
-  });
-
   it('never offers the one who asked a way to approve their own', () => {
     expect(waitingActions({ mine: true }, true)).toEqual(['takeBack']);
     expect(waitingActions({ mine: true, forSetupKey: true }, true)).toEqual(['takeBack']);
@@ -51,20 +46,8 @@ describe('adding a member of staff takes two people', () => {
 
   it('says so when the only possible second is the setup key — to the one who asked, and to whoever holds the key', () => {
     const lone = { ...asked, forSetupKey: true };
-    expect(waitingLine({ ...lone, mine: true }, true, t, day)).toBe('You asked on 2026-10-11. You are the only one who can sign in, so the setup key approves this one. It waits until 2026-10-18.');
-    expect(waitingLine(lone, false, t, day)).toBe('Amina Otieno asked on 2026-10-11 and is the only one who can sign in, so the setup key is their second. Approve it only if you know this person and this is their address. It waits until 2026-10-18.');
-  });
-
-  it('says who approves it straight after asking: the setup key while the one asking is alone, else a second person', () => {
-    const chloe = { name: 'Chloe Wanjiru', email: 'Chloe@sbg.test ' };
-    expect(askedLine(chloe, [{ ...asked, mine: true, forSetupKey: true }], t)).toBe(
-      'Asked. Nothing is made yet. You are the only one who can sign in, so you approve it yourself with the setup key: sign out, sign in with the setup key, and approve it under Network staff. Then Chloe Wanjiru is emailed a link to choose a password. Nobody on staff is shown one.',
-    );
-    expect(askedLine(chloe, [{ ...asked, mine: true }], t)).toBe(t('tower.staff.asked', { name: 'Chloe Wanjiru' }));
-    // Somebody else's, a change of roles, or another address: not this one.
-    expect(askedLine(chloe, [{ ...asked, mine: false, forSetupKey: true }], t)).toBe(t('tower.staff.asked', { name: 'Chloe Wanjiru' }));
-    expect(askedLine(chloe, [{ ...asked, mine: true, forSetupKey: true, kind: 'roles' }], t)).toBe(t('tower.staff.asked', { name: 'Chloe Wanjiru' }));
-    expect(askedLine(chloe, [{ ...asked, email: 'amina@sbg.test', mine: true, forSetupKey: true }], t)).toBe(t('tower.staff.asked', { name: 'Chloe Wanjiru' }));
+    expect(waitingLine({ ...lone, mine: true }, true, t, day)).toBe('You asked on 2026-10-11. No colleague can approve it, so the setup key does. It waits until 2026-10-18.');
+    expect(waitingLine(lone, false, t, day)).toBe('Amina Otieno asked on 2026-10-11, and no colleague could approve it, so the setup key does. Approve it only if you know this person and this is their address. It waits until 2026-10-18.');
   });
 
   it('counts the ones asked for on the folded panel only when there are some', () => {
@@ -75,13 +58,13 @@ describe('adding a member of staff takes two people', () => {
 
 describe('the staff list, and whether it is all the caller reaches', () => {
   it('shows the setup key its one screen only when the server says that is all it has', () => {
-    expect(staffListOf({ items: [{ operatorId: 'opr_1' }], waiting: [asked], setupOnly: true })).toEqual({ items: [{ operatorId: 'opr_1' }], waiting: [asked], setupOnly: true });
+    expect(staffListOf({ items: [{ operatorId: 'opr_1' }], waiting: [asked], setupOnly: true })).toEqual({ items: [{ operatorId: 'opr_1' }], waiting: [asked], givenBack: [], setupOnly: true });
     // On a laptop, and from a server that predates it, nothing is said: the whole console is the key's, as before.
     expect(staffListOf({ items: [], waiting: [] }).setupOnly).toBe(false);
     // Only the server's plain yes counts — not a word that merely looks like one.
     for (const not of ['true', 1, {}, null, undefined, false]) expect([not, staffListOf({ items: [], waiting: [], setupOnly: not }).setupOnly]).toEqual([not, false]);
     // Nothing at all, or something that is not a list: an empty list, never a crash.
-    for (const nothing of [undefined, null, {}, { items: 'x', waiting: 3 }]) expect(staffListOf(nothing)).toEqual({ items: [], waiting: [], setupOnly: false });
+    for (const nothing of [undefined, null, {}, { items: 'x', waiting: 3 }]) expect(staffListOf(nothing)).toEqual({ items: [], waiting: [], givenBack: [], setupOnly: false });
   });
 });
 

@@ -70,7 +70,7 @@ describe('a country in test mode, over the wire', () => {
     const second = { email: `brian-${tag}@sbg.test`, name: `Brian ${tag}`, roles: ['support', 'vetting', 'money', 'admin'] };
     const asked = await must(http().post('/v1/sbg/operators/proposals').set(bearer(amina)).send(second));
     const invited = await must(http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(bearer(setupKey)));
-    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], password: `brian-${tag}-chose-this-9` }));
+    await must(http().post('/v1/sbg/operators/welcome').send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `brian-${tag}-chose-this-9` }));
     brian = await signIn(second.email, `brian-${tag}-chose-this-9`);
   });
 

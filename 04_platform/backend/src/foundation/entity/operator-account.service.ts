@@ -1,7 +1,7 @@
 import { MailService } from '../mail/mail.service';
 import { appUrl, formatWhen } from '../mail/mail.templates';
 import { Injectable, Optional } from '@nestjs/common';
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { AuthService } from '../auth/auth.service';
@@ -17,7 +17,7 @@ import { refused } from '../../modules/pudo/notice-words/refuse';
 import { EVERY_COUNTRY, countriesLine, countriesOf, holdsEvery, mayGrant, onlyNarrows, reaches } from '../auth/staff-countries';
 import { FieldEncryption } from '../data-firewall/field-encryption.service';
 import { isSandbox } from '../runtime/sandbox';
-import { OperatorAccount, OperatorAccountView, StaffInvited, StaffProposal, StaffProposalView } from './entity.types';
+import { OperatorAccount, OperatorAccountView, StaffGivenBackView, StaffInvited, StaffProposal, StaffProposalView } from './entity.types';
 
 /** Wrong authenticator codes in a row before that account's code is refused for a while. */
 export const MAX_CODE_MISSES = 5;
@@ -32,6 +32,10 @@ const PROPOSAL_WAIT_MS = STAFF_PROPOSAL_DAYS * 24 * 60 * 60 * 1000;
 /** The link a new member of staff is emailed to choose their password works this many hours, once. */
 export const STAFF_WELCOME_HOURS = 48;
 const WELCOME_MS = STAFF_WELCOME_HOURS * 60 * 60 * 1000;
+/** 2027-01-01 — the six digits a colleague tells a new member of staff, typed wrong this often, close the link: a new one has a new code. */
+export const MAX_JOIN_MISSES = 5;
+/** What became of a new colleague is told to whoever asked for them for this many days, and then no more. */
+const NEWCOMER_TOLD_MS = 7 * 24 * 60 * 60 * 1000;
 /** 2026-12-25 — the link “Forgot your password?” sends a member of staff works for this many minutes, once. */
 export const STAFF_FORGOT_LINK_MINUTES = 60;
 /** …and asked for again within this long, nothing new is sent: the one just sent is still good. */
@@ -105,6 +109,14 @@ export function twoStepRequired(): boolean {
  * address: an hour, once, only its fingerprint kept. It changes the PASSWORD and nothing else: the authenticator's code
  * is still asked at the next sign-in, so a mailbox somebody else can read does not open the console by itself. Lost the
  * authenticator too, it is still two other members of staff who reset it.
+ *
+ * THE LINK ALONE NO LONGER MAKES ANYBODY A MEMBER OF STAFF (2027-01-01, found by walking it). It went to the address as it was typed,
+ * and whoever read that mailbox chose the password and set up their own authenticator: one wrong letter, and a stranger held the
+ * console. Now six digits are asked beside it, which a colleague who knows the person tells them by phone or face to face: the email
+ * never carries them. And whoever comes in promises first, by typing their name, to keep what they see of people to themselves.
+ * THE SETUP KEY IS THE SECOND PERSON WHERE NOBODY ELSE COULD BE, and no longer only for somebody alone on staff: with one
+ * administrator and one colleague in support, nobody could ever be added again. It gives the key nothing it did not reach before: an
+ * administrator takes colleagues away alone, and was then the only one.
  */
 @Injectable()
 export class OperatorAccountService {
@@ -181,9 +193,9 @@ export class OperatorAccountService {
   /**
    * ASK for a staff account. Nothing is made: nobody can sign in with it until a second, different person approves.
    * Every other member of staff is told at once — it is work for one of them, and it is the alarm when nobody they
-   * know asked. Somebody who is the only one able to sign in may ask too: the setup key is their second.
+   * know asked. Where nobody else on staff could be the second, the setup key is.
    */
-  propose(input: { email: string; name: string; roles?: readonly string[]; countries?: readonly string[] }, by: { operatorId: string }, now: number = Date.now()): StaffProposalView {
+  propose(input: { email: string; name: string; roles?: readonly string[]; countries?: readonly string[]; from?: string }, by: { operatorId: string }, now: number = Date.now()): StaffProposalView {
     const asker = this.byId(by.operatorId);
     const asked = this.checked(input, now);
     // Round 38 — the roles they are to hold, said when they are asked for: at least one.
@@ -201,6 +213,7 @@ export class OperatorAccountService {
       state: 'asked',
       roles,
       countries,
+      ...(input.from?.trim() ? { from: input.from.trim() } : {}),
     };
     this.proposals.set(proposal.proposalId, proposal);
     this.tell(
@@ -214,7 +227,7 @@ export class OperatorAccountService {
 
   /**
    * The SECOND person says yes — never the one who asked. A member of staff; or the setup key, and then only for
-   * somebody who is the only one able to sign in.
+   * somebody nobody else on staff could be the second for.
    *
    * NO PASSWORD IS MADE. The account cannot sign in until its holder has chosen one, by a link emailed to the
    * account's own address and to nobody else. Neither of the two who made the account ever holds a way into it.
@@ -236,6 +249,7 @@ export class OperatorAccountService {
       proposal.roles ? rolesOf(proposal.roles) : [...STAFF_ROLES],
       proposal.countries ? countriesOf(proposal.countries) : [EVERY_COUNTRY],
     );
+    Object.assign(account, { proposalId: proposal.proposalId, askedById: proposal.askedById, ...(proposal.from ? { from: proposal.from } : {}) });
     Object.assign(proposal, { state: 'approved', decidedBy: approvedBy, decidedAt: new Date(now).toISOString(), operatorId: account.operatorId });
     this.proposals.set(proposal.proposalId, proposal);
     const welcome = await this.welcome(account, now);
@@ -245,7 +259,9 @@ export class OperatorAccountService {
       said('mail.staff-account-news.approved.next', { name: proposal.name, hours: STAFF_WELCOME_HOURS }),
       now,
     );
-    return { ...viewOf(account, now), ...welcome };
+    const { joinCode, ...rest } = welcome;
+    // 2027-01-01 — the code is a colleague's to tell. The setup key is nobody in particular: outside a sandbox it is not handed one.
+    return { ...viewOf(account, now), ...rest, ...('operatorId' in by || isSandbox() ? { joinCode } : {}) };
   }
 
   /**
@@ -262,7 +278,7 @@ export class OperatorAccountService {
     if (!own && proposal.kind === 'countries' && proposal.operatorId === who.operatorId) throw new GlosError('FORBIDDEN', OWN_COUNTRIES);
     const why = reason?.trim();
     if (!own && !why) throw new GlosError('FIELD_REQUIRED', 'Say why — the member of staff who asked is told', { field: 'reason' });
-    this.close(proposal, who.name, why, now);
+    this.close(proposal, who.name, why, now, who.operatorId);
     if (!own) {
       const roles = proposal.kind === 'roles' || proposal.kind === 'countries';
       this.tell(
@@ -288,9 +304,9 @@ export class OperatorAccountService {
    * WHOSE LINK IS THIS — what the console shows before a password is typed. A link that was used, has lapsed, was
    * replaced by a newer one or was made up all get one answer, which says nothing about any account.
    */
-  welcomeFor(token: string, now: number = Date.now()): { email: string; name: string; first: boolean } {
+  welcomeFor(token: string, now: number = Date.now()): { email: string; name: string; first: boolean; code: boolean } {
     const account = this.linked(token, now);
-    return { email: account.email, name: account.name, first: !account.hash };
+    return { email: account.email, name: account.name, first: !account.hash, code: !account.hash && Boolean(account.joinCode) };
   }
 
   /**
@@ -298,11 +314,22 @@ export class OperatorAccountService {
    * forgot theirs a new one. The link is spent by it — and only by it: a password that will not do is refused and the link
    * still works. A forgotten one replaced ends every open session, lifts a lock from wrong tries (the mailbox is the proof)
    * and is told to its holder; two-step sign-in stays exactly as it was.
+   *
+   * THE FIRST ONE takes two things more (2027-01-01): the six digits a colleague told them, which the email does not carry, and their
+   * name under the promise to keep what they see here to themselves.
    */
-  choosePassword(token: string, password: string, now: number = Date.now()): { ok: true; email: string } {
+  choosePassword(token: string, password: string, now: number = Date.now(), own: { code?: string; signedAs?: string } = {}): { ok: true; email: string } {
     const account = this.linked(token, now);
-    this.assertPassword(password, account);
     const first = !account.hash;
+    if (first) {
+      this.checkJoinCode(account, own.code);
+      if ((own.signedAs?.trim().length ?? 0) < 2) throw refused('FIELD_REQUIRED', said('refuse.staffWelcome.sign'), { field: 'signedAs' });
+    }
+    this.assertPassword(password, account);
+    if (first) {
+      account.promise = { name: own.signedAs!.trim(), at: new Date(now).toISOString() };
+      delete account.joinCode;
+    }
     account.salt = randomBytes(16).toString('hex');
     account.hash = this.hash(password, account.salt);
     account.passwordChangedAt = new Date(now).toISOString();
@@ -328,6 +355,8 @@ export class OperatorAccountService {
     const account = held && !held.revokedAt ? held : undefined;
     const sentAt = account && (account.hash ? account.reset : account.welcome)?.sentAt;
     if (!account || (sentAt && now - Date.parse(sentAt) < STAFF_FORGOT_AGAIN_MS)) return { ok: true };
+    // The code was guessed at: only a colleague sends a new link then, with a new code.
+    if (!account.hash && joinCodeSpent(account)) return { ok: true };
     if (!account.hash) {
       void this.welcome(account, now);
       return { ok: true };
@@ -375,6 +404,7 @@ export class OperatorAccountService {
       return { ...viewOf(account), setup: this.offer(account, now) };
     }
 
+    if (!account.lastSeenAt) account.firstInAt = new Date(now).toISOString();
     account.lastSeenAt = new Date(now).toISOString();
     this.accounts.set(account.email, account);
     return {
@@ -479,6 +509,31 @@ export class OperatorAccountService {
     });
   }
 
+  /**
+   * 2027-01-01 — WHAT BECAME OF A NEW COLLEAGUE, for whoever asked for them (staff-notice.service.ts): given back; decided on by nobody
+   * within the week (`unanswered`: the request was gone from the list, and that was all); approved, so that the
+   * code waits to be told; the link's two days gone by and nobody came in; the code typed wrong until the link closed; or in. An email
+   * said the first two, and nobody was told of the rest.
+   */
+  newcomers(now: number = Date.now()): Array<{ id: string; opens: string; became: 'declined' | 'unanswered' | 'approved' | 'lapsed' | 'guessed' | 'in'; countries: string[]; staffId: string }> {
+    const fresh = (at: string | undefined) => Boolean(at && now - Date.parse(at) < NEWCOMER_TOLD_MS);
+    const back = [...this.proposals.values()]
+      .filter((p) => !p.kind && fresh(cameBack(p, now)) && (givenBack(p) || !this.settledSince(p)))
+      .map((p) => {
+        const became = givenBack(p) ? ('declined' as const) : ('unanswered' as const);
+        return { id: `${p.proposalId}:${became}`, opens: p.proposalId, became, countries: countriesOf(p.countries ?? [EVERY_COUNTRY]), staffId: p.askedById };
+      });
+    const made = this.active().flatMap((a) => {
+      if (!a.askedById || !a.proposalId) return [];
+      const told = (became: 'approved' | 'lapsed' | 'guessed' | 'in', at: string) => [{ id: `${a.operatorId}:${became}:${at}`, opens: a.proposalId!, became, countries: heldCountries(a), staffId: a.askedById! }];
+      if (a.hash) return fresh(a.firstInAt) ? told('in', a.firstInAt!) : [];
+      if (!a.welcome) return [];
+      if (joinCodeSpent(a)) return told('guessed', a.welcome.sentAt);
+      return Date.parse(a.welcome.until) <= now ? told('lapsed', a.welcome.until) : told('approved', a.createdAt);
+    });
+    return [...back, ...made];
+  }
+
   /** 2026-12-14 — members of staff whose sign-in was taken away, and since when: what is kept of them is deleted in time (training). */
   departed(): Array<{ key: string; revokedAt: string }> {
     return [...this.accounts.values()].filter((a) => a.revokedAt).map((a) => ({ key: operatorKey(a.operatorId), revokedAt: a.revokedAt! }));
@@ -491,6 +546,53 @@ export class OperatorAccountService {
     return this.active()
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .map((a) => viewOf(a, now));
+  }
+
+  /**
+   * 2027-01-01 — the list as a member of staff who keeps it reads it: with who asked for each and who approved it, who they are to us,
+   * and, until they chose a password, the code to tell them. The setup key reads the plain list, and nobody reads this about themselves.
+   */
+  listForStaff(now: number = Date.now()): OperatorAccountView[] {
+    const by = new Map(this.active().map((a) => [a.operatorId, a]));
+    return this.list(now).map((v) => {
+      const a = by.get(v.operatorId)!;
+      return {
+        ...v,
+        askedBy: a.createdBy,
+        ...(a.approvedBy ? { approvedBy: a.approvedBy } : {}),
+        ...(a.from ? { from: a.from } : {}),
+        ...(!a.hash && a.welcome ? { passwordLinkSentAt: a.welcome.sentAt } : {}),
+        ...(!a.hash && a.joinCode ? (joinCodeSpent(a) ? { joinCodeSpent: true } : { joinCode: this.open(a.joinCode.code) }) : {}),
+      };
+    });
+  }
+
+  /** That address was asked for again since, or is on staff by now: nothing is left to go on with. */
+  private settledSince(p: StaffProposal): boolean {
+    return [...this.proposals.values()].some((x) => !x.kind && x.email === p.email && x.askedAt > p.askedAt) || this.active().some((a) => a.email === p.email);
+  }
+
+  /** 2027-01-01 — what the reader asked for that came back to them in the last week: given back, or decided on by nobody. */
+  givenBackTo(readerId: string | undefined, now: number = Date.now()): StaffGivenBackView[] {
+    if (!readerId) return [];
+    return [...this.proposals.values()]
+      .flatMap((p) => {
+        const at = !p.kind && p.askedById === readerId ? cameBack(p, now) : undefined;
+        return at && now - Date.parse(at) < NEWCOMER_TOLD_MS && !this.settledSince(p) ? [{ p, at }] : [];
+      })
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map(({ p, at }) => ({ proposalId: p.proposalId, email: p.email, name: p.name, roles: rolesOf(p.roles), countries: countriesOf(p.countries ?? [EVERY_COUNTRY]), ...(p.from ? { from: p.from } : {}), ...(givenBack(p) ? { by: p.decidedBy!, why: p.reason ?? '' } : {}), at }));
+  }
+
+  /** 2027-01-01 — somebody who was on staff before the promise was asked at the door makes it from Settings. Made once. */
+  promise(operatorId: string, name: string, now: number = Date.now()): OperatorAccountView {
+    const account = this.byId(operatorId);
+    if ((name ?? '').trim().length < 2) throw refused('FIELD_REQUIRED', said('refuse.staffWelcome.sign'), { field: 'name' });
+    if (!account.promise) {
+      account.promise = { name: name.trim(), at: new Date(now).toISOString() };
+      this.accounts.set(account.email, account);
+    }
+    return viewOf(account, now);
   }
 
   /** One account, as the console shows it — what the signed-in person's own Settings reads. */
@@ -575,10 +677,14 @@ export class OperatorAccountService {
     return this.active().filter((a) => Boolean(a.hash));
   }
 
-  /** Is this member of staff the only one able to sign in — so that there is no colleague to be their second? */
-  private aloneOnStaff(operatorId: string): boolean {
+  /**
+   * Is there NOBODY on staff who could be their second: no other who can sign in, holds administration and works in these countries?
+   * 2027-01-01 — it was "the only one able to sign in": one colleague with support alone, and the setup key no longer helped either.
+   */
+  private nobodyElseCould(askedById: string, countries: readonly string[] | undefined): boolean {
     const signers = this.signers();
-    return signers.length === 1 && signers[0].operatorId === operatorId;
+    const asked = countries ? countriesOf(countries) : [EVERY_COUNTRY];
+    return signers.some((a) => a.operatorId === askedById) && !signers.some((a) => a.operatorId !== askedById && heldRoles(a).includes('admin') && mayGrant(heldCountries(a), asked));
   }
 
   /** The second person, when it is a member of staff: anybody on staff but the one who asked. Their name, for the record. */
@@ -588,10 +694,10 @@ export class OperatorAccountService {
     return approver.name;
   }
 
-  /** The second person, when it is the SETUP KEY: only for somebody who is the only one able to sign in. */
+  /** The second person, when it is the SETUP KEY: only where nobody else on staff could be it. */
   private keyFor(proposal: StaffProposal): string {
-    if (!this.aloneOnStaff(proposal.askedById)) {
-      throw new GlosError('FORBIDDEN', 'A second member of staff approves this. The setup key approves only for somebody who is the only one able to sign in.');
+    if (!this.nobodyElseCould(proposal.askedById, proposal.countries)) {
+      throw new GlosError('FORBIDDEN', 'A second member of staff approves this. The setup key approves only where nobody else on staff could: nobody who holds administration and works in the countries asked for.');
     }
     return SETUP_KEY;
   }
@@ -615,7 +721,9 @@ export class OperatorAccountService {
    * A FRESH LINK to choose a password — from now the only one that works — emailed to the account's own address and to
    * nobody else. Only its fingerprint is kept. In a sandbox, where no email leaves, the link is handed back as well.
    */
-  private async welcome(account: OperatorAccount, now: number): Promise<{ sent: boolean; link?: string; passwordLinkUntil: string }> {
+  private async welcome(account: OperatorAccount, now: number): Promise<{ sent: boolean; link?: string; passwordLinkUntil: string; joinCode: string }> {
+    // The code stays the same while it was not guessed at: told once, a link sent again does not make it wrong.
+    if (!account.joinCode || joinCodeSpent(account)) account.joinCode = { code: this.seal(String(randomInt(0, 1_000_000)).padStart(6, '0')), misses: 0 };
     const token = randomBytes(24).toString('base64url');
     const until = new Date(now + WELCOME_MS).toISOString();
     account.welcome = { hash: fingerprint(token), sentAt: new Date(now).toISOString(), until };
@@ -623,7 +731,19 @@ export class OperatorAccountService {
     const link = `${appUrl('console')}#welcome=${token}`;
     const addedBy = account.approvedBy ? `${account.createdBy} and ${account.approvedBy}` : account.createdBy;
     const sent = (await this.mail?.send('staff-account-welcome', { address: account.email, name: account.name }, { name: account.name, email: account.email, addedBy, link, hours: STAFF_WELCOME_HOURS }, now)) ?? false;
-    return { sent, passwordLinkUntil: until, ...(isSandbox() ? { link } : {}) };
+    return { sent, passwordLinkUntil: until, joinCode: this.open(account.joinCode.code), ...(isSandbox() ? { link } : {}) };
+  }
+
+  /** The six digits a colleague told them. Wrong five times, the link is closed: whoever guesses does not know who gave them out. */
+  private checkJoinCode(account: OperatorAccount, typed: string | undefined): void {
+    if (!account.joinCode) return;
+    const code = (typed ?? '').replace(/\D/g, '');
+    if (!code) throw refused('FIELD_REQUIRED', said('refuse.staffWelcome.typeTheCode'), { field: 'code' });
+    if (code === this.open(account.joinCode.code)) return;
+    account.joinCode = { ...account.joinCode, misses: account.joinCode.misses + 1 };
+    this.accounts.set(account.email, account);
+    if (joinCodeSpent(account)) throw refused('INVALID_STATE', said('refuse.staffWelcome.codeSpent'));
+    throw refused('AUTH_FAILED', said('refuse.staffWelcome.notRight', { left: MAX_JOIN_MISSES - account.joinCode.misses }), { field: 'code' });
   }
 
   /**
@@ -634,7 +754,9 @@ export class OperatorAccountService {
     const print = fingerprint((token || '').trim());
     for (const account of this.active()) {
       const link = [account.welcome, account.reset].find((l) => l?.hash === print);
-      if (link && Date.parse(link.until) > now) return account;
+      if (!link || Date.parse(link.until) <= now) continue;
+      if (!account.hash && joinCodeSpent(account)) throw refused('INVALID_STATE', said('refuse.staffWelcome.codeSpent'));
+      return account;
     }
     throw new GlosError('WINDOW_EXPIRED', 'This link has been used, or it has lapsed. Ask for a new one with “Forgot your password?” on the sign-in screen.');
   }
@@ -648,10 +770,11 @@ export class OperatorAccountService {
       askedAt: p.askedAt,
       until: new Date(Date.parse(p.askedAt) + PROPOSAL_WAIT_MS).toISOString(),
       mine: p.askedById === readerId,
-      forSetupKey: p.kind === 'roles' || p.kind === 'countries' ? false : this.aloneOnStaff(p.askedById),
+      forSetupKey: p.kind === 'roles' || p.kind === 'countries' ? false : this.nobodyElseCould(p.askedById, p.countries),
       roles: p.roles ? rolesOf(p.roles) : [...STAFF_ROLES],
       countries: p.countries ? countriesOf(p.countries) : [EVERY_COUNTRY],
       ...(p.kind ? { kind: p.kind } : {}),
+      ...(p.from ? { from: p.from } : {}),
       ...(p.kind === 'roles' && p.operatorId ? { operatorId: p.operatorId, rolesNow: this.rolesNow(p.operatorId), aboutYou: p.operatorId === readerId } : {}),
       ...(p.kind === 'countries' && p.operatorId ? { operatorId: p.operatorId, countriesNow: this.countriesNow(p.operatorId), aboutYou: p.operatorId === readerId } : {}),
     };
@@ -821,7 +944,7 @@ export class OperatorAccountService {
   /** What was typed, tidied — and refused when that address has an account, or one already asked for and waiting. */
   private checked(input: { email: string; name: string }, now: number): { email: string; name: string } {
     const email = (input.email || '').trim().toLowerCase();
-    if (!email.includes('@')) throw new GlosError('VALIDATION_FAILED', 'Network staff need a real email address to sign in with');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new GlosError('VALIDATION_FAILED', 'Network staff need a real email address to sign in with');
     const name = input.name?.trim();
     if (!name) throw new GlosError('VALIDATION_FAILED', 'Say who this is — every decision they make is recorded against this name');
     // A sign-in that was taken away leaves its address free: the person may come back, and somebody locked out gets a new one.
@@ -879,8 +1002,8 @@ export class OperatorAccountService {
     return proposal;
   }
 
-  private close(proposal: StaffProposal, by: string, reason: string | undefined, now: number): void {
-    Object.assign(proposal, { state: 'declined', decidedBy: by, decidedAt: new Date(now).toISOString(), ...(reason ? { reason } : {}) });
+  private close(proposal: StaffProposal, by: string, reason: string | undefined, now: number, byId?: string): void {
+    Object.assign(proposal, { state: 'declined', decidedBy: by, decidedAt: new Date(now).toISOString(), ...(byId ? { decidedById: byId } : {}), ...(reason ? { reason } : {}) });
     this.proposals.set(proposal.proposalId, proposal);
   }
 
@@ -997,8 +1120,22 @@ function viewOf(a: OperatorAccount, now: number = Date.now()): OperatorAccountVi
     ...(a.totpReset && now - Date.parse(a.totpReset.at) < RESET_WAIT_MS ? { twoStepResetAskedBy: a.totpReset.by } : {}),
     ...(!a.hash && a.welcome ? { passwordLinkUntil: a.welcome.until } : {}),
     ...(a.removal && now - Date.parse(a.removal.askedAt) < REMOVAL_KEPT_MS ? { removalFrom: new Date(Date.parse(a.removal.askedAt) + REMOVAL_WAIT_MS).toISOString() } : {}),
+    ...(a.proposalId ? { proposalId: a.proposalId } : {}),
+    ...(a.firstInAt ? { firstInAt: a.firstInAt } : {}),
+    ...(a.promise ? { promisedAt: a.promise.at, promisedAs: a.promise.name } : {}),
   };
 }
+
+/** The six digits were typed wrong until the link closed. */
+const joinCodeSpent = (a: Pick<OperatorAccount, 'joinCode'>): boolean => (a.joinCode?.misses ?? 0) >= MAX_JOIN_MISSES;
+/** When it came back to whoever asked: given back, or its week gone by with nobody's decision. Absent while it waits, or once it is settled. */
+const cameBack = (p: StaffProposal, now: number): string | undefined => {
+  if (givenBack(p)) return p.decidedAt;
+  const until = Date.parse(p.askedAt) + PROPOSAL_WAIT_MS;
+  return p.state === 'asked' && until <= now ? new Date(until).toISOString() : undefined;
+};
+/** Declined by a colleague: not taken back by whoever asked, and not fallen with their own sign-in. */
+const givenBack = (p: StaffProposal): boolean => p.state === 'declined' && Boolean(p.decidedById) && p.decidedById !== p.askedById;
 
 /** Round 38 — said to somebody at a change of their own roles: two OTHER people decide it, the one who asked and a second. */
 const OWN_ROLES = 'A change of your own roles is decided by somebody else: whoever asked for it, and a second member of staff';

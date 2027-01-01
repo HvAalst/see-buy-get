@@ -14,6 +14,7 @@ import type { PriceCardsView } from '../priceCards';
 import { comingCard, whoCanApprove } from '../pricingSteps';
 import { staffListOf } from '../staff';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { openStaffSteps } from '../staffSteps';
 import type { ZoneSetup } from '../zones';
 import { CompanyStep } from './CountryCompanyStep';
 import type { DocEntry } from '../documentSteps';
@@ -152,6 +153,8 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
     setAt(key);
   };
   const leaveTo: CountryCtx['leaveTo'] = (screen) => {
+    // 2027-01-01 — to Network staff because nobody could be the second person here: the steps for a new colleague, with this country in them.
+    if (screen === 'staff') openStaffSteps({ start: { countries: [code], roles: ['admin'] } });
     onLeave();
     if (screen && screen !== state.screen) actions.go(screen);
     else void actions.refresh();
@@ -312,7 +315,7 @@ function CountryPart({ f, way, setWay, country, people, interest, goTo, leaveTo,
         <Fact k={t('tower.oc.f.asking')}>{t('tower.oc.f.askingN', { n: interest })}</Fact>
         {people ? <Fact k={t('tower.oc.f.approve')}>{people.length ? people.slice(0, 6).join(', ') : t('tower.oc.f.approveNone')}</Fact> : null}
       </dl>
-      {people && !people.length ? <NotYet said={t('tower.oc.nobody', { country })} go={t('tower.staff.title')} onGo={() => leaveTo('staff')} /> : null}
+      {people && !people.length ? <NotYet said={t('tower.oc.nobody', { country })} go={t('tower.sf.add')} onGo={() => leaveTo('staff')} /> : null}
       {entry && !entry.priceable ? <NotYet said={t('tower.oc.noRate', { currency: entry.currency })} go={t('tower.nav.fxrates')} onGo={onRate} /> : null}
 
       <p>{t('tower.oc.way', { country })}</p>

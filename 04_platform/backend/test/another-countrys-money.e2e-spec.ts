@@ -52,7 +52,7 @@ describe('a colleague of one country, and every other country’s money', () => 
     const email = `saskia-${tag}@sbg.test`;
     const asked = (await http().post('/v1/sbg/operators/proposals').set(bearer(everywhere)).send({ email, name: `Saskia ${tag}`, roles: ALL, countries: ['NL'] }).expect(201)).body;
     const invited = (await http().post(`/v1/sbg/operators/proposals/${asked.proposalId}/approve`).set(bearer(setup)).expect(201)).body;
-    await http().post('/v1/sbg/operators/welcome').send({ token: invited.link.split('#welcome=')[1], password: `${email}-pw-9` }).expect(201);
+    await http().post('/v1/sbg/operators/welcome').send({ token: invited.link.split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `${email}-pw-9` }).expect(201);
     dutch = await signIn(email, `${email}-pw-9`);
     if (!app.get(EntityService).forJurisdiction('NL')) await http().post('/v1/sbg/entities').set(bearer(everywhere)).send({ kind: 'sister', jurisdiction: 'NL', name: `SeeBuyGet Nederland ${tag}` }).expect(201);
     const ours = app.get(EntityService);

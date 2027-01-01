@@ -127,7 +127,11 @@ export interface NoticeReads {
     /** Ratings past their review day, on the corridors and hubs the register lists (the console's `overdue`). */
     overdue(now: number): string[];
   };
-  staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
+  staff?: {
+    staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }>;
+    /** 2027-01-01 — what became of a colleague somebody asked for, to them alone. Required: a notice built with a stand-in was once never connected. */
+    newcomers(now?: number): Array<{ id: string; opens: string; became: string; countries: string[]; staffId: string }>;
+  };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
   /** 2026-12-30 — whoever sells in a chat, and sent a photo of their ID (seller.service.ts). */
   sellers?: { toCheck(): Array<{ vendorId: string; country: string; sentAt: string }> };
@@ -616,7 +620,9 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   // Staff and countries: a staff account or a change asked for, a country's standing proposed — each takes a second person.
   if (r.staff) {
     const staff = r.staff;
-    add({ key: 'staff', route: 'GET sbg/operators', at: '*', group: 'second', screen: 'network', read: (now) => staff.staffWaiting(now).map((p) => ({ id: `staffask:${p.proposalId}`, country: p.countries, notFor: not(p.first, p.about) })) });
+    // 2027-01-01 — on the page of who is on staff (it opened "At a glance", where the list stands folded at the foot), a new colleague's steps at the second person.
+    add({ key: 'staff', route: 'GET sbg/operators', at: '*', group: 'second', screen: 'staff', read: (now) => staff.staffWaiting(now).map((p) => ({ id: `staffask:${p.proposalId}`, country: p.countries, ...(p.about ? {} : { opens: p.proposalId }), notFor: not(p.first, p.about) })) });
+    add({ key: 'newcomers', route: 'GET sbg/operators', at: '*', group: 'newcomer', screen: 'staff', read: (now) => staff.newcomers(now).map((n) => ({ id: `newcomer:${n.id}`, country: n.countries, opens: n.opens, onlyFor: [n.staffId], alone: true, says: n.became })) });
   }
   if (r.presence) {
     const presence = r.presence;

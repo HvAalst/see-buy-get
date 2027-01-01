@@ -39,6 +39,10 @@ export const AM_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'በጣም ብዙ የተሳሳቱ ኮዶች። 15 ደቂቃ ይጠብቁ፣ ከዚያ የማረጋገጫ መተግበሪያዎ የሚያሳየውን ኮድ ይጠቀሙ።',
   'refuse.staffCode.typeTheCode': 'ከማረጋገጫ መተግበሪያዎ ባለ 6 አሃዝ ኮዱን ይጻፉ',
   'refuse.staffCode.notRight': 'ያ ኮድ ትክክል አይደለም — የማረጋገጫ መተግበሪያዎ አሁን የሚያሳየውን ይጻፉ',
+  'refuse.staffWelcome.typeTheCode': 'የሥራ ባልደረባዎ የነገረዎትን ስድስት አሃዞች ይጻፉ',
+  'refuse.staffWelcome.notRight': 'ያ ኮድ ትክክል አይደለም። ለነገረዎት የሥራ ባልደረባ ይደውሉ። {left, plural, one {# ጊዜ ተጨማሪ መሞከር ይችላሉ} other {# ጊዜ ተጨማሪ መሞከር ይችላሉ}}፣ ከዚያ አገናኙ መሥራት ያቆማል።',
+  'refuse.staffWelcome.codeSpent': 'ኮዱ በጣም ብዙ ጊዜ በስህተት ተጽፏል፣ ስለዚህ ይህ አገናኝ ከእንግዲህ አይሠራም። አዲስ እንዲልክልዎ የሥራ ባልደረባዎን ይጠይቁ፦ ከአዲስ ኮድ ጋር ይመጣል።',
+  'refuse.staffWelcome.sign': 'ከቃል ኪዳኑ ሥር ስምዎን ይጻፉ',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'የሠራተኞች መግቢያ ክፍት የሆነው የSeeBuyGet ሠራተኞች ከሚሠሩባቸው አውታረ መረቦች ብቻ ነው',
   'refuse.setupKey.signInNotOpenHere': 'በማዋቀሪያው ቁልፍ መግባት በዚህ ሰርቨር ላይ ክፍት አይደለም፦ የደንበኛ ሚስጥር (client secret) አልተዘጋጀም',
 };

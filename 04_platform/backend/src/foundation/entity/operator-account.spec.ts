@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { KEY_REMOVAL_WAIT_HOURS, MAX_CODE_MISSES, OperatorAccountService, STAFF_FORGOT_AGAIN_MS, STAFF_FORGOT_LINK_MINUTES, STAFF_PROPOSAL_DAYS, STAFF_WELCOME_HOURS, staffIdOf, type StaffLoginResult } from './operator-account.service';
+import { KEY_REMOVAL_WAIT_HOURS, MAX_CODE_MISSES, MAX_JOIN_MISSES, OperatorAccountService, STAFF_FORGOT_AGAIN_MS, STAFF_FORGOT_LINK_MINUTES, STAFF_PROPOSAL_DAYS, STAFF_WELCOME_HOURS, staffIdOf, type StaffLoginResult } from './operator-account.service';
 import { AuthService } from '../auth/auth.service';
 import { DidService } from '../did/did.service';
 import { LedgerService } from '../ledger/ledger.service';
@@ -20,6 +20,17 @@ const ALL_ROLES = ['support', 'vetting', 'money', 'admin'];
 const tokenOf = (r: StaffLoginResult) => {
   if (!('token' in r)) throw new Error('expected a token, got a set-up');
   return r.token;
+};
+/** They come in as somebody does who was told the code by a colleague: with it, and with their name under the promise. */
+const choose = (on: OperatorAccountService, token: string, password: string, now?: number) => {
+  let email = '';
+  try {
+    ({ email } = on.welcomeFor(token, now));
+  } catch {
+    /* a dead link is nobody's: the answer to the password says so */
+  }
+  const code = on.listForStaff(now).find((a) => a.email === email)?.joinCode;
+  return on.choosePassword(token, password, now, { ...(code ? { code } : {}), signedAs: 'Typed by themselves' });
 };
 const setupOf = (r: StaffLoginResult) => {
   if (!('setup' in r)) throw new Error('expected a set-up, got a token');
@@ -131,7 +142,7 @@ describe('network staff accounts', () => {
     /** Asked by one, approved by the other, and the new person has chosen their password: somebody who can sign in. */
     const joined = async (name: string, by: { operatorId: string }, second: { operatorId: string }, at: number) => {
       const made = await staff.approve(staff.propose({ email: email(name.toLowerCase()), name, roles: ALL_ROLES }, by, at).proposalId, second, at);
-      staff.choosePassword(tokenIn(made.link), `${name}-chose-this-one`, at);
+      choose(staff, tokenIn(made.link), `${name}-chose-this-one`, at);
       return made;
     };
 
@@ -172,18 +183,18 @@ describe('network staff accounts', () => {
       expect(JSON.stringify((staff as unknown as { accounts: Map<string, unknown> }).accounts.get(chloe))).not.toContain(token);
 
       // The console asks whose link it is; a password that will not do is refused WITHOUT spending the link.
-      expect(staff.welcomeFor(` ${token} `, t0 + 4000)).toEqual({ email: chloe, name: 'Chloe Wanjiru', first: true });
-      expect(() => staff.choosePassword(token, 'too-short', t0 + 4000)).toThrow('at least 10 characters');
-      expect(() => staff.choosePassword(token, 'chloe wanjiru 2026', t0 + 4000)).toThrow('too easy to guess');
+      expect(staff.welcomeFor(` ${token} `, t0 + 4000)).toEqual({ email: chloe, name: 'Chloe Wanjiru', first: true, code: true });
+      expect(() => choose(staff, token, 'too-short', t0 + 4000)).toThrow('at least 10 characters');
+      expect(() => choose(staff, token, 'chloe wanjiru 2026', t0 + 4000)).toThrow('too easy to guess');
       expect(() => staff.login(chloe, 'chloe wanjiru 2026', undefined, t0 + 4000)).toThrow('Wrong email or password');
-      expect(staff.choosePassword(token, 'a-long-chosen-password', t0 + 5000)).toEqual({ ok: true, email: chloe });
+      expect(choose(staff, token, 'a-long-chosen-password', t0 + 5000)).toEqual({ ok: true, email: chloe });
       expect(auth.introspect(tokenOf(staff.login(chloe, 'a-long-chosen-password', undefined, t0 + 6000)).access_token)).toMatchObject({ active: true, actorName: 'Chloe Wanjiru' });
       const listed = staff.list(t0 + 6000).find((a) => a.email === chloe)!;
       expect(listed.passwordChangedAt).toBe(iso(t0 + 5000));
       expect(listed).not.toHaveProperty('passwordLinkUntil');
 
       // Once: the link opens nothing a second time — not for whoever finds the email later.
-      expect(() => staff.choosePassword(token, 'another-long-password', t0 + 7000)).toThrow('This link has been used, or it has lapsed');
+      expect(() => choose(staff, token, 'another-long-password', t0 + 7000)).toThrow('This link has been used, or it has lapsed');
       expect(() => staff.welcomeFor(token, t0 + 7000)).toThrow('This link has been used, or it has lapsed');
       expect(() => staff.login(chloe, 'another-long-password', undefined, t0 + 7000)).toThrow('Wrong email or password');
       // Decided once: a second yes makes no second account and no second link.
@@ -202,7 +213,7 @@ describe('network staff accounts', () => {
       const lapses = t0 + STAFF_WELCOME_HOURS * HOUR;
       expect(staff.welcomeFor(first, lapses - 1).email).toBe(dan);
       expect(() => staff.welcomeFor(first, lapses)).toThrow('This link has been used, or it has lapsed');
-      expect(() => staff.choosePassword(first, 'a-long-chosen-password', lapses)).toThrow('This link has been used, or it has lapsed');
+      expect(() => choose(staff, first, 'a-long-chosen-password', lapses)).toThrow('This link has been used, or it has lapsed');
       // A link nobody made, and no link at all, get the same answer.
       expect(() => staff.welcomeFor('A'.repeat(32), t0)).toThrow('This link has been used, or it has lapsed');
       expect(() => staff.welcomeFor('', t0)).toThrow('This link has been used, or it has lapsed');
@@ -218,7 +229,7 @@ describe('network staff accounts', () => {
       const third = tokenIn((await staff.sendWelcome(made.operatorId, lapses + 2 * HOUR)).link);
       expect(() => staff.welcomeFor(second, lapses + 2 * HOUR)).toThrow('This link has been used, or it has lapsed');
       expect(() => staff.welcomeFor(first, lapses + 2 * HOUR)).toThrow('This link has been used, or it has lapsed');
-      expect(staff.choosePassword(third, 'a-long-chosen-password', lapses + 3 * HOUR).email).toBe(dan);
+      expect(choose(staff, third, 'a-long-chosen-password', lapses + 3 * HOUR).email).toBe(dan);
 
       // Nothing to send to somebody who has a password — chosen by them, or the setup key's own first one.
       await expect(staff.sendWelcome(made.operatorId, lapses + 4 * HOUR)).rejects.toThrow('Dan Mutua has already chosen a password');
@@ -227,7 +238,7 @@ describe('network staff accounts', () => {
       // A sign-in taken away before its holder ever came: the link dies with it.
       const eve = await staff.approve(staff.propose({ email: email('eve'), name: 'Eve Njeri', roles: ALL_ROLES }, amina, t0).proposalId, brian, t0);
       staff.revoke(eve.operatorId, 'Brian Kamau', t0 + HOUR);
-      expect(() => staff.choosePassword(tokenIn(eve.link), 'a-long-chosen-password', t0 + 2 * HOUR)).toThrow('This link has been used, or it has lapsed');
+      expect(() => choose(staff, tokenIn(eve.link), 'a-long-chosen-password', t0 + 2 * HOUR)).toThrow('This link has been used, or it has lapsed');
       await expect(staff.sendWelcome(eve.operatorId, t0 + 2 * HOUR)).rejects.toThrow('No such staff account');
     });
 
@@ -253,7 +264,7 @@ describe('network staff accounts', () => {
       await settled();
       expect(news(amina.email).length).toBe(before.amina + 1);
       expect(news(amina.email)[0].text).toContain(`Brian Kamau approved the network staff account you asked for, for Chloe Wanjiru (${chloe}).`);
-      expect(news(amina.email)[0].text).toContain('nobody on staff is shown one');
+      expect(news(amina.email)[0].text).toContain('Now tell them the six digits it asks for, by phone or face to face');
       expect(news(dan.email).length).toBe(before.dan + 1);
     });
 
@@ -326,12 +337,130 @@ describe('network staff accounts', () => {
       // Somebody asked for who has not chosen a password yet cannot sign in: they are nobody's second, so the key still is.
       const third = staff.propose({ email: email('third'), name: 'Third Mutua', roles: ALL_ROLES }, alone, t0 + 2000);
       expect(third.forSetupKey).toBe(true);
-      staff.choosePassword(tokenIn(made.link), 'second-chose-this-one', t0 + 3000);
+      choose(staff, tokenIn(made.link), 'second-chose-this-one', t0 + 3000);
       // Now two people can sign in: the setup key is nobody's second any more, and the colleague is.
       expect(staff.waitingFor(alone.operatorId, t0 + 4000)[0]).toMatchObject({ proposalId: third.proposalId, forSetupKey: false });
-      await expect(staff.approve(third.proposalId, { setupKey: true }, t0 + 4000)).rejects.toThrow('A second member of staff approves this. The setup key approves only for somebody who is the only one able to sign in.');
+      await expect(staff.approve(third.proposalId, { setupKey: true }, t0 + 4000)).rejects.toThrow('A second member of staff approves this. The setup key approves only where nobody else on staff could');
       expect(staff.list(t0 + 4000).length).toBe(2);
       expect((await staff.approve(third.proposalId, { operatorId: made.operatorId }, t0 + 5000)).name).toBe('Third Mutua');
+    });
+
+    it('2027-01-01 — the setup key is the second person too where the others could not be: one in support, one of another country', async () => {
+      const amina = staff.create({ email: email('amina'), name: 'Amina Otieno' }, 'setup key', t0);
+      const add = async (name: string, roles: string[], countries: string[], second: { setupKey: true } | { operatorId: string }) => {
+        const made = await staff.approve(staff.propose({ email: email(name.split(' ')[0].toLowerCase()), name, roles, countries }, amina, t0).proposalId, second, t0);
+        choose(staff, tokenIn(made.link), `${name}-chose-this-one`, t0);
+        return made;
+      };
+      // A colleague with support alone approves nothing: it used to leave Amina with nobody to be her second, for good.
+      await add('Sara Support', ['support'], ['*'], { setupKey: true });
+      // And one who keeps Kenya alone is the second for Kenya, and for nowhere else.
+      const keeper = await add('Ken Keeper', ['admin'], ['KE'], { setupKey: true });
+      const kenya = staff.propose({ email: email('k2'), name: 'K Two', roles: ['support'], countries: ['KE'] }, amina, t0);
+      expect(kenya.forSetupKey).toBe(false);
+      await expect(staff.approve(kenya.proposalId, { setupKey: true }, t0)).rejects.toThrow('The setup key approves only where nobody else on staff could');
+      expect((await staff.approve(kenya.proposalId, keeper, t0)).name).toBe('K Two');
+      const uganda = staff.propose({ email: email('u1'), name: 'U One', roles: ['support'], countries: ['UG'] }, amina, t0);
+      expect(uganda.forSetupKey).toBe(true);
+      expect((await staff.approve(uganda.proposalId, { setupKey: true }, t0)).name).toBe('U One');
+    });
+
+    it('2027-01-01 — the link alone makes nobody a member of staff: the code is a colleague’s to tell, and five wrong ones close it', async () => {
+      const { amina, brian } = two();
+      const noa = email('noa');
+      const ask = staff.propose({ email: noa, name: 'Noa Bakker', roles: ['support'], from: ' Worked with Amina in Leiden ' }, amina, t0);
+      expect(ask.from).toBe('Worked with Amina in Leiden');
+      const made = await staff.approve(ask.proposalId, brian, t0);
+      const code = made.joinCode!;
+      expect(code).toMatch(/^\d{6}$/);
+      await settled();
+      // Not in the email, and not kept as it reads.
+      expect(invitations(noa)[0].text).not.toContain(code);
+      expect(JSON.stringify((staff as unknown as { accounts: Map<string, unknown> }).accounts.get(noa))).not.toContain(code);
+      // Whoever keeps the list reads it, with who the person is to us; the plain list and the account itself do not say it.
+      expect(staff.listForStaff(t0).find((a) => a.email === noa)).toMatchObject({ joinCode: code, from: 'Worked with Amina in Leiden', askedBy: 'Amina Otieno', approvedBy: 'Brian Kamau', passwordLinkSentAt: iso(t0) });
+      for (const plain of [staff.list(t0).find((a) => a.email === noa)!, staff.view(made.operatorId)]) for (const k of ['joinCode', 'from', 'askedBy']) expect(plain).not.toHaveProperty(k);
+
+      const token = tokenIn(made.link);
+      const wrong = code === '000000' ? '111111' : '000000';
+      const own = (c?: string, signedAs?: string) => () => staff.choosePassword(token, 'noa-chose-this-one', t0 + HOUR, { ...(c ? { code: c } : {}), ...(signedAs ? { signedAs } : {}) });
+      expect(own()).toThrow('Type the six digits a colleague told you');
+      expect(own(code)).toThrow('Type your name under the promise');
+      for (let i = 1; i < MAX_JOIN_MISSES; i++) expect(own(wrong, 'Noa Bakker')).toThrow('That code is not right');
+      expect(own(wrong, 'Noa Bakker')).toThrow('this link no longer works');
+      // Closed: for the right code too, and "Forgot your password?" opens it for nobody.
+      expect(own(code, 'Noa Bakker')).toThrow('this link no longer works');
+      expect(() => staff.welcomeFor(token, t0 + HOUR)).toThrow('this link no longer works');
+      staff.forgot(noa, t0 + 2 * HOUR);
+      await settled();
+      expect(invitations(noa)).toHaveLength(1);
+      expect(staff.listForStaff(t0 + 2 * HOUR).find((a) => a.email === noa)).toMatchObject({ joinCodeSpent: true });
+      expect(staff.newcomers(t0 + 2 * HOUR)).toEqual([expect.objectContaining({ became: 'guessed', opens: ask.proposalId, staffId: amina.operatorId })]);
+
+      // A colleague sends a new link: it has a code of its own.
+      const again = await staff.sendWelcome(made.operatorId, t0 + 3 * HOUR);
+      expect(again.joinCode).toMatch(/^\d{6}$/);
+      staff.choosePassword(tokenIn(again.link), 'noa-chose-this-one', t0 + 4 * HOUR, { code: ` ${again.joinCode!.slice(0, 3)} ${again.joinCode!.slice(3)} `, signedAs: ' Noa Bakker ' });
+      expect(staff.view(made.operatorId)).toMatchObject({ promisedAs: 'Noa Bakker', promisedAt: iso(t0 + 4 * HOUR) });
+      expect(staff.listForStaff(t0 + 4 * HOUR).find((a) => a.email === noa)).not.toHaveProperty('joinCode');
+    });
+
+    it('2027-01-01 — whoever asked hears what became of it: approved, lapsed, in, or given back with why', async () => {
+      const { amina, brian } = two();
+      const became = (at: number) => staff.newcomers(at).map((n) => [n.became, n.staffId]);
+      const ask = staff.propose({ email: email('pim'), name: 'Pim de Vries', roles: ['money'], countries: ['NL'] }, amina, t0);
+      expect(staff.newcomers(t0)).toEqual([]);
+      const made = await staff.approve(ask.proposalId, brian, t0);
+      expect(staff.newcomers(t0)).toEqual([{ id: expect.any(String), opens: ask.proposalId, became: 'approved', countries: ['NL'], staffId: amina.operatorId }]);
+      expect(became(t0 + STAFF_WELCOME_HOURS * HOUR)).toEqual([['lapsed', amina.operatorId]]);
+      const again = await staff.sendWelcome(made.operatorId, t0 + 3 * DAY);
+      choose(staff, tokenIn(again.link), 'pim-chose-this-one', t0 + 3 * DAY);
+      // A password chosen is not yet somebody who came in.
+      expect(became(t0 + 3 * DAY)).toEqual([]);
+      staff.login(made.email, 'pim-chose-this-one', undefined, t0 + 3 * DAY);
+      staff.login(made.email, 'pim-chose-this-one', undefined, t0 + 4 * DAY);
+      expect(became(t0 + 4 * DAY)).toEqual([['in', amina.operatorId]]);
+      expect(staff.view(made.operatorId).firstInAt).toBe(iso(t0 + 3 * DAY));
+      expect(became(t0 + 11 * DAY)).toEqual([]);
+
+      // Given back: what was filled in is still there for whoever asked, and for nobody else, until it is asked for again.
+      const at = t0 + 20 * DAY;
+      const back = staff.propose({ email: email('tess'), name: 'Tess Smit', roles: ['support'], countries: ['NL'], from: 'Applied in December' }, amina, at);
+      staff.decline(back.proposalId, brian, 'Her address is at another company', at);
+      expect(staff.givenBackTo(amina.operatorId, at)).toEqual([{ proposalId: back.proposalId, email: back.email, name: 'Tess Smit', roles: ['support'], countries: ['NL'], from: 'Applied in December', by: 'Brian Kamau', at: iso(at), why: 'Her address is at another company' }]);
+      expect(staff.givenBackTo(brian.operatorId, at)).toEqual([]);
+      expect(staff.givenBackTo(undefined, at)).toEqual([]);
+      expect(became(at)).toEqual([['declined', amina.operatorId]]);
+      const second = staff.propose({ email: back.email, name: 'Tess Smit', roles: ['support'], countries: ['NL'] }, amina, at + 1000);
+      expect(staff.givenBackTo(amina.operatorId, at + 1000)).toEqual([]);
+      // Taken back by whoever asked: nobody gave it back.
+      staff.decline(second.proposalId, amina, undefined, at + 2000);
+      expect(staff.givenBackTo(amina.operatorId, at + 2000)).toEqual([]);
+    });
+
+    it('2027-01-01 — a request nobody decided on within its week comes back to whoever asked, with what was filled in', async () => {
+      const { amina, brian } = two();
+      const ask = staff.propose({ email: email('pim'), name: 'Pim de Vries', roles: ['money'], countries: ['NL'], from: 'Starts in February' }, amina, t0);
+      const over = t0 + STAFF_PROPOSAL_DAYS * DAY;
+      expect(staff.givenBackTo(amina.operatorId, over - 1)).toEqual([]);
+      expect(staff.newcomers(over - 1)).toEqual([]);
+      // Nobody is named: nobody gave it back.
+      expect(staff.givenBackTo(amina.operatorId, over)).toEqual([{ proposalId: ask.proposalId, email: ask.email, name: 'Pim de Vries', roles: ['money'], countries: ['NL'], from: 'Starts in February', at: iso(over) }]);
+      expect(staff.givenBackTo(brian.operatorId, over)).toEqual([]);
+      expect(staff.newcomers(over)).toEqual([{ id: `${ask.proposalId}:unanswered`, opens: ask.proposalId, became: 'unanswered', countries: ['NL'], staffId: amina.operatorId }]);
+      // Told for a week, and not once it is asked for again.
+      expect(staff.newcomers(over + 7 * DAY)).toEqual([]);
+      staff.propose({ email: ask.email, name: 'Pim de Vries', roles: ['money'], countries: ['NL'] }, amina, over + DAY);
+      expect(staff.givenBackTo(amina.operatorId, over + DAY)).toEqual([]);
+      expect(staff.newcomers(over + DAY)).toEqual([]);
+    });
+
+    it('2027-01-01 — somebody on staff from before the promise was asked makes it from Settings, once', () => {
+      const { amina } = two();
+      expect(amina).not.toHaveProperty('promisedAt');
+      expect(() => staff.promise(amina.operatorId, ' ', t0)).toThrow('Type your name under the promise');
+      expect(staff.promise(amina.operatorId, ' Amina Otieno ', t0)).toMatchObject({ promisedAs: 'Amina Otieno', promisedAt: iso(t0) });
+      expect(staff.promise(amina.operatorId, 'Somebody Else', t0 + DAY)).toMatchObject({ promisedAs: 'Amina Otieno', promisedAt: iso(t0) });
     });
 
     it('lets what somebody asked for go with their sign-in, and gives nothing to a sign-in that was taken away', async () => {
@@ -357,7 +486,7 @@ describe('network staff accounts', () => {
       expect(back.email).toBe(dan.email);
       expect(back.operatorId).not.toBe(dan.operatorId);
       expect(() => staff.login(dan.email, dan.temporaryPassword, undefined, t0 + 4000)).toThrow('Wrong email or password');
-      staff.choosePassword(tokenIn(back.link), 'dan-chose-this-one', t0 + 4000);
+      choose(staff, tokenIn(back.link), 'dan-chose-this-one', t0 + 4000);
       expect(tokenOf(staff.login(dan.email, 'dan-chose-this-one', undefined, t0 + 5000))).toBeTruthy();
       expect(staff.list(t0 + 5000).filter((a) => a.email === dan.email)).toHaveLength(1);
       // The old record is still there, taken away, under a key nobody signs in with.
@@ -388,8 +517,8 @@ describe('network staff accounts', () => {
       it('a change to a country’s national rule (2026-11-30) is emailed to the administrators who work there — not to one of another country, nor to one without the role', async () => {
         const { amina, brian } = two();
         const join = async (name: string, countries: string[], roles: string[]) => {
-          const made = await staff.approve(staff.propose({ email: email(name.toLowerCase()), name, roles, countries }, amina, t0).proposalId, brian, t0);
-          staff.choosePassword(tokenIn(made.link), `${name}-chose-this-one`, t0);
+          const made = await staff.approve(staff.propose({ email: email(name.split(' ')[0].toLowerCase()), name, roles, countries }, amina, t0).proposalId, brian, t0);
+          choose(staff, tokenIn(made.link), `${name}-chose-this-one`, t0);
           return made;
         };
         const dan = await join('Dan', ['KE', 'NL'], ALL_ROLES);
@@ -418,7 +547,7 @@ describe('network staff accounts', () => {
         await settled();
         expect(news(brian.email).at(-1)?.text).toContain('in Kenya and the Netherlands');
         const made = await staff.approve(asked.proposalId, brian, t0);
-        staff.choosePassword(tokenIn(made.link), 'Dan-chose-this-one', t0);
+        choose(staff, tokenIn(made.link), 'Dan-chose-this-one', t0);
         expect(made.countries).toEqual(['KE', 'NL']);
         expect(auth.introspect(tokenOf(staff.login(made.email, 'Dan-chose-this-one', undefined, t0)).access_token).staffCountries).toEqual(['KE', 'NL']);
         // none said: the asker's own
@@ -429,7 +558,7 @@ describe('network staff accounts', () => {
       it('gives only countries the giver holds — every country only from every country — asking and approving alike', async () => {
         const { amina, brian } = two();
         const kenya = await staff.approve(staff.propose({ email: email('ken'), name: 'Ken', roles: ALL_ROLES, countries: ['KE'] }, amina, t0).proposalId, brian, t0);
-        staff.choosePassword(tokenIn(kenya.link), 'Ken-chose-this-one', t0);
+        choose(staff, tokenIn(kenya.link), 'Ken-chose-this-one', t0);
         expect(() => staff.propose({ email: email('nina'), name: 'Nina', roles: ALL_ROLES, countries: ['NL'] }, kenya, t0)).toThrow(/gives only countries they work in themselves/);
         expect(() => staff.propose({ email: email('nina'), name: 'Nina', roles: ALL_ROLES, countries: ['*'] }, kenya, t0)).toThrow(/every country only somebody who holds every country/);
         // a Kenya colleague asked for by somebody with every country: Ken may approve it; a Netherlands one he may not
@@ -501,13 +630,13 @@ describe('network staff accounts', () => {
         expect(link).toBeDefined();
         // Asked for, approved, and still not somebody who can sign in: the key may not make another alone meanwhile.
         expect(() => s.staff.create({ email: real('sneak'), name: 'Sneak' }, 'setup key', t0 + 4000)).toThrow('only while nobody can sign in');
-        s.staff.choosePassword(tokenIn(link), 'second-chose-this-one', t0 + 5000);
+        choose(s.staff, tokenIn(link), 'second-chose-this-one', t0 + 5000);
 
         // Two can sign in: the setup key adds nobody, alone or as a second.
         const third = real('third');
         expect(() => s.staff.create({ email: third, name: 'Third Mutua' }, 'setup key', t0 + 6000)).toThrow('only while nobody can sign in');
         const wanted = s.staff.propose({ email: third, name: 'Third Mutua', roles: ALL_ROLES }, first, t0 + 6000);
-        await expect(s.staff.approve(wanted.proposalId, { setupKey: true }, t0 + 7000)).rejects.toThrow('The setup key approves only for somebody who is the only one able to sign in');
+        await expect(s.staff.approve(wanted.proposalId, { setupKey: true }, t0 + 7000)).rejects.toThrow('The setup key approves only where nobody else on staff could');
         expect(s.staff.list(t0 + 7000).length).toBe(2);
         expect((await s.staff.approve(wanted.proposalId, { operatorId: made.operatorId }, t0 + 8000)).email).toBe(third);
       });
@@ -729,16 +858,16 @@ describe('network staff accounts', () => {
       const token = tokenIn(links(made.email)[0]);
       // Asked for and not used: nothing has changed yet.
       expect(tokenOf(staff.login(made.email, made.temporaryPassword))).toBeTruthy();
-      expect(staff.welcomeFor(token, t0 + 60 * MIN - 1)).toEqual({ email: made.email, name: 'Gina Achieng', first: false });
+      expect(staff.welcomeFor(token, t0 + 60 * MIN - 1)).toEqual({ email: made.email, name: 'Gina Achieng', first: false, code: false });
       expect(codeOf(() => staff.welcomeFor(token, t0 + 60 * MIN))).toBe('WINDOW_EXPIRED');
-      expect(codeOf(() => staff.choosePassword(token, 'too-short', t0 + 5 * MIN))).toBe('VALIDATION_FAILED');
-      expect(staff.choosePassword(token, 'gina-chose-this-one', t0 + 6 * MIN)).toEqual({ ok: true, email: made.email });
+      expect(codeOf(() => choose(staff, token, 'too-short', t0 + 5 * MIN))).toBe('VALIDATION_FAILED');
+      expect(choose(staff, token, 'gina-chose-this-one', t0 + 6 * MIN)).toEqual({ ok: true, email: made.email });
       await settled();
       expect(codeOf(() => staff.login(made.email, made.temporaryPassword))).toBe('AUTH_FAILED');
       expect(tokenOf(staff.login(made.email, 'gina-chose-this-one'))).toBeTruthy();
       expect(auth.introspect(session)).toMatchObject({ active: false, reason: 'revoked' });
       expect(auth.introspect(theirs).active).toBe(true);
-      expect(codeOf(() => staff.choosePassword(token, 'somebody-elses-choice', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
+      expect(codeOf(() => choose(staff, token, 'somebody-elses-choice', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
       const [told] = outbox.recent(made.email).filter((m) => m.template === 'password-changed');
       expect(told.text).toContain('tap “Forgot your password?” on the console’s sign-in screen');
     });
@@ -750,7 +879,7 @@ describe('network staff accounts', () => {
       for (let i = 0; i < MAX_CODE_MISSES; i += 1) expect(() => staff.login(made.email, made.temporaryPassword, '000000', t0 + MIN)).toThrow();
       staff.forgot(made.email, t0 + MIN);
       await settled();
-      staff.choosePassword(tokenIn(links(made.email)[0]), 'gina-chose-this-one', t0 + 2 * MIN);
+      choose(staff, tokenIn(links(made.email)[0]), 'gina-chose-this-one', t0 + 2 * MIN);
       expect(staff.view(made.operatorId).twoStep).toBe(true);
       const now = t0 + 3 * MIN;
       // The mailbox opened the password; the code is locked for the rest of its quarter of an hour all the same.
@@ -785,7 +914,7 @@ describe('network staff accounts', () => {
       expect(locked.text).toContain('tap “Forgot your password?” on the console’s sign-in screen');
       staff.forgot(made.email, now);
       await settled();
-      staff.choosePassword(tokenIn(links(made.email)[0]), 'gina-chose-this-one', now);
+      choose(staff, tokenIn(links(made.email)[0]), 'gina-chose-this-one', now);
       expect(tokenOf(staff.login(made.email, 'gina-chose-this-one', undefined, now))).toBeTruthy();
     });
 
@@ -801,7 +930,7 @@ describe('network staff accounts', () => {
       const next = links(made.email).map(tokenIn).find((x) => x !== token)!;
       expect(staff.welcomeFor(next, t0 + 6 * MIN).name).toBe('Gina Achieng');
       staff.revoke(made.operatorId, 'Somebody', t0 + 6 * MIN);
-      expect(codeOf(() => staff.choosePassword(next, 'gina-chose-this-one', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
+      expect(codeOf(() => choose(staff, next, 'gina-chose-this-one', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
     });
 
     it('somebody who never chose a password is sent their first link again, for two days', async () => {
@@ -816,8 +945,8 @@ describe('network staff accounts', () => {
       expect(welcomes()).toHaveLength(2);
       expect(links(made.email)).toHaveLength(0);
       const token = welcomes().map(tokenIn).find((x) => x !== made.link!.split('#welcome=')[1])!;
-      expect(staff.welcomeFor(token, t0 + 100 * 60 * MIN)).toEqual({ email: made.email, name: 'Hal', first: true });
-      staff.choosePassword(token, 'hal-chose-this-one', t0 + 100 * 60 * MIN);
+      expect(staff.welcomeFor(token, t0 + 100 * 60 * MIN)).toEqual({ email: made.email, name: 'Hal', first: true, code: true });
+      choose(staff, token, 'hal-chose-this-one', t0 + 100 * 60 * MIN);
       await settled();
       // A first password is not "changed": nobody is alarmed about it.
       expect(outbox.recent(made.email).filter((m) => m.template === 'password-changed')).toHaveLength(0);

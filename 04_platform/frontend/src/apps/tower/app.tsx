@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -83,6 +83,7 @@ import { MoversScreen } from './screens/MoversScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { passwordTokenFrom, welcomeTokenFrom } from './staff';
+import { openStaffSteps } from './staffSteps';
 import { ConsoleMenu } from './ConsoleMenu';
 import { consClass, useTextSize } from './textSize';
 import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
@@ -178,8 +179,22 @@ export function App() {
   // 2026-12-25 — and by the link a COMPANY'S ADMINISTRATOR was emailed (`#password=`): with their first email, or asked for
   // with "Forgot your password?". Whoever came by one lands on the company's sign-in afterwards, used or dead.
   const [choose, setChoose] = useState<string | null>(() => passwordTokenFrom(typeof location === 'undefined' ? '' : location.hash));
-  const [byCompanyLink] = useState<boolean>(() => choose !== null);
+  const [byCompanyLink, setByCompanyLink] = useState<boolean>(() => choose !== null);
   const [companyWelcomed, setCompanyWelcomed] = useState<string | null>(null);
+  // 2027-01-01 — the link pasted into a tab where the console is open already: only what stands after the `#` changes then, so the
+  // page is not loaded again and nothing happened at all.
+  useEffect(() => {
+    const onHash = () => {
+      const staff = welcomeTokenFrom(location.hash);
+      const company = passwordTokenFrom(location.hash);
+      if (!staff && !company) return;
+      setWelcome(staff);
+      setChoose(company);
+      setByCompanyLink(company !== null);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   // The token leaves the address bar with the screen: it is not left there to be bookmarked or read off a shared screen.
   const leaveWelcome = () => {
     history.replaceState(null, '', location.pathname + location.search);
@@ -207,6 +222,7 @@ export function App() {
     return (
       <WelcomeScreen
         kind={choose ? 'company' : 'staff'}
+        key={(choose ?? welcome)!}
         token={(choose ?? welcome)!}
         onLeave={leaveWelcome}
         onDone={(email) => {
@@ -330,6 +346,8 @@ export function App() {
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
   // 2027-01-01 — and a notice about one text opens its steps under Terms and notices (openFromLink.ts).
   useOpenTextFromLink(available, actions.go, (key) => setAskedText((was) => ({ key, seq: (was?.seq ?? 0) + 1 })));
+  // 2027-01-01 — and a notice about a new colleague opens their steps under Network staff (openFromLink.ts).
+  useOpenNewcomerFromLink(available, actions.go, (id) => openStaffSteps({ id }));
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
   useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
   // 2026-12-31 — and a notice that a price card waits opens that company's steps for zones and prices, at the approval (openFromLink.ts).

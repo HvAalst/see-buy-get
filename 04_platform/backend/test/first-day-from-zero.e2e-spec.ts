@@ -134,11 +134,16 @@ describe('the first day of a new installation, as it would be live', () => {
     expect(invited).toMatchObject({ email: BRIAN.email, sent: true });
     expect(invited).not.toHaveProperty('link');
     expect(invited).not.toHaveProperty('temporaryPassword');
+    expect(invited).not.toHaveProperty('joinCode');
     // What Brian finds in his inbox is the only way in.
     const letter = mailTo(BRIAN.email, 'staff-account-welcome');
     const token = JSON.stringify(letter).match(/#welcome=([A-Za-z0-9_-]+)/)?.[1];
     expect(token).toBeTruthy();
-    await must(http().post('/v1/sbg/operators/welcome').send({ token, password: 'brian-chose-this-himself-9' }));
+    // The six digits the link asks for are not in the email: Amina reads them in the console, and tells Brian.
+    const code = (await must(http().get('/v1/sbg/operators').set(bearer(amina)), 200)).items.find((a: { email: string }) => a.email === BRIAN.email).joinCode as string;
+    expect(code).toMatch(/^\d{6}$/);
+    expect(JSON.stringify(letter)).not.toContain(code);
+    await must(http().post('/v1/sbg/operators/welcome').send({ token, code, signedAs: BRIAN.name, password: 'brian-chose-this-himself-9' }));
     brian = await staffSignIn(BRIAN.email, 'brian-chose-this-himself-9');
     expect((await must(http().get('/v1/sbg/operators/me').set(bearer(brian)), 200)).email).toBe(BRIAN.email);
   });

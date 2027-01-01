@@ -39,6 +39,10 @@ export const NL_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'Te veel verkeerde codes. Wacht 15 minuten en gebruik dan de code die je authenticator-app toont.',
   'refuse.staffCode.typeTheCode': 'Typ de 6-cijferige code uit je authenticator-app',
   'refuse.staffCode.notRight': 'Die code klopt niet — typ de code die je authenticator-app nu toont',
+  'refuse.staffWelcome.typeTheCode': 'Typ de zes cijfers die een collega je heeft verteld',
+  'refuse.staffWelcome.notRight': 'Die code klopt niet. Bel de collega die hem je vertelde. {left, plural, one {Je kunt het nog # keer proberen} other {Je kunt het nog # keer proberen}}, en dan werkt de link niet meer.',
+  'refuse.staffWelcome.codeSpent': 'De code is te vaak verkeerd getypt, dus deze link werkt niet meer. Vraag een collega om je een nieuwe te sturen: daar hoort een nieuwe code bij.',
+  'refuse.staffWelcome.sign': 'Typ je naam onder de belofte',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'Toegang voor personeel staat alleen open vanaf de netwerken waarop het personeel van SeeBuyGet werkt',
   'refuse.setupKey.signInNotOpenHere': 'Inloggen met de instelsleutel staat op deze server niet open: er is geen clientgeheim ingesteld',
 };

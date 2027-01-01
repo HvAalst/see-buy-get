@@ -128,6 +128,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   companies: 'staffNotice.screen.companies',
   documents: 'staffNotice.screen.documents',
   files: 'staffNotice.screen.files',
+  staff: 'staffNotice.screen.staff',
   // 2026-12-29 — the nightly copy of the records stands on Connections.
   connections: 'staffNotice.screen.connections',
 };
@@ -144,6 +145,16 @@ const TEXT_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   published: ['staffNotice.textPublished.title', 'staffNotice.textPublished.body'],
   announced: ['staffNotice.textAnnounced.title', 'staffNotice.textAnnounced.body'],
   declined: ['staffNotice.textDeclined.title', 'staffNotice.textDeclined.body'],
+};
+
+/** 2027-01-01 — what became of the colleague somebody asked for. */
+const NEWCOMER_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
+  approved: ['staffNotice.newcomerApproved.title', 'staffNotice.newcomerApproved.body'],
+  declined: ['staffNotice.newcomerDeclined.title', 'staffNotice.newcomerDeclined.body'],
+  unanswered: ['staffNotice.newcomerUnanswered.title', 'staffNotice.newcomerUnanswered.body'],
+  lapsed: ['staffNotice.newcomerLapsed.title', 'staffNotice.newcomerLapsed.body'],
+  guessed: ['staffNotice.newcomerGuessed.title', 'staffNotice.newcomerGuessed.body'],
+  in: ['staffNotice.newcomerIn.title', 'staffNotice.newcomerIn.body'],
 };
 
 /** 2026-12-29 — what a partner's contacts are told of it, each on its own. */
@@ -698,6 +709,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // 2027-01-01 — the text they wrote: published, announced for its day, or given back. Which text, who decided and why is where it opens.
     if (i.group === 'textanswered') {
       const [title, text] = TEXT_WORDS[i.says ?? ''] ?? TEXT_WORDS.published;
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens);
+    }
+    // 2027-01-01 — the colleague they asked for. Who it is, is on the page it opens: a bell is read over a shoulder.
+    if (i.group === 'newcomer') {
+      const [title, text] = NEWCOMER_WORDS[i.says ?? ''] ?? NEWCOMER_WORDS.approved;
       return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens);
     }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });

@@ -33,7 +33,7 @@ describe('a partner’s account, over the wire', () => {
     const email = `${name.toLowerCase()}-${tag}@sbg.test`;
     const asked = (await http().post(`${V}/operators/proposals`).set(asks).send({ email, name: `${name} ${tag}`, roles, countries }).expect(201)).body;
     const invited = (await http().post(`${V}/operators/proposals/${asked.proposalId}/approve`).set(approves).expect(201)).body;
-    await http().post(`${V}/operators/welcome`).send({ token: String(invited.link).split('#welcome=')[1], password: `${email}-pw-9` }).expect(201);
+    await http().post(`${V}/operators/welcome`).send({ token: String(invited.link).split('#welcome=')[1], code: invited.joinCode, signedAs: 'Typed by themselves', password: `${email}-pw-9` }).expect(201);
     return { token: await signIn(email, `${email}-pw-9`), id: invited.operatorId, name: `${name} ${tag}` };
   };
   const ready = async () => (await http().get(`${V}/entities/${partnerId}/record`).set(staff.vera.token).expect(200)).body.readiness;

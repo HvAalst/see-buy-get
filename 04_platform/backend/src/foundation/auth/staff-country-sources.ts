@@ -111,6 +111,7 @@ const NOT_YET = 'not yet split by country';
 export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // your own staff account, and asking for a colleague (the service gives only countries the asker works in)
   'GET sbg/operators/me': network('your own staff account'),
+  'POST sbg/operators/me/promise': network('your own staff account'),
   'POST sbg/operators/me/two-step': network('your own staff account'),
   'POST sbg/operators/me/two-step/confirm': network('your own staff account'),
   // 2026-12-05 — your own notices: what waits is worked out by the server, each thing told only to staff of its countries

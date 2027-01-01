@@ -327,6 +327,18 @@ export interface OperatorAccount {
   hash: string;
   /** The link to choose a password: the fingerprint of its token (never the token), and until when it works. */
   welcome?: { hash: string; sentAt: string; until: string };
+  /**
+   * 2027-01-01 — SIX DIGITS A COLLEAGUE TELLS THEM, by phone or face to face, asked beside the link: an address typed one letter wrong
+   * made whoever reads that mailbox a member of staff. Sealed; gone once they chose a password; `misses`, wrong ones in a row.
+   */
+  joinCode?: { code: string; misses: number };
+  /** 2027-01-01 — the request it came from, whose it was, and who they are and how we know them, as the one who asked said it. */
+  proposalId?: string;
+  askedById?: string;
+  from?: string;
+  /** 2027-01-01 — when they first signed in, and when they promised, by typing their name, to keep what they see here to themselves. */
+  firstInAt?: string;
+  promise?: { name: string; at: string };
   /** 2026-12-25 — the link “Forgot your password?” sent, for an account that has a password: the same three, for an hour. */
   reset?: { hash: string; sentAt: string; until: string };
   /** The setup key asked to take this sign-in away. Everybody on staff was told; a day later it can finish. */
@@ -388,6 +400,32 @@ export class OperatorAccountView {
   /** The setup key asked to take this sign-in away: from when it can finish, unless a member of staff stops it. */
   @ApiPropertyOptional()
   removalFrom?: string;
+  /** 2027-01-01 — the request it came from, and what the one who asked said of who they are and how we know them. */
+  @ApiPropertyOptional()
+  proposalId?: string;
+  @ApiPropertyOptional()
+  from?: string;
+  /** Who asked for it, and the second person; while no password is chosen, when the link was last sent. */
+  @ApiPropertyOptional()
+  askedBy?: string;
+  @ApiPropertyOptional()
+  approvedBy?: string;
+  @ApiPropertyOptional()
+  passwordLinkSentAt?: string;
+  /** While no password is chosen: the six digits a colleague tells them. Only in the staff list, and only to a member of staff. */
+  @ApiPropertyOptional()
+  joinCode?: string;
+  /** The code was typed wrong too often: the link is dead until a new one is sent, with a new code. */
+  @ApiPropertyOptional()
+  joinCodeSpent?: boolean;
+  /** When they first signed in. */
+  @ApiPropertyOptional()
+  firstInAt?: string;
+  /** When they promised to keep what they see here to themselves, and the name they typed for it. */
+  @ApiPropertyOptional()
+  promisedAt?: string;
+  @ApiPropertyOptional()
+  promisedAs?: string;
 }
 
 /** A staff account just approved, or sent its link again: whether the email went. Never a password — there is none. */
@@ -426,6 +464,10 @@ export interface StaffProposal {
   kind?: 'roles' | 'countries';
   /** 2026-11-01 — the countries asked for: the new account's, or the ones an existing account is to work in instead. */
   countries?: string[];
+  /** 2027-01-01 — who they are and how we know them, for the second person to hold against what they know themselves. */
+  from?: string;
+  /** Which account decided it: whoever takes back their own is not told that it was given back. */
+  decidedById?: string;
 }
 
 /** A staff account that was asked for and waits for a second member of staff, as the console reads it. */
@@ -439,7 +481,7 @@ export class StaffProposalView {
   until: string;
   /** Asked for by whoever is reading this: they can take it back, and cannot approve it. */
   mine: boolean;
-  /** The one who asked is the only one able to sign in, so there is no second member of staff: the setup key approves. */
+  /** Nobody else on staff could approve it (no other who holds administration and works in these countries): the setup key does. */
   forSetupKey: boolean;
   /** Round 38 — the roles asked for. */
   @ApiProperty({ type: [String], enum: ['support', 'vetting', 'money', 'admin'] }) roles: string[];
@@ -455,12 +497,32 @@ export class StaffProposalView {
   @ApiPropertyOptional() operatorId?: string;
   /** Round 38 — a change of the reader's OWN roles: theirs to read, never to approve or decline. */
   @ApiPropertyOptional() aboutYou?: boolean;
+  /** 2027-01-01 — who they are and how we know them, as the one who asked said it. */
+  @ApiPropertyOptional() from?: string;
+}
+
+/**
+ * 2027-01-01 — an account the reader asked for that came back to them, to be asked for again: given back by a colleague (`by`, and `why`),
+ * or decided on by nobody within its week (neither).
+ */
+export class StaffGivenBackView {
+  proposalId: string;
+  email: string;
+  name: string;
+  @ApiProperty({ type: [String], enum: ['support', 'vetting', 'money', 'admin', 'languages'] }) roles: string[];
+  @ApiProperty({ type: [String] }) countries: string[];
+  @ApiPropertyOptional() from?: string;
+  @ApiPropertyOptional() by?: string;
+  at: string;
+  @ApiPropertyOptional() why?: string;
 }
 
 /** Who can sign in as network staff, and who has been asked for. */
 export class StaffAccountList {
   items: OperatorAccountView[];
   waiting: StaffProposalView[];
+  /** 2027-01-01 — what the reader asked for that was given back, or that nobody decided on, in the last week, and nobody asked for again since. */
+  givenBack: StaffGivenBackView[];
   /**
    * Said to the SETUP KEY outside a sandbox: this list, and setting staff up from it, is all it reaches. The console
    * shows that and nothing else, rather than a screen of refusals.

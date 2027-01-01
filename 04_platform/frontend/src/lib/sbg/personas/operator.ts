@@ -1861,7 +1861,7 @@ export function createOperatorApi(sbg: SbgClient) {
     /** The setup key's way: made at once. Refused to anybody with an account of their own — they ask. */
     createStaff: (body: { email: string; name: string }) => sbg.request((c) => c.POST('/v1/sbg/operators', { body })),
     /** A member of staff asks for an account, with the roles it holds; a second approves it or declines it. */
-    askStaff: (body: { email: string; name: string; roles: Array<'support' | 'vetting' | 'money' | 'admin' | 'languages'>; countries?: string[] }) => sbg.request((c) => c.POST('/v1/sbg/operators/proposals', { body })),
+    askStaff: (body: { email: string; name: string; /** 2027-01-01 — who they are and how we know them: the second person reads it. */ from?: string; roles: Array<'support' | 'vetting' | 'money' | 'admin' | 'languages'>; countries?: string[] }) => sbg.request((c) => c.POST('/v1/sbg/operators/proposals', { body })),
     /** 2026-11-01 — ask that a member of staff work in other countries; a second approves it, and they are signed out. */
     proposeStaffCountries: (operatorId: string, countries: string[]) =>
       sbg.request((c) => c.POST('/v1/sbg/operators/{operatorId}/countries', { params: { path: { operatorId } }, body: { countries } })),

@@ -6,8 +6,8 @@ import { rolesOf, rolesWords } from './staffRoles';
  *
  * A new staff sign-in takes two people: one member of staff asks, a different one approves. No password is made for
  * anybody to hold: the new person is emailed a link, to their own address, to choose one. The setup key is nobody in
- * particular — it makes the first account on a new installation, and is the second person only for somebody who is
- * the only one able to sign in. The server decides all of it; this only chooses what to offer, so that nobody is
+ * particular — it makes the first account on a new installation, and is the second person only where no colleague
+ * could be. The server decides all of it; this only chooses what to offer, so that nobody is
  * shown a button that will be refused.
  */
 
@@ -16,9 +16,9 @@ import { rolesOf, rolesWords } from './staffRoles';
  * setup key sets network staff up and does nothing else; the server says so here (`setupOnly`), and the console
  * shows that one screen instead of opening on a page of refusals. A server that predates a field is read as without it.
  */
-export function staffListOf<Row>(data: unknown): { items: Row[]; waiting: StaffWaiting[]; setupOnly: boolean } {
-  const d = (data ?? {}) as { items?: Row[]; waiting?: StaffWaiting[]; setupOnly?: unknown };
-  return { items: Array.isArray(d.items) ? d.items : [], waiting: Array.isArray(d.waiting) ? d.waiting : [], setupOnly: d.setupOnly === true };
+export function staffListOf<Row>(data: unknown): { items: Row[]; waiting: StaffWaiting[]; givenBack: StaffGivenBack[]; setupOnly: boolean } {
+  const d = (data ?? {}) as { items?: Row[]; waiting?: StaffWaiting[]; givenBack?: StaffGivenBack[]; setupOnly?: unknown };
+  return { items: Array.isArray(d.items) ? d.items : [], waiting: Array.isArray(d.waiting) ? d.waiting : [], givenBack: Array.isArray(d.givenBack) ? d.givenBack : [], setupOnly: d.setupOnly === true };
 }
 
 /** A staff account somebody asked for, waiting for a second person. */
@@ -32,7 +32,7 @@ export interface StaffWaiting {
   until: string;
   /** Asked for by whoever is looking: theirs to take back, never to approve. */
   mine: boolean;
-  /** The one who asked is the only one able to sign in: there is no colleague to be their second, so the setup key is. */
+  /** No colleague could be the second for it (nobody else with administration in the countries asked for), so the setup key is. */
   forSetupKey?: boolean;
   /** Round 38 — the roles asked for. */
   roles?: string[];
@@ -47,18 +47,22 @@ export interface StaffWaiting {
   operatorId?: string;
   /** Round 38 — a change of the reader's own roles: theirs to read, never to approve or decline. */
   aboutYou?: boolean;
+  /** 2027-01-01 — who they are and how we know them, as the one who asked said it. */
+  from?: string;
 }
 
-/**
- * HOW THIS SIGN-IN ADDS A PERSON.
- *  - `ask` — an account of their own: they ask, and a second person approves.
- *  - `key` — the setup key: it makes the account at once. Outside a sandbox the server lets it only while nobody can
- *            sign in, and says so otherwise.
- */
-export type StaffAddWay = 'ask' | 'key';
-
-export function staffAddWay(named: boolean): StaffAddWay {
-  return named ? 'ask' : 'key';
+/** 2027-01-01 — an account the reader asked for that a colleague gave back, with why: to be gone on with. */
+export interface StaffGivenBack {
+  proposalId: string;
+  email: string;
+  name: string;
+  roles: string[];
+  countries: string[];
+  from?: string;
+  /** Who gave it back; absent, nobody decided on it within its week. */
+  by?: string;
+  at: string;
+  why?: string;
 }
 
 /**
@@ -112,16 +116,6 @@ export function waitingLine(p: StaffWaiting, named: boolean, t: Translate, day: 
     return t(onlyNarrows(p.countriesNow ?? [], p.countries ?? []) ? 'tower.countries.waitingFewer' : 'tower.countries.waitingAboutYou', said);
   }
   return t('tower.staff.waiting.theirs', said);
-}
-
-/**
- * WHAT IS SAID ONCE AN ACCOUNT IS ASKED FOR: who approves it. While the one asking is the only one able to sign in, that
- * is the setup key — said so, or "a second person approves it" reads as the new colleague having to say yes before
- * their own email is sent (the owner, 2026-10-30, asking for the second account on the live console).
- */
-export function askedLine(asked: { name: string; email: string }, waiting: Array<Pick<StaffWaiting, 'mine' | 'email' | 'forSetupKey' | 'kind'>>, t: Translate): string {
-  const it = waiting.find((p) => p.mine && !p.kind && p.email.trim().toLowerCase() === asked.email.trim().toLowerCase());
-  return t(it?.forSetupKey ? 'tower.staff.askedKey' : 'tower.staff.asked', { name: asked.name });
 }
 
 /** The folded panel's one line: how many are on staff, and — only when there are some — how many were asked for. */

@@ -39,6 +39,10 @@ export const BG_VALUES_MORE: Record<keyof typeof EN_VALUES_MORE, string> = {
   'refuse.staffCode.tooManyWrong': 'Твърде много грешни кодове. Изчакайте 15 минути, след това използвайте кода, който показва приложението Ви за удостоверяване.',
   'refuse.staffCode.typeTheCode': 'Въведете 6-цифрения код от приложението си за удостоверяване',
   'refuse.staffCode.notRight': 'Този код не е верен — въведете този, който приложението Ви за удостоверяване показва сега',
+  'refuse.staffWelcome.typeTheCode': 'Въведете шестте цифри, които Ви каза колега',
+  'refuse.staffWelcome.notRight': 'Този код не е верен. Обадете се на колегата, който Ви го каза. {left, plural, one {Можете да опитате още # път} other {Можете да опитате още # пъти}}, след това връзката спира да работи.',
+  'refuse.staffWelcome.codeSpent': 'Кодът беше въведен грешно твърде много пъти и тази връзка вече не работи. Помолете колега да Ви изпрати нова: тя идва с нов код.',
+  'refuse.staffWelcome.sign': 'Напишете името си под обещанието',
   'refuse.staffNetwork.onlyFromStaffNetworks': 'Достъпът за служители е отворен само от мрежите, в които работят служителите на SeeBuyGet',
   'refuse.setupKey.signInNotOpenHere': 'Влизането с ключа за настройка не е отворено на този сървър: не е зададена клиентска тайна (client secret)',
 };

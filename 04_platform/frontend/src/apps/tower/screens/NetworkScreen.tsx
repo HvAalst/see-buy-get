@@ -43,14 +43,16 @@ import {
 import { amount } from '../queues';
 import { countryInView, moneyLines } from '../countryMoney';
 import { fleetStatusWord, fleetSystemWords, rotateDoneKey, type FleetSystemCounts } from '../fleets';
-import { askedLine, linkWords, opensItself, staffAddWay, staffFoldHint, staffListOf, waitingActions, waitingLine, waitingRoles, type StaffWaiting } from '../staff';
+import { linkWords, opensItself, staffFoldHint, staffListOf, waitingActions, waitingLine, waitingRoles, type StaffGivenBack, type StaffWaiting } from '../staff';
+import { cameIn, justIn, openStaffSteps, type StaffAsk } from '../staffSteps';
 import { holds, ROLE_WORDS, rolesOf, STAFF_ROLES, type StaffRole } from '../staffRoles';
-import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
+import { countriesWords, givable, waitingCountries, EVERY_COUNTRY } from '../staffCountries';
 import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { DashboardView, TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
 import { stamp, stampDay, stampTime } from '../stamp';
 import { Queue } from '../Queue';
+import { NotYet } from './countryStepCtx';
 
 /**
  * The network at a glance — the MONITORING half of an operator's screen.
@@ -451,7 +453,18 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
 
       {state.who?.mode === 'operator' ? <NetworkFleets actions={actions} rotates={holds(state.who.roles, 'vetting')} by={state.who.name || undefined} /> : null}
       {/* Round 38 — who is on staff, and what they hold, is administration's. 2026-12-25: the same panel has a page of its own too (StaffScreen.tsx). */}
-      {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? <StaffPanel actions={actions} named={Boolean(state.who.named)} mine={state.who.countries} catalogue={state.catalogue} /> : null}
+      {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? (
+        <StaffPanel
+          actions={actions}
+          named={Boolean(state.who.named)}
+          mine={state.who.countries}
+          catalogue={state.catalogue}
+          onSteps={(ask) => {
+            openStaffSteps(ask);
+            actions.go('staff');
+          }}
+        />
+      ) : null}
 
       {/* 2026-12-09 — the hubs staff stopped, and the bags waiting because of it (w-stop 1): vetting's, whose doors stop a hub. */}
       {stops ? <HubsStoppedFold actions={actions} readAt={state.readAt} onShow={showHub} /> : null}
@@ -905,17 +918,17 @@ function RolePicker({ value, onChange, hint }: { value: StaffRole[]; onChange: (
  * Who works for the network — one sign-in each. The panel exists so that "a different person must approve this" can
  * be true: until the first account is made, everybody holds the one setup key and every name is typed.
  *
- * A NEW SIGN-IN TAKES TWO PEOPLE. Somebody with an account of their own ASKS here; a second person approves it here.
- * Nobody is shown a password: the new person is emailed a link to choose their own, and this panel says whether that
- * email went. Only the setup key (`named` is false) makes an account at once, with a password shown once — its own
- * first account on a new installation.
+ * A NEW SIGN-IN TAKES TWO PEOPLE. 2027-01-01 — asked for, approved and brought in step by step (StaffSteps.tsx): this
+ * panel says who is on staff and how each new one stands, and opens the steps at them. Nobody is shown a password. Only
+ * the setup key (`named` is false) makes an account at once here, with a password shown once — its own first account on a
+ * new installation — and says yes here where no colleague could.
  */
 /**
  * 2026-11-01 — THE COUNTRIES SOMEBODY IS TO WORK IN (staff separated by country). Only countries the reader works in are
  * offered — and every country only to somebody who works in every country; at least one is chosen, or the button beside
  * it stays off. The server refuses anything else; this only asks.
  */
-function CountryPicker({
+export function CountryPicker({
   value,
   onChange,
   mine,
@@ -977,9 +990,11 @@ export function StaffPanel({
   startOpen = false,
   mine,
   catalogue = null,
+  onSteps,
 }: {
   actions: TowerActions;
   named: boolean;
+  /** 2027-01-01 — the steps for a new colleague: one's own, or those of somebody on the way. Not for the setup key. */ onSteps?: (ask: StaffAsk) => void;
   /** The only thing on the screen: it arrives open. */ startOpen?: boolean;
   /** 2026-11-01 — the countries the reader works in: all they can give. */ mine?: string[];
   catalogue?: CatalogueCountry[] | null;
@@ -988,8 +1003,7 @@ export function StaffPanel({
   const client = actions.client();
   const [rows, setRows] = useState<StaffRow[] | null>(null);
   const [waiting, setWaiting] = useState<StaffWaiting[]>([]);
-  // Asked for, not made: said until the next thing is done here.
-  const [asked, setAsked] = useState<{ name: string; email: string } | null>(null);
+  const [back, setBack] = useState<StaffGivenBack[]>([]);
   const [declining, setDeclining] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   // Opened for the reader when an account waits that is theirs to decide: work behind a click is work nobody does.
@@ -1004,16 +1018,11 @@ export function StaffPanel({
   const [made, setMade] = useState<{ name: string; email: string; temporaryPassword: string } | null>(null);
   // Approved, or sent a new link: whether the email went. Never a password — there is none.
   const [invited, setInvited] = useState<StaffInvited | null>(null);
-  // Round 38 — the roles a new account is asked with: none ticked until somebody chooses.
-  const [pick, setPick] = useState<StaffRole[]>([]);
   // Round 38 — whose roles are being changed here, and to what.
   const [changing, setChanging] = useState<{ operatorId: string; roles: StaffRole[] } | null>(null);
   // Round 38 — a change of roles asked for, or approved: said until the next thing is done here.
   const [said, setSaid] = useState<string | null>(null);
-  // 2026-11-01 — the countries a new colleague is asked for in: the reader's one country, or none chosen yet.
-  const onlyMine = mine && !holdsEvery(mine) && mine.length === 1 ? [...mine] : [];
-  const [placePick, setPlacePick] = useState<string[]>(onlyMine);
-  // …and whose countries are being changed here, and to what.
+  // 2026-11-01 — whose countries are being changed here, and to what.
   const [moving, setMoving] = useState<{ operatorId: string; countries: string[] } | null>(null);
   const nameOf = (code: string) => countryNameOf(code, catalogue);
 
@@ -1024,6 +1033,7 @@ export function StaffPanel({
     const data = staffListOf<StaffRow>(r.data);
     setRows(data.items);
     setWaiting(data.waiting);
+    setBack(data.givenBack);
     if (opensItself(data.waiting, named)) setFold(true);
   }, [client, named]);
 
@@ -1031,31 +1041,18 @@ export function StaffPanel({
     void load();
   }, [load]);
 
-  const way = staffAddWay(named);
-
-  /** With an account of your own you ASK, and a second member of staff approves. The setup key makes it at once. */
+  /** The setup key makes it at once: its own first account on a new installation. */
   const add = async () => {
     if (!client) return;
     setBusy('create');
     setError(null);
-    setAsked(null);
     setSaid(null);
-    const body = { email: email.trim(), name: name.trim() };
-    if (way === 'ask') {
-      const r = await client.api.askStaff({ ...body, roles: pick, countries: placePick });
-      setBusy(null);
-      if (r.error) return setError(refusalSentence(r.error));
-      setAsked(body);
-    } else {
-      const r = await client.api.createStaff(body);
-      setBusy(null);
-      if (r.error) return setError(refusalSentence(r.error));
-      setMade(r.data as unknown as { name: string; email: string; temporaryPassword: string });
-    }
+    const r = await client.api.createStaff({ email: email.trim(), name: name.trim() });
+    setBusy(null);
+    if (r.error) return setError(refusalSentence(r.error));
+    setMade(r.data as unknown as { name: string; email: string; temporaryPassword: string });
     setName('');
     setEmail('');
-    setPick([]);
-    setPlacePick(onlyMine);
     setOpen(false);
     await load();
   };
@@ -1065,7 +1062,6 @@ export function StaffPanel({
     if (!client) return;
     setBusy(p.proposalId);
     setError(null);
-    setAsked(null);
     setSaid(null);
     const r = yes ? await client.api.approveStaff(p.proposalId) : await client.api.declineStaff(p.proposalId, why);
     setBusy(null);
@@ -1084,7 +1080,6 @@ export function StaffPanel({
     if (!client) return;
     setBusy(`roles:${a.operatorId}`);
     setError(null);
-    setAsked(null);
     setSaid(null);
     const r = await client.api.proposeStaffRoles(a.operatorId, roles);
     setBusy(null);
@@ -1099,7 +1094,6 @@ export function StaffPanel({
     if (!client) return;
     setBusy(`countries:${a.operatorId}`);
     setError(null);
-    setAsked(null);
     setSaid(null);
     const r = await client.api.proposeStaffCountries(a.operatorId, countries);
     setBusy(null);
@@ -1143,19 +1137,19 @@ export function StaffPanel({
     >
       {rows === null ? null : (
         <div class="twr-panelend">
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t('common.close') : t('tower.staff.add')}
-          </button>
+          {onSteps ? (
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={() => onSteps({})}>
+              {t('tower.staff.add')}
+            </button>
+          ) : (
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? t('common.close') : t('tower.staff.add')}
+            </button>
+          )}
         </div>
       )}
-      <p class="cons__lede">{t(way === 'key' ? 'tower.staff.ledeKey' : 'tower.staff.lede')}</p>
+      <p class="cons__lede">{t(named ? 'tower.staff.lede' : 'tower.staff.ledeKey')}</p>
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-      {asked ? (
-        <p class="twr-done">
-          <Icon name="check" size={16} />
-          {askedLine(asked, waiting, t)}
-        </p>
-      ) : null}
       {said ? (
         <p class="twr-done">
           <Icon name="check" size={16} />
@@ -1191,6 +1185,8 @@ export function StaffPanel({
               </p>
             </>
           ) : null}
+          {/* 2027-01-01 — the six digits are a colleague's to tell: outside a sandbox the setup key is not handed them. */}
+          <p class="twr-clear__b">{invited.joinCode ? t('tower.sf.code.key', { code: invited.joinCode }) : t('tower.sf.code.elsewhere')}</p>
           <button type="button" class="cbtn cbtn--primary" onClick={() => setInvited(null)}>
             {t('common.close')}
           </button>
@@ -1210,23 +1206,25 @@ export function StaffPanel({
                 <span class="cfield__label">{t('tower.staff.email')}</span>
                 <input class="cinput" type="email" value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
               </label>
-              {/* Round 38 — what they will hold is said when they are asked for, and approved with them. The setup key's
-                  own first account holds every role: it is the one setting the network up. */}
-              {way === 'ask' ? <RolePicker value={pick} onChange={setPick} hint="tower.roles.pickHint" /> : <p class="chint">{t('tower.roles.keyMakesAll')}</p>}
-              {/* 2026-11-01 — and where: the countries they work in, said when they are asked for. */}
-              {way === 'ask' ? <CountryPicker value={placePick} onChange={setPlacePick} mine={mine} catalogue={catalogue} hint="tower.countries.pickHint" /> : null}
+              {/* The setup key's own first account holds every role: it is the one setting the network up. */}
+              <p class="chint">{t('tower.roles.keyMakesAll')}</p>
               <button
                 type="button"
                 class="cbtn cbtn--primary"
-                disabled={busy === 'create' || !email.trim() || !name.trim() || (way === 'ask' && (!pick.length || !placePick.length))}
+                disabled={busy === 'create' || !email.trim() || !name.trim()}
                 onClick={() => void add()}
               >
-                {t(way === 'ask' ? 'tower.staff.ask' : 'tower.staff.create')}
+                {t('tower.staff.create')}
               </button>
             </div>
           </div>
         </div>
       ) : null}
+
+      {/* 2027-01-01 — what a colleague gave back is the asker's to go on with: filled in as they sent it, with why above it. */}
+      {onSteps
+        ? back.map((b) => <NotYet key={b.proposalId} said={b.by ? t('tower.sf.back.row', { by: b.by, name: b.name, why: b.why ?? '' }) : t('tower.sf.back.rowNobody', { name: b.name })} go={t('tower.zp.goOn')} onGo={() => onSteps({ id: b.proposalId })} />)
+        : null}
 
       {/* Asked for, and not yet anybody: nothing here can sign in. The one who asked may only take it back — the
           server refuses them an approval, so the button is not drawn for them. */}
@@ -1264,7 +1262,12 @@ export function StaffPanel({
                     </td>
                     <td>
                       <span class="ctbl__lbl">{t('tower.col.act')}</span>
-                      {declining === p.proposalId ? (
+                      {/* A new colleague is looked at, decided and taken back in the steps; a change of roles or countries here. */}
+                      {onSteps && !p.kind ? (
+                        <button type="button" class={`cbtn ${may.includes('approve') ? 'cbtn--primary' : 'cbtn--ghost'} cbtn--sm`} onClick={() => onSteps({ id: p.proposalId })}>
+                          {t(may.includes('approve') ? 'tower.fx.row.decide' : 'tower.fx.row.see')}
+                        </button>
+                      ) : declining === p.proposalId ? (
                         <span class="twr-panelend">
                           <input
                             class="cinput"
@@ -1341,6 +1344,8 @@ export function StaffPanel({
               <tr key={a.operatorId}>
                 <td>
                   <div class="ctbl__strong">{a.name}</div>
+                  {/* 2027-01-01 — what they promised of what they see here (the welcome, or Settings). Not asked before they are in. */}
+                  {cameIn(a) ? <div class="chint">{a.promisedAt ? t('tower.sf.row.promised', { day: stampDay(a.promisedAt) }) : t('tower.sf.row.promisedNot')}</div> : null}
                   {/* The setup key asked to take this sign-in away. Said to everybody; stopped by any member of staff. */}
                   {a.removalFrom ? (
                     <div class="chint">
@@ -1427,15 +1432,27 @@ export function StaffPanel({
                     <>
                       <span class="ctag ctag--warn">{t('tower.staff.noPassword')}</span>
                       <span class="chint">{linkWords(a.passwordLinkUntil, Date.now(), t, (iso) => stamp(iso))}</span>
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px" disabled={busy === `link:${a.operatorId}`} onClick={() => void sendLink(a)}>
-                        {t('tower.staff.sendLink')}
-                      </button>
+                      {onSteps ? (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px" onClick={() => onSteps({ id: a.operatorId })}>
+                          {t('tower.fx.row.see')}
+                        </button>
+                      ) : (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px" disabled={busy === `link:${a.operatorId}`} onClick={() => void sendLink(a)}>
+                          {t('tower.staff.sendLink')}
+                        </button>
+                      )}
                     </>
                   ) : a.lastSeenAt ? (
                     stamp(a.lastSeenAt)
                   ) : (
                     t('tower.staff.never')
                   )}
+                  {/* Just come in: what they learn first is the last step, and it is gone on with from here. */}
+                  {onSteps && justIn(a) ? (
+                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px;display:block" onClick={() => onSteps({ id: a.operatorId })}>
+                      {t('tower.fx.row.see')}
+                    </button>
+                  ) : null}
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.staff.col.password')}</span>
