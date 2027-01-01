@@ -720,6 +720,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/rating-reviews/:did/pause': 'vetting',
   'POST sbg/rating-reviews/:did/uphold': 'vetting',
   'POST sbg/rating-reviews/:did/lift': 'vetting',
+  // 2027-01-01 — letting a shop, a hub or a driver in, held against what they told us (join-desk.controller.ts).
+  'GET sbg/joining': 'vetting',
+  'GET sbg/joining/:who': 'vetting',
+  'POST sbg/joining/:who/number': 'vetting',
+  'POST sbg/joining/:who/let-in': 'vetting',
+  'POST sbg/joining/:who/second': 'vetting',
+  'POST sbg/joining/:who/back': 'vetting',
   // 2027-01-01 — stopping a shop, a hub, a driver or a fleet (stop-desk.controller.ts); their own two doors are not staff's.
   'GET sbg/stopped': 'vetting',
   'GET sbg/stopped/find': 'vetting',

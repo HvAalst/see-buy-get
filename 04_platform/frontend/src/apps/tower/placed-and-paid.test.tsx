@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { useKeptStore } from '../../shared/ui';
 import { PlacedFromAddressLine } from './screens/PlacedFromAddress';
 import { AttributePaymentPanel } from './screens/MoneyScreen';
 import { ApprovalRowView } from './screens/QueuesScreen';
+import { takeJoiningAsk } from './joinSteps';
 import { pinFarKm, placedFromAddress, PIN_FAR_KM } from './network';
 import type { ApprovalRow } from './queues';
 import type { TowerActions, TowerState } from './useTowerApp';
@@ -18,7 +18,8 @@ import type { TowerActions, TowerState } from './useTowerApp';
  * 2026-12-09 (w2-shop) — WHERE A SHOP STANDS, AND A PAYMENT TO A STOPPED SHOP, as staff see them.
  *  - A shop put on the network by staff stands where its address places it until it drops its own pin: "Placed from its address",
  *    in words with a tag, on the network row and the vetting row. A shop with no word kept reads as placed from its address.
- *    Approval waits for its own pin: the vetting row holds "Let them in" and says why (a pick-up point goes live on its exact place).
+ *    Approval waits for its own pin: the vetting row says so, and the steps hold the way in (join-steps-taps.test.tsx): a pick-up point
+ *    goes live on its exact place.
  *  - Crediting a payment to a shop: a shop staff stopped is still offered (a stopped shop still settles what it owes), with the stop
  *    beside its name — the tag and why, never who; a shop we hold no float for says so, from the light list's `noFloat`.
  */
@@ -45,33 +46,29 @@ describe('placed from its address', () => {
     expect(host.textContent).toBe('');
   });
 
-  it('approval waits for the shop’s own pin: the control is held, and why is said before staff press it', async () => {
-    const Row = ({ row }: { row: ApprovalRow }) => {
-      const kept = useKeptStore();
-      return (
-        <table>
-          <tbody>
-            <ApprovalRowView row={row} state={{ busyId: null } as unknown as TowerState} actions={{ client: () => null } as unknown as TowerActions} kept={kept} />
-          </tbody>
-        </table>
+  it('the vetting row says that a shop has to drop its own pin first, before anybody starts; the way into the steps is there all the same', async () => {
+    const draw = (row: Partial<ApprovalRow>) =>
+      act(async () =>
+        render(
+          <table>
+            <tbody>
+              <ApprovalRowView row={{ status: 'KYC_PENDING', ...row } as ApprovalRow} />
+            </tbody>
+          </table>,
+          host,
+        ),
       );
-    };
-    const approve = () => withText(host, 'button', t('tower.approvals.approve')) as HTMLButtonElement | undefined;
-    await act(async () => render(<Row row={{ did: 'did:glos:new', shopName: 'Duka Jipya', status: 'KYC_PENDING', locatedBy: 'address' } as ApprovalRow} />, host));
-    expect(approve()?.disabled).toBe(true);
+    await draw({ did: 'did:glos:new', shopName: 'Duka Jipya', locatedBy: 'address' });
     expect(host.textContent).toContain(t('tower.approvals.needsPin'));
-    // Refusing is never held by it.
-    expect((withText(host, 'button', t('tower.approvals.refuse')) as HTMLButtonElement).disabled).toBe(false);
-    // A row with no word of who placed it is read as placed from its address: held as well.
-    await act(async () => render(null, host));
-    await act(async () => render(<Row row={{ did: 'did:glos:old', shopName: 'Duka la Zamani', status: 'KYC_PENDING' } as ApprovalRow} />, host));
-    expect(approve()?.disabled).toBe(true);
-    await act(async () => render(null, host));
-    await act(async () => render(<Row row={{ did: 'did:glos:pinned', shopName: 'Duka la Pini', status: 'KYC_PENDING', locatedBy: 'pin' } as ApprovalRow} />, host));
-    expect(approve()?.disabled).toBe(false);
+    // Sending its papers back is never held by it.
+    expect((withText(host, 'button', t('tower.jn.go')) as HTMLButtonElement).disabled).toBe(false);
+    // A row with no word of who placed it is read as placed from its address: said as well.
+    await draw({ did: 'did:glos:old', shopName: 'Duka la Zamani' });
+    expect(host.textContent).toContain(t('tower.approvals.needsPin'));
+    await draw({ did: 'did:glos:pinned', shopName: 'Duka la Pini', locatedBy: 'pin' });
     expect(host.textContent).not.toContain(t('tower.approvals.needsPin'));
-    await tap(approve());
-    expect(host.textContent).toContain(t('tower.approvals.licenceUntil'));
+    await tap(withText(host, 'button', t('tower.jn.go')));
+    expect(takeJoiningAsk()).toBe('shop~did:glos:pinned');
   });
 
   it('the network row and the vetting row both draw this one line', () => {
@@ -110,20 +107,20 @@ describe('a shop’s own pin far from its address', () => {
     expect(host.textContent).toBe('');
   });
 
-  it('holds nothing: "Let them in" goes on as for any shop that dropped its own pin', async () => {
-    const Row = ({ row }: { row: ApprovalRow }) => {
-      const kept = useKeptStore();
-      return (
+  it('is said on the vetting row, and holds nothing there', async () => {
+    await act(async () =>
+      render(
         <table>
           <tbody>
-            <ApprovalRowView row={row} state={{ busyId: null } as unknown as TowerState} actions={{ client: () => null } as unknown as TowerActions} kept={kept} />
+            <ApprovalRowView row={{ did: 'did:glos:far', shopName: 'Duka la Mbali', locatedBy: 'pin', pinFromAddressKm: 3.2 }} />
           </tbody>
-        </table>
-      );
-    };
-    await act(async () => render(<Row row={{ did: 'did:glos:far', shopName: 'Duka la Mbali', locatedBy: 'pin', pinFromAddressKm: 3.2 }} />, host));
+        </table>,
+        host,
+      ),
+    );
     expect(host.textContent).toContain(t('tower.network.pinFar', { km: '3.2' }));
-    expect((withText(host, 'button', t('tower.approvals.approve')) as HTMLButtonElement).disabled).toBe(false);
+    expect(host.textContent).not.toContain(t('tower.approvals.needsPin'));
+    expect((withText(host, 'button', t('tower.jn.go')) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

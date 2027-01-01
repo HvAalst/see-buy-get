@@ -223,6 +223,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/rating-reviews/:did/uphold': record('driver', 'did'),
   'POST sbg/rating-reviews/:did/lift': record('driver', 'did'),
   // 2027-01-01 — the stop desk: whoever it is, in the country they work in.
+  'GET sbg/joining/:who': record('stop-subject', 'who'),
+  'POST sbg/joining/:who/number': record('stop-subject', 'who'),
+  'POST sbg/joining/:who/let-in': record('stop-subject', 'who'),
+  'POST sbg/joining/:who/second': record('stop-subject', 'who'),
+  'POST sbg/joining/:who/back': record('stop-subject', 'who'),
   'GET sbg/stopped/:who': record('stop-subject', 'who'),
   'GET sbg/stopped/:who/reach': record('stop-subject', 'who'),
   'GET sbg/stopped/:who/photos/:mediaId': record('stop-subject', 'who'),
@@ -320,6 +325,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/presence/proposals/:proposalId/decline': record('presence-proposal', 'proposalId'),
   'GET sbg/id-disputes': list({ at: '*', row: { of: 'id-dispute', id: 'disputeId' } }),
   'GET sbg/rating-reviews': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
+  'GET sbg/joining': list({ at: 'items', row: { of: 'stop-subject', id: 'who' } }),
   'GET sbg/stopped': list({ at: 'items', row: { of: 'stop-subject', id: 'who' } }),
   'GET sbg/stopped/find': list({ at: 'items', row: { of: 'stop-subject', id: 'who' } }),
   // 2026-12-30 — the legal questions: each to the staff of the countries it is about, one about every country to everybody.

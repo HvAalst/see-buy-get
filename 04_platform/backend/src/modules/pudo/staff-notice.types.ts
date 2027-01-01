@@ -43,8 +43,10 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
 // once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
 // 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
+// 2027-01-01 — `joined`: somebody they asked to let in though something was not the same is in, or their papers went back (join-desk.service.ts).
+// On its own, once, to whoever asked. That it waits for a second person goes in `second`.
 // 2027-01-01 — `newcomer`: what became of a colleague they asked for: given back, approved (the code waits to be told), the link lapsed or guessed at, or in.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'stopped', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'newcomer', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'stopped', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'newcomer', 'joined', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -115,7 +117,8 @@ export interface WaitingItem {
    */
   opens?: string;
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one: a partner's money, step by step. */
-  as?: 'partnermoney';
+  // 2027-01-01 — and somebody who asks to join, step by step (`?go=approvals&joining=<kind~id>`): `record` there is a fleet office's line.
+  as?: 'partnermoney' | 'joining';
 }
 
 /**

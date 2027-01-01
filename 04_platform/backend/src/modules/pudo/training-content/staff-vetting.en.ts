@@ -13,11 +13,11 @@ export const en: TrainingWords = {
   pages: {
     join: {
       title: 'Letting a shop, a hub or a driver in',
-      body: 'Read each applicant’s papers before you decide. A shop goes live only on its exact place: until it drops its own pin in its Shop app, its row says “Placed from its address” and “Let them in” stays switched off. You can still refuse it meanwhile.',
+      body: 'Hold each paper against what they told us before you decide. A shop or a hub goes live only on its exact place: until it drops its own pin in its own app, its row says “Placed from its address”, and it cannot be let in. You can still send its papers back meanwhile.',
       steps: [
-        'Open “Joining the network”, under “Waiting on you”, and read the papers on the row.',
-        'To let a shop in, press “Let them in”, type under “Trading licence valid until, as you read it” the last day written on the licence, and press “Let them in” again.',
-        'To refuse, press “Refuse”, say what was wrong and what to send instead, and press “Refuse and tell them”. The applicant is shown your words.',
+        'Open “Joining the network”, under “Waiting on you”, and press “Check and decide” on the row. The steps ask one thing at a time, beside the photo it is about.',
+        'Everything is as they told us: press “Let them in”. You alone decide it.',
+        'Something is not, such as another name on the card: “Send the papers back”, with what is the matter and what to send, or “Ask a second person”, with why it is right all the same. A different member of staff then decides.',
       ],
       remember: 'What you record is what you read yourself; what an applicant typed is only their claim.',
     },
@@ -188,7 +188,7 @@ export const en: TrainingWords = {
   },
   questions: {
     licence: {
-      ask: 'You let a shop in. What do you type under “Trading licence valid until, as you read it”?',
+      ask: 'You check a shop’s trading licence. What do you type under “Valid until, as you read it on the photo”?',
       options: {
         asked: 'The date the shop typed in its application.',
         read: 'The last day written on the licence.',
@@ -197,13 +197,13 @@ export const en: TrainingWords = {
       why: 'You record what you read on the paper. A date the shop gave is a claim; your reading is the check.',
     },
     pin: {
-      ask: 'A shop’s row says “Placed from its address”, and its “Let them in” button is switched off. Why?',
+      ask: 'A shop’s row says “Placed from its address”, and it cannot be let in. Why?',
       options: {
         drop: 'You must drop its pin first, from its address.',
         late: 'Its papers arrived after the queue closed for the day.',
         pin: 'A shop goes live only on its exact place: it drops its own pin first, in its Shop app.',
       },
-      why: 'Where a shop stands is the shop’s own to say. You can still refuse it, but not let it in, until it has.',
+      why: 'Where a shop stands is the shop’s own to say. You can still send its papers back, but not let it in, until it has.',
     },
     fleetpapers: {
       ask: 'You registered a fleet and put its four papers on record. Who approves them?',

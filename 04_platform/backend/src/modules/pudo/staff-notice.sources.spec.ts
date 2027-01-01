@@ -30,6 +30,7 @@ const EVERY: Required<NoticeReads> = {
   idDisputes: { staffWaiting: none },
   ratingReviews: { staffWaiting: none },
   stopDesk: { staffWaiting: none },
+  joinDesk: { staffWaiting: none, answers: none },
   // 2026-12-30 — what a legal adviser wrote.
   legal: { staffWaiting: none },
   paperReports: { staffWaiting: none },
@@ -119,6 +120,23 @@ describe('staff notice sources', () => {
     // A change of somebody's roles is decided in the list itself: only a new colleague has steps to open.
     expect(sources[0].read(0).map((r) => [r.id, r.opens])).toEqual([['staffask:spr_1', 'spr_1'], ['staffask:spr_2', undefined]]);
     expect(sources[1].read(0)).toEqual([{ id: 'newcomer:opr_9:approved:2027-01-01T09:00:00.000Z', country: ['KE'], opens: 'spr_9', onlyFor: ['op-esther'], alone: true, says: 'approved' }]);
+  });
+
+  it('2027-01-01 — somebody who asks to join opens their own steps; with something not the same, others than whoever asked hear it at once', () => {
+    const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const reads: NoticeReads = {
+      agents: { kycQueue: () => [{ did: 'did:a', country: 'KE' }, { did: 'did:b', country: 'KE' }] } as unknown as NoticeReads['agents'],
+      joinDesk: {
+        staffWaiting: () => [{ who: 'shop~did:b', at: '2027-01-01T09:00:00.000Z', country: 'KE', first }],
+        answers: () => [{ who: 'hub~h1', at: '2027-01-01T10:00:00.000Z', became: 'back', country: 'KE', staffId: 'op-esther' }],
+      },
+    };
+    const read = (key: string) => staffNoticeSources(reads).find((s) => s.key === key)!;
+    // The one that waits for a second person is not told as one that waits to be looked at too.
+    expect(read('shops').read(0)).toEqual([{ id: 'shop:did:a', country: 'KE', opens: 'shop~did:a', as: 'joining' }]);
+    expect(read('joining-second')).toMatchObject({ group: 'second', screen: 'approvals', route: 'GET sbg/joining' });
+    expect(read('joining-second').read(0)).toEqual([expect.objectContaining({ opens: 'shop~did:b', as: 'joining', notFor: [first] })]);
+    expect(read('joined').read(0)).toEqual([expect.objectContaining({ onlyFor: ['op-esther'], alone: true, says: 'back' })]);
   });
 
   it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {

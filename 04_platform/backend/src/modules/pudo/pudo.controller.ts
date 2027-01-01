@@ -123,7 +123,7 @@ import { StoreInvoiceService } from './store-invoice.service';
 import { SelfBillingService } from './self-billing.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
-import { namedStaff, staffOf } from './staff-of';
+import { namedStaff, staffOf, throughTheSteps } from './staff-of';
 import { bagsOvernightOf, criminalRecordAsked, unclaimedRuleOf, type BagsOvernight } from './country-checklist';
 import { ClosedFleetSettlementService } from './closed-fleet-settlement.service';
 import { ClosedFleetsHeld, FinalSettlementApproveDto, FinalSettlementDeclineDto, FinalSettlementProposeDto, FinalSettlementShown } from './closed-fleet-settlement.types';
@@ -1061,6 +1061,7 @@ export class SbgController {
   @Roles('operator')
   @Post('agents/:did/kyc-decision')
   decideKyc(@Param('did') did: string, @Body() dto: KycDecisionDto, @Actor() actor: IntrospectionResult) {
+    throughTheSteps(dto.approve);
     return this.agents.decideKyc(did, dto.approve, auditActor(actor, dto.by), dto.reason, dto.licenceExpiresAt);
   }
 
@@ -10422,6 +10423,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/drivers/:did/kyc-decision')
   driverDecideKyc(@Param('did') did: string, @Body() dto: DriverKycDecisionDto, @Actor() actor: IntrospectionResult) {
+    throughTheSteps(dto.approve);
     // A driver in no fleet asking to ride for themselves waits in the same queue, and is decided here by the same hands.
     if (this.drivers.get(did).courierAsk) return this.mover().decideRideAlone(did, { approve: dto.approve, by: auditActor(actor, dto.by), reason: dto.reason, criminalRecordClear: dto.criminalRecordClear });
     return this.drivers.decideKyc(did, dto.approve, auditActor(actor, dto.by), dto.reason, dto.criminalRecordClear);

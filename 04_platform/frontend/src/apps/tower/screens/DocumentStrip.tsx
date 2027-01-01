@@ -38,7 +38,9 @@ export function DocumentStrip({
   actions,
   titleKey,
   emptyKey,
+  goneKey,
   load,
+  large,
 }: {
   refs: string[];
   /** Only whether something is being done: a panel without the console's state passes its own. */
@@ -46,6 +48,8 @@ export function DocumentStrip({
   actions: TowerActions;
   titleKey: MessageKey;
   emptyKey: MessageKey;
+  /** What to do where one of them cannot be opened, in place of "say so in your note": where nobody decides without it. */
+  goneKey?: MessageKey;
   /**
    * 2026-12-14 — where the bytes come from, when not the general media door: a joining shop's papers come through the shop's own
    * door, which only staff who check papers in its country pass (`shopPaperBlob`). Since the same day every picture staff decide on
@@ -53,6 +57,8 @@ export function DocumentStrip({
    * evidence — and an ID photo never opens for staff through the general one.
    */
   load?: (mediaId: string, variant: 'full' | 'thumb') => Promise<{ data?: unknown; error?: unknown }>;
+  /** 2027-01-01 — one picture that is read right here, beside what it is held against: wide enough for a name on a card. A tap still opens it whole. */
+  large?: boolean;
 }) {
   const t = useT();
   const client = actions.client();
@@ -91,7 +97,7 @@ export function DocumentStrip({
       {missing.length ? (
         <p class="twr-evidence__gap">
           <Icon name="warning" size={16} />
-          <span>{t('tower.claims.evidenceMissing', { n: missing.length, of: refs.length })}</span>
+          <span>{goneKey ? t(goneKey) : t('tower.claims.evidenceMissing', { n: missing.length, of: refs.length })}</span>
         </p>
       ) : null}
       <div class="twr-evidence__strip">
@@ -101,7 +107,7 @@ export function DocumentStrip({
             <button
               key={mediaId}
               type="button"
-              class="twr-evidence__shot"
+              class={`twr-evidence__shot${large ? ' twr-evidence__shot--large' : ''}`}
               title={gone ? t('tower.claims.evidenceGoneTitle') : t('tower.claims.evidenceOpen')}
               // A tile with nothing behind it is not a control: pressing it used to do nothing at all,
               // silently, which reads as a broken console rather than as missing evidence.
@@ -124,7 +130,7 @@ export function DocumentStrip({
               {client ? (
                 <AuthImage
                   mediaId={mediaId}
-                  load={(id) => fetchBytes(id, 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
+                  load={(id) => fetchBytes(id, large ? 'full' : 'thumb') as Promise<{ data: Blob | null; error: unknown }>}
                   alt={t('tower.claims.evidenceAlt', { n: i + 1 })}
                   class="twr-evidence__img"
                   onFailed={noteMissing}

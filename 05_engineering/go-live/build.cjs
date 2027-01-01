@@ -131,7 +131,7 @@ const groups = [
         steps: ['Console › Where we operate → “Go on” beside Kenya, then the step “Try it with testers”.', 'Add each tester’s number with +254, their name and what they test → “Add to the test list”.', 'Add everybody BEFORE the next step: anybody signed up there who is not on the list stops working there until it opens.', 'Read what happens when you press → “Ask for approval”. Whoever put the terms ready asks for it; a second member of staff approves it from their notice.', 'The last step, “Open to everybody”, waits until the test has gone well.'] },
       { id: 'k-people', need: 'needed', where: 'the apps · Console › Joining the network', title: 'The pilot’s people: a handful of shops, one hub, a few drivers',
         why: 'People you know, who will tell you what goes wrong.',
-        steps: ['Each signs up in their own app with the number on the test list.', 'Staff approve their papers under “Joining the network” (a fleet takes two members of staff).', 'Agree a day, and a way for them to reach you.'] },
+        steps: ['Each signs up in their own app with the number on the test list.', 'Under “Joining the network”, staff press “Check and decide” at each and go through the steps: the card, the licence, the place (a fleet takes two members of staff).', 'Agree a day, and a way for them to reach you.'] },
       { id: 'k-swahili', need: 'recommended', where: 'progress.html', title: 'Swahili read by a speaker',
         why: 'The Swahili words were written by Claude and not yet read by a speaker; a Kenyan pilot reads them. The list is on progress.html (“The shelf’s colour words…”), and each release has a “Words to check” page.' },
     ],

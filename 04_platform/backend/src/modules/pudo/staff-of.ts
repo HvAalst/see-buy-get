@@ -3,7 +3,7 @@ import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { GlosError } from '../../foundation/http/glos-error';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { refused } from './notice-words/refuse';
-import type { Said } from './notice-words/say';
+import { said, type Said } from './notice-words/say';
 
 /**
  * WHICH MEMBER OF STAFF — by name for the record, and by the key their sessions answer to for telling two apart.
@@ -19,6 +19,14 @@ export function staffOf(actor: IntrospectionResult | undefined, typed?: string):
   }
   const name = auditActor(actor as IntrospectionResult, typed);
   return { name, key: actor?.actorName && actor.revocationKey ? actor.revocationKey : `typed:${name}` };
+}
+
+/**
+ * 2027-01-01 — THE DOORS SOMEBODY WAS LET IN THROUGH WITH ONE PRESS: what they said yes with is asked step by step now (join-desk.types.ts), so
+ * outside a sandbox these only send papers back. A console open since before is told where to go.
+ */
+export function throughTheSteps(approve: boolean): void {
+  if (approve && !isSandbox()) throw refused('INVALID_STATE', said('refuse.joinDesk.throughTheSteps'));
 }
 
 /**

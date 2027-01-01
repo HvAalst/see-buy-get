@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -224,6 +224,25 @@ describe('a staff notice’s link', () => {
       expect(go.mock.calls).toEqual(opens ? [['stopped']] : []);
       await run.stop();
     }
+  });
+
+  // 2027-01-01 — a notice that somebody asks to join, or waits for a second person, opens their steps, in one tap.
+  it('a notice of somebody who asks to join opens their steps — only for somebody offered the page, and only for a shop, a hub or a driver', async () => {
+    const link = '/?go=approvals&joining=shop~did%3Asbg%3Aagent%3A1';
+    for (const [offered, opens] of [[['approvals'], true], [['cases'], false]] as Array<[string[], boolean]>) {
+      const go = vi.fn();
+      const open = vi.fn();
+      const run = await runHook(() => {
+        useOpenFromLink(offered, go);
+        useOpenJoiningFromLink(offered, go, open);
+      });
+      expect(linkLeadsTo(link) === 'joining').toBe(opens);
+      followLink(link);
+      expect(open.mock.calls).toEqual(opens ? [['shop~did:sbg:agent:1']] : []);
+      expect(go.mock.calls).toEqual(opens ? [['approvals']] : []);
+      await run.stop();
+    }
+    expect(linkLeadsTo('/?go=approvals&joining=fleet~did%3Asbg%3A1')).not.toBe('joining');
   });
 
   // 2026-12-24 — a notice about an exchange rate that waits for a second person, or that somebody should look at, opens it, in one tap.

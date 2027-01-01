@@ -5,25 +5,25 @@ import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { tap, withText } from '../../shared/taps';
-import { useKeptStore } from '../../shared/ui';
+import { withText } from '../../shared/taps';
 import { STATIC_ZOOM } from '../../shared/ui/StaticMap';
 import { PlacedFromAddressLine } from './screens/PlacedFromAddress';
-import { ApprovalRowView, HubApplicationRow } from './screens/QueuesScreen';
+import { JoinSteps } from './screens/JoinSteps';
+import { HubApplicationRow } from './screens/QueuesScreen';
 import { TwoPlacesMap, twoPlacesFit, TWO_PLACES_HALF } from './screens/TwoPlacesMap';
 import { addressTownOnly, pinFarKm } from './network';
-import { hubPlaceOf, twoPlacesOf, type ApprovalRow, type HubApplication } from './queues';
+import { keepJoin, type JoinSheet } from './joinSteps';
+import { hubPlaceOf, twoPlacesOf, type HubApplication } from './queues';
 import type { TowerActions, TowerState } from './useTowerApp';
 
 /*
  * 2026-12-09 (w6-hub round 2) — A PLACE'S OWN PIN BESIDE WHERE ITS ADDRESS PLACES IT, as staff vetting it see them.
  *  - How precisely the address was found is kept: "Pin N km from its address" only against a place found to the street; for a place
  *    found to the town only, "Address found to the town only" instead of a distance (a town's middle is no place to measure from).
- *  - The vetting row's map shows both places: told apart by shape and by words, never by colour alone.
+ *  - The map in the steps for letting somebody in (JoinSteps, the place) shows both places: told apart by shape and by words, never by colour alone.
  *  - A hub that signed up from its address is approved only once it has dropped its own pin, as a shop.
  */
 const tower = { busyId: null } as unknown as TowerState;
-const noActions = { client: () => null } as unknown as TowerActions;
 const westlands = { lat: -1.2676, lng: 36.8108 };
 const moi = { lat: -1.2833, lng: 36.8233 };
 
@@ -106,26 +106,25 @@ describe('the two places on one small map', () => {
     expect(twoPlacesOf({ locatedBy: 'pin', location: westlands })).toBeNull();
   });
 
-  it('a shop’s vetting row draws it beside its licence, once "Let them in" is opened — seen before it is confirmed', async () => {
-    const Row = ({ row }: { row: ApprovalRow }) => {
-      const kept = useKeptStore();
-      return (
-        <table>
-          <tbody>
-            <ApprovalRowView row={row} state={tower} actions={noActions} kept={kept} />
-          </tbody>
-        </table>
-      );
+  it('the steps for letting somebody in draw it at the place, beside their photos; not where there is nothing to set beside it', async () => {
+    const draw = async (place: Partial<NonNullable<JoinSheet['place']>>) => {
+      const who = 'hub~mdp_two';
+      const sheet = { who, kind: 'hub', name: 'Ghala la Pini', country: 'KE', numberHeld: false, idPhoto: 'med_id', licencePhoto: 'med_licence', placePhotos: [], recordToCheck: false, place: { address: 'Moi Avenue 1', by: 'pin', at: westlands, ...place } } as unknown as JoinSheet;
+      // The card and the licence were looked at: it opens at the place.
+      keepJoin('Amina', who, { sameName: true, numberEnd: '', idValid: 'yes', licenceSame: true, licenceUntil: '', recordClear: false, why: '' });
+      await act(async () => render(null, host));
+      const client = { api: { whoJoins: async () => ({ data: sheet, error: null }) } };
+      await act(async () => render(<JoinSteps state={{ ...tower, catalogue: null, who: { name: 'Amina' } } as unknown as TowerState} actions={{ client: () => client } as unknown as TowerActions} who={who} onLeave={() => undefined} />, host));
+      await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+      expect(host.textContent).toContain(t('tower.jn.place.q.hub'));
     };
-    await act(async () => render(<Row row={{ did: 'did:glos:two', shopName: 'Duka la Pini', status: 'KYC_PENDING', locatedBy: 'pin', location: westlands, addressPlace: moi, addressFoundTo: 'street', pinFromAddressKm: 2.4 } as ApprovalRow} />, host));
-    const approve = () => withText(host, 'button', t('tower.approvals.approve')) as HTMLButtonElement | undefined;
-    await tap(approve());
-    expect(host.querySelector('.twr-places__mark--pin')).not.toBeNull();
-    expect(host.textContent).toContain(t('tower.approvals.licenceUntil'));
-    await act(async () => render(null, host));
-    await act(async () => render(<Row row={{ did: 'did:glos:none', shopName: 'Duka Bila Anwani', status: 'KYC_PENDING', locatedBy: 'pin', location: westlands } as ApprovalRow} />, host));
-    await tap(approve());
+    await draw({ addressPlace: moi, foundTo: 'street', farKm: 2.4 });
+    expect(host.querySelector('.twr-places__mark--pin')?.textContent).toBe(t('tower.places.itsPin'));
+    expect(host.querySelector('.twr-places__mark--address')?.textContent).toBe(t('tower.places.itsAddress'));
+    expect(host.textContent).toContain(t('tower.network.pinFar', { km: '2.4' }));
+    await draw({});
     expect(host.querySelector('.twr-places')).toBeNull();
+    keepJoin('Amina', 'hub~mdp_two', null);
   });
 });
 
@@ -142,39 +141,33 @@ describe('a hub placed from its address, in the vetting queue', () => {
 
   const hub = (over: Partial<HubApplication>): HubApplication =>
     ({ mdpId: 'mdp_1', did: 'did:glos:hub', name: 'Ghala Anwani', country: 'KE', zones: ['HA1'], papers: { idCopyRef: 'id', licenceRef: 'tl', photoRefs: ['p'], submittedAt: '2026-12-09T08:00:00.000Z' }, ...over }) as HubApplication;
-  const Row = ({ row }: { row: HubApplication }) => {
-    const kept = useKeptStore();
-    return (
-      <table>
-        <tbody>
-          <HubApplicationRow row={row} state={tower} actions={noActions} kept={kept} />
-        </tbody>
-      </table>
+  const draw = (row: HubApplication) =>
+    act(async () =>
+      render(
+        <table>
+          <tbody>
+            <HubApplicationRow row={row} state={tower} />
+          </tbody>
+        </table>,
+        host,
+      ),
     );
-  };
-  const approve = () => withText(host, 'button', t('tower.approvals.approve')) as HTMLButtonElement | undefined;
 
   it('reads a hub with no word of who placed it as its own pin: every hub before dropped one', () => {
     expect(hubPlaceOf({}).locatedBy).toBe('pin');
     expect(hubPlaceOf({ locatedBy: 'address' }).locatedBy).toBe('address');
   });
 
-  it('holds "Let them in" until it drops its own pin, and says why; refusing is never held', async () => {
-    await act(async () => render(<Row row={hub({ locatedBy: 'address', location: moi, addressPlace: moi, addressFoundTo: 'town' })} />, host));
-    expect(approve()?.disabled).toBe(true);
+  it('says that it has to drop its own pin first; the way into its steps is there all the same', async () => {
+    await draw(hub({ locatedBy: 'address', location: moi, addressPlace: moi, addressFoundTo: 'town' }));
     expect(host.textContent).toContain(t('tower.hubs.needsPin'));
     expect(host.textContent).toContain(t('tower.network.placedFromAddress'));
-    expect((withText(host, 'button', t('tower.approvals.refuse')) as HTMLButtonElement).disabled).toBe(false);
-    // Still where its address placed it: nothing to set beside it on the map.
-    expect(host.querySelector('.twr-places')).toBeNull();
+    expect((withText(host, 'button', t('tower.jn.go')) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('its pin dropped: let in as any hub, its pin beside its address on the map, and how far said', async () => {
-    await act(async () => render(<Row row={hub({ locatedBy: 'pin', location: westlands, addressPlace: moi, addressFoundTo: 'street', pinFromAddressKm: 2.4 })} />, host));
-    expect(approve()?.disabled).toBe(false);
+  it('its pin dropped: nothing waits for it, and how far it is from its address is said', async () => {
+    await draw(hub({ locatedBy: 'pin', location: westlands, addressPlace: moi, addressFoundTo: 'street', pinFromAddressKm: 2.4 }));
     expect(host.textContent).not.toContain(t('tower.hubs.needsPin'));
     expect(host.textContent).toContain(t('tower.network.pinFar', { km: '2.4' }));
-    expect(host.querySelector('.twr-places__mark--pin')?.textContent).toBe(t('tower.places.itsPin'));
-    expect(host.querySelector('.twr-places__mark--address')?.textContent).toBe(t('tower.places.itsAddress'));
   });
 });

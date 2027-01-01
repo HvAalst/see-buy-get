@@ -21,6 +21,7 @@ import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { TrainingService } from './training.service';
 import { WorkDaysService } from './work-days.service';
 import { RatingReviewService } from './rating-review.service';
+import { JoinDeskService } from './join-desk.service';
 import { StopDeskService } from './stop-desk.service';
 import { SellerService } from './seller.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
@@ -117,6 +118,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly sellers?: SellerService,
     // 2027-01-01 — what was said and decided when one of us stopped it.
     @Optional() private readonly stopDesk?: StopDeskService,
+    @Optional() private readonly joinDesk?: JoinDeskService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -254,6 +256,9 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
       else if (role.role === 'vendor') this.vendors.forgetOwner(did);
       if (role.role === 'driver') this.ratingReviews?.forget(did);
+      // 2027-01-01 — and what was written down as they were let in (join-desk.service.ts).
+      if (role.role === 'agent') this.joinDesk?.forget('shop', did);
+      else if (role.role === 'driver') this.joinDesk?.forget('driver', did);
       if (role.role === 'agent') this.stopDesk?.forget('shop', did);
       else if (role.role === 'driver') this.stopDesk?.forget('driver', did);
       else if (role.role === 'fleet_manager') this.stopDesk?.forget('fleet', did);

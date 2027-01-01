@@ -625,6 +625,21 @@ export class DriverService {
     return driver;
   }
 
+  /**
+   * 2027-01-01 — THE LAST DAY OF A LICENCE AS ONE OF US READ IT FROM THE PHOTO, before they are let in (join-desk.service.ts): it stands in
+   * place of what the driver typed at sign-up. The photo is deleted with the decision; the day, and who read it, stay.
+   */
+  licenceDateRead(did: string, expiresAt: string, by: string, now: number = Date.now()): FleetDriver {
+    const driver = this.require(did);
+    if (paperLapsesAt(expiresAt) <= now) throw refused('LICENCE_EXPIRED', said('refuse.driver.expiryGivenPassed'));
+    driver.licence.expiresAt = expiresAt;
+    driver.licence.recordedAt = new Date(now).toISOString();
+    driver.licence.recordedBy = by;
+    driver.licence.recordedByRole = 'staff';
+    this.drivers.set(did, driver);
+    return driver;
+  }
+
   renewLicence(did: string, input: { number?: string; expiresAt: string }, now: number = Date.now(), by?: string, side?: 'office' | 'staff'): FleetDriver {
     const driver = this.require(did);
     if (paperLapsesAt(input.expiresAt) <= now) throw refused('LICENCE_EXPIRED', said('refuse.driver.expiryGivenPassed'));

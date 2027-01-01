@@ -12,11 +12,12 @@ import { SiteStopLine } from './SiteStopStaff';
 import { StopLink } from './StopDetail';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
+import { onJoiningAsk, openJoining, takeJoiningAsk } from '../joinSteps';
+import { JoinSecondPanel, JoinSteps } from './JoinSteps';
 import { placedFromAddress } from '../network';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { pageNameFor } from '../../../shared/handle';
 import { noBsnIn } from '../../../shared/idNumbers';
-import { renewalBlocker } from '../../../shared/papers';
 import { CarriersFold } from './CarriersFold';
 import { FleetsPanel } from './FleetsPanel';
 import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
@@ -43,9 +44,6 @@ import {
   carrierBearsLine,
   stuckLabel,
   reportRowWords,
-  applicationPapers,
-  needsRecordTick,
-  hubPapersOf,
   hubPlaceOf,
   twoPlacesOf,
   type HubApplication,
@@ -700,11 +698,13 @@ function DisposalForm({ row, state, actions }: { row: DisposalRow; state: TowerS
 export function ApprovalsScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.approvals;
-  // 2026-11-30 — what is typed in a row (a reason, a date) is kept while the row is off the page, so the queue can be searched and paged.
-  const kept = useKeptStore();
   // 2026-12-17 (round 4) — a fleet asked for from a fleet office's line under Declarations missing: its row under Fleets, in view and marked.
   const [shownFleet, setShownFleet] = useState<{ did: string; at: number } | null>(null);
   const fleetListed = (did: string) => (state.fleets ?? []).some((f) => f.did === did);
+  // 2027-01-01 — one of them, step by step, in place of the list: from its row, or from a notice about it.
+  const [joining, setJoining] = useState<string | null>(takeJoiningAsk);
+  useEffect(() => onJoiningAsk(() => setJoining(takeJoiningAsk())), []);
+  if (joining) return <JoinSteps key={joining} state={state} actions={actions} who={joining} onLeave={() => setJoining(null)} />;
 
   return (
     <>
@@ -736,7 +736,7 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
             </thead>
             <tbody>
               {shown.map((row) => (
-                <ApprovalRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+                <ApprovalRowView key={row.did} row={row} />
               ))}
             </tbody>
           </table>
@@ -745,15 +745,17 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
         ) : null}
       </QueuePanel>
 
+      <JoinSecondPanel state={state} actions={actions} />
+
       {/* 2026-12-26 — a carrier that asked to sell trips where we only match: its record opens, where two of us give the permission. */}
       <CarriersFold rows={state.carriers ?? null} onOpen={actions.openCompany} waiting />
 
-      <DriverApplicationsPanel state={state} actions={actions} />
+      <DriverApplicationsPanel state={state} />
 
       {/* 2026-12-16 — let in before their country asked a criminal record, asked it now: nobody stopped, each asked or checked. */}
       <MissingDeclarationsPanel client={actions.client?.() ?? null} fleetListed={fleetListed} onShowFleet={(did) => setShownFleet({ did, at: Date.now() })} />
 
-      <HubApplicationsPanel state={state} actions={actions} />
+      <HubApplicationsPanel state={state} />
 
       <AddressChangesPanel state={state} actions={actions} />
 
@@ -792,10 +794,9 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
  * THE DOCUMENTS ARE THE POINT. A vetting decision taken without looking at the licence is a rubber stamp,
  * and the one thing it guards is whether this person may legally drive.
  */
-function DriverApplicationsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+function DriverApplicationsPanel({ state }: { state: TowerState }) {
   const t = useT();
   const rows = state.driverApplications;
-  const kept = useKeptStore();
 
   return (
     <section class="cons__panel">
@@ -823,7 +824,7 @@ function DriverApplicationsPanel({ state, actions }: { state: TowerState; action
           </thead>
           <tbody>
             {shown.map((row) => (
-              <DriverApplicationRow key={row.did} row={row} state={state} actions={actions} kept={kept} />
+              <DriverApplicationRow key={row.did} row={row} state={state} />
             ))}
           </tbody>
         </table>
@@ -834,94 +835,43 @@ function DriverApplicationsPanel({ state, actions }: { state: TowerState; action
   );
 }
 
-export function DriverApplicationRow({ row, state, actions, kept }: { row: DriverApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function DriverApplicationRow({ row, state }: { row: DriverApplication; state: TowerState }) {
   const t = useT();
-  const busy = state.busyId === row.did;
-  const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
-  /*
-   * THE RECORD CHECK, TICKED BY THE PERSON WHO DID IT.
-   *
-   * A fleet asserts this when it registers its own driver, so a fleet applicant arrives with it already
-   * true. NOBODY asserts it for a courier who registered themselves — and approval is blocked without it,
-   * which left the independent path permanently closed with no control anywhere to open it. It is not
-   * something the applicant may tick: a self-declared clear record is not a check.
-   */
-  const [cleared, setCleared] = useKept(kept, `cleared:${row.did}`, false);
-  const needsRecord = needsRecordTick(row);
-  const refs = applicationPapers(row);
   const ask = row.courierAsk;
-
   return (
-    <>
-      <tr>
-        <td>
-          <div class="ctbl__strong">{row.displayName}</div>
-          <div class="ctbl__sub">
-            {row.registry} · {row.jurisdiction ?? '—'}
-            {row.criminalRecordClear || ask || row.recordAsked === false ? '' : ` · ${t('tower.drivers.recordNotClear')}`}
-          </div>
-          {/* AN ASK, NOT A SIGN-UP: somebody a fleet's office once vetted, now asking to be contracted directly. */}
-          {ask ? <div class="ctbl__sub">{t('tower.drivers.asks', { vehicle: ask.vehicleClass, plate: ask.plate, country: countryNameOf(ask.country, state.catalogue) })}</div> : null}
-        </td>
-        <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.drivers.col.licence')}</span>
-          <div class="ctbl__mono">{row.licence?.number ?? '—'}</div>
-          <div>{row.licence?.expiresAt ? row.licence.expiresAt.slice(0, 10) : t('tower.papers.noDate')}</div>
-        </td>
-        <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.drivers.col.papers')}</span>{ask ? t('tower.drivers.sent', { date: ask.askedAt.slice(0, 10) }) : row.kyc?.submittedAt ? t('tower.drivers.sent', { date: row.kyc.submittedAt.slice(0, 10) }) : t('tower.drivers.noPapers')}</td>
-        <td>
-          {needsRecord ? (
-            <label class="cfield cfield--check">
-              <input type="checkbox" checked={cleared} onChange={(e) => setCleared((e.target as HTMLInputElement).checked)} />
-              <span>{t('tower.drivers.recordCleared')}</span>
-            </label>
-          ) : null}
-          <span class="twr-clear__act">
-            <button
-              type="button"
-              class="cbtn cbtn--primary cbtn--sm"
-              disabled={busy || (needsRecord && !cleared)}
-              onClick={() => void actions.decideDriver(row.did, true, undefined, cleared, Boolean(ask))}
-            >
-              {t('tower.approvals.approve')}
-            </button>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
-              {t('tower.approvals.refuse')}
-            </button>
-          </span>
-        </td>
-      </tr>
-      <tr class="ctbl__editor">
-        <td colSpan={4}>
-          {/* The papers themselves, open on the row rather than behind a tap: this decision should not be
-              possible to take without having looked, and a click to reveal is a click people skip. */}
-          <DocumentStrip refs={refs} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.driverPaperBlob(row.did, id, v))} emptyKey="tower.drivers.nothingToSee" titleKey="tower.drivers.whatTheySent" />
-          {why != null ? (
-            <>
-              <label class="cfield">
-                <span class="cfield__label">{t('tower.drivers.whyLabel')}</span>
-                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-              </label>
-              <span class="twr-clear__act">
-                <button
-                  type="button"
-                  class="cbtn cbtn--danger cbtn--sm"
-                  disabled={busy || !why.trim()}
-                  onClick={() => {
-                    void actions.decideDriver(row.did, false, why.trim(), undefined, Boolean(ask));
-                    setWhy(null);
-                  }}
-                >
-                  {t('tower.approvals.refuseConfirm')}
-                </button>
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setWhy(null)}>
-                  {t('common.close')}
-                </button>
-              </span>
-            </>
-          ) : null}
-        </td>
-      </tr>
-    </>
+    <tr>
+      <td>
+        <div class="ctbl__strong">{row.displayName}</div>
+        <div class="ctbl__sub">
+          {row.registry} · {row.jurisdiction ?? '—'}
+        </div>
+        {/* AN ASK, NOT A SIGN-UP: somebody a fleet's office once vetted, now asking to be contracted directly. */}
+        {ask ? <div class="ctbl__sub">{t('tower.drivers.asks', { vehicle: ask.vehicleClass, plate: ask.plate, country: countryNameOf(ask.country, state.catalogue) })}</div> : null}
+      </td>
+      <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.drivers.col.licence')}</span>
+        <div class="ctbl__mono">{row.licence?.number ?? '—'}</div>
+        <div>{row.licence?.expiresAt ? row.licence.expiresAt.slice(0, 10) : t('tower.papers.noDate')}</div>
+      </td>
+      <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.drivers.col.papers')}</span>{ask ? t('tower.drivers.sent', { date: ask.askedAt.slice(0, 10) }) : row.kyc?.submittedAt ? t('tower.drivers.sent', { date: row.kyc.submittedAt.slice(0, 10) }) : t('tower.drivers.noPapers')}</td>
+      <td>
+        <CheckAndDecide who={`driver~${row.did}`} />
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * 2027-01-01 — THE WAY INTO THE STEPS, one on each row (JoinSteps.tsx), in place of “Let them in” and “Refuse”: with one press nobody had held
+ * the name on the card against the one they signed up with, and the photo is deleted with the decision. The photos stand in the steps too, each
+ * beside what it is held against, and not on the list any more: an ID photo is opened by whoever checks it, and not by whoever passes by.
+ */
+function CheckAndDecide({ who }: { who: string }) {
+  const t = useT();
+  return (
+    <button type="button" class="cbtn cbtn--primary cbtn--sm" data-joining={who} onClick={() => openJoining(who)}>
+      {t('tower.jn.go')}
+      <Icon name="chevronRight" size={16} />
+    </button>
   );
 }
 
@@ -2585,10 +2535,9 @@ function RenewedCard({
   );
 }
 
-function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+function HubApplicationsPanel({ state }: { state: TowerState }) {
   const t = useT();
   const rows = state.hubApplications;
-  const kept = useKeptStore();
 
   return (
     <section class="cons__panel">
@@ -2616,7 +2565,7 @@ function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: 
           </thead>
           <tbody>
             {shown.map((row) => (
-              <HubApplicationRow key={row.mdpId} row={row} state={state} actions={actions} kept={kept} />
+              <HubApplicationRow key={row.mdpId} row={row} state={state} />
             ))}
           </tbody>
         </table>
@@ -2627,75 +2576,31 @@ function HubApplicationsPanel({ state, actions }: { state: TowerState; actions: 
   );
 }
 
-export function HubApplicationRow({ row, state, actions, kept }: { row: HubApplication; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function HubApplicationRow({ row, state }: { row: HubApplication; state: TowerState }) {
   const t = useT();
-  const busy = state.busyId === row.mdpId;
-  const [why, setWhy] = useKept<string | null>(kept, `why:${row.mdpId}`, null);
   // 2026-12-09 (w6-hub round 2) — a hub that signed up from its address goes live on its exact place, as a shop: approval waits for its
-  // own pin (the server refuses the same, MdpService.decidePapers), said before staff press; its pin beside its address, on the map.
+  // own pin (the server refuses the same, MdpService.decidePapers), said before anybody starts.
   const place = hubPlaceOf(row);
-  const needsPin = place.locatedBy === 'address';
-  const places = twoPlacesOf(place);
-
   return (
-    <>
-      <tr>
-        <td>
-          <div class="ctbl__strong">{row.name}</div>
-          <div class="ctbl__sub">
-            {countryNameOf(row.country, state.catalogue)}
-            {row.address ? ` · ${row.address}` : ''}
-            {row.contactPhone ? ` · ${row.contactPhone}` : ''}
-          </div>
-          {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
-          {row.stoppedByStaff ? <SiteStopLine kind="hub" stopped={row.stoppedByStaff} /> : null}
-          <PlacedFromAddressLine row={place} kind="hub" />
-        </td>
-        <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.serves')}</span>{row.zones.join(', ')}</td>
-        <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.papers')}</span>{t('tower.hubs.sent', { date: row.papers.submittedAt.slice(0, 10) })}</td>
-        <td>
-          <span class="twr-clear__act">
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || needsPin} onClick={() => void actions.decideHub(row.mdpId, true)}>
-              {t('tower.approvals.approve')}
-            </button>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
-              {t('tower.approvals.refuse')}
-            </button>
-          </span>
-          {needsPin ? <p class="chint">{t('tower.hubs.needsPin')}</p> : null}
-        </td>
-      </tr>
-      <tr class="ctbl__editor">
-        <td colSpan={4}>
-          <DocumentStrip refs={hubPapersOf(row)} state={state} actions={actions} load={throughDoor(actions, (api, id, v) => api.hubPaperBlob(row.mdpId, id, v))} emptyKey="tower.hubs.nothingToSee" titleKey="tower.hubs.whatTheySent" />
-          {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
-          {why != null ? (
-            <>
-              <label class="cfield">
-                <span class="cfield__label">{t('tower.hubs.whyLabel')}</span>
-                <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-              </label>
-              <span class="twr-clear__act">
-                <button
-                  type="button"
-                  class="cbtn cbtn--danger cbtn--sm"
-                  disabled={busy || !why.trim()}
-                  onClick={() => {
-                    void actions.decideHub(row.mdpId, false, why.trim());
-                    setWhy(null);
-                  }}
-                >
-                  {t('tower.approvals.refuseConfirm')}
-                </button>
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setWhy(null)}>
-                  {t('common.close')}
-                </button>
-              </span>
-            </>
-          ) : null}
-        </td>
-      </tr>
-    </>
+    <tr>
+      <td>
+        <div class="ctbl__strong">{row.name}</div>
+        <div class="ctbl__sub">
+          {countryNameOf(row.country, state.catalogue)}
+          {row.address ? ` · ${row.address}` : ''}
+          {row.contactPhone ? ` · ${row.contactPhone}` : ''}
+        </div>
+        {/* 2026-12-09 — stopped by one of us (w-stop 2): said as the network screen says it, from the same source. */}
+        {row.stoppedByStaff ? <SiteStopLine kind="hub" stopped={row.stoppedByStaff} /> : null}
+        <PlacedFromAddressLine row={place} kind="hub" />
+      </td>
+      <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.serves')}</span>{row.zones.join(', ')}</td>
+      <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.hubs.col.papers')}</span>{t('tower.hubs.sent', { date: row.papers.submittedAt.slice(0, 10) })}</td>
+      <td>
+        <CheckAndDecide who={`hub~${row.mdpId}`} />
+        {place.locatedBy === 'address' ? <p class="chint">{t('tower.hubs.needsPin')}</p> : null}
+      </td>
+    </tr>
   );
 }
 /**
@@ -2954,26 +2859,10 @@ function StalledPanel({ rows }: { rows: StalledRow[] | null }) {
   );
 }
 
-export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+export function ApprovalRowView({ row }: { row: ApprovalRow }) {
   const t = useT();
-  const busy = state.busyId === row.did;
   const docs = documentsOf(row);
-  // Refusing asks WHY before it will go through — the applicant is shown this sentence, and it is the only
-  // thing that tells them what to fix. Approving asks one thing (round 40): the date the trading licence runs to,
-  // read off the licence they sent — without it the licence could never lapse.
-  const [why, setWhy] = useKept<string | null>(kept, `why:${row.did}`, null);
-  const [until, setUntil] = useKept<string | null>(kept, `until:${row.did}`, null);
-  const blocker = until == null ? null : renewalBlocker(until);
-  // 2026-12-09 (w2-shop) — a pick-up point goes live on its exact place: approval waits for the shop's own pin (the server refuses the
-  // same, AgentService.decideKyc). Said before staff press, with the control held, as the Shop app holds its papers' send.
-  const needsPin = placedFromAddress(row);
-  const places = twoPlacesOf(row);
-  // 2026-12-14 — its papers come through the shop's own door: staff who check papers, in the shop's country, while they wait.
-  const client = actions.client();
-  const paperOf = (mediaId: string, variant: 'full' | 'thumb') => (client ? client.api.shopPaperBlob(row.did, mediaId, variant) : Promise.resolve({ data: null, error: 'offline' }));
-
   return (
-    <>
     <tr>
       <td>
         <div class="ctbl__strong">{row.shopName ?? t('tower.network.unnamedShop')}</div>
@@ -2994,85 +2883,11 @@ export function ApprovalRowView({ row, state, actions, kept }: { row: ApprovalRo
         {docs.length ? t('tower.approvals.nDocs', { n: docs.length }) : t('tower.approvals.noDocs')}
       </td>
       <td>
-        <span class="twr-clear__act">
-          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || needsPin} aria-expanded={until != null} onClick={() => { setWhy(null); setUntil(until == null ? '' : null); }}>
-            {t('tower.approvals.approve')}
-          </button>
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => { setUntil(null); setWhy(why == null ? '' : null); }}>
-            {t('tower.approvals.refuse')}
-          </button>
-        </span>
-        {needsPin ? <p class="chint">{t('tower.approvals.needsPin')}</p> : null}
+        <CheckAndDecide who={`shop~${row.did}`} />
+        {/* 2026-12-09 (w2-shop) — a pick-up point goes live on its exact place: approval waits for the shop's own pin. Said before anybody starts. */}
+        {placedFromAddress(row) ? <p class="chint">{t('tower.approvals.needsPin')}</p> : null}
       </td>
     </tr>
-    {/* 2026-12-14 — EVERY PAPER IT SENT, ON THE ROW, as a hub's are (the owner: "fix weaknesses as recommended"): the owner's ID and
-        the shop's front were counted under "Documents" and never shown, and the ID photo was deleted unseen, while the help told the
-        shop staff see them. Open before anybody presses, because this is what the decision is taken on. */}
-    <tr class="ctbl__editor">
-      <td colSpan={5}>
-        <DocumentStrip refs={docs} state={state} actions={actions} load={paperOf} titleKey="tower.approvals.whatTheySent" emptyKey="tower.hubs.nothingToSee" />
-      </td>
-    </tr>
-    {until != null ? (
-      <tr class="is-open ctbl__editor">
-        <td colSpan={5}>
-          {/* The licence is on the row above; a row without one is said here, where its date would be typed. */}
-          {row.kyc?.tradingLicenceRef ? null : <DocumentStrip refs={[]} state={state} actions={actions} titleKey="tower.approvals.whatTheySent" emptyKey="tower.approvals.noLicencePhoto" />}
-          {/* 2026-12-09 (w6-hub round 2) — its own pin beside where its address places it, before staff let it in. */}
-          {places ? <TwoPlacesMap pin={places.pin} address={places.address} townOnly={places.townOnly} /> : null}
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.approvals.licenceUntil')}</span>
-            <input class="cinput" type="date" value={until} disabled={busy} onInput={(e) => setUntil((e.target as HTMLInputElement).value)} />
-          </label>
-          <p class="chint">{t('tower.approvals.licenceHint')}</p>
-          <span class="twr-clear__act">
-            <button
-              type="button"
-              class="cbtn cbtn--primary cbtn--sm"
-              disabled={busy || blocker !== null || needsPin}
-              onClick={() => {
-                void actions.decideApproval(row.did, true, undefined, until);
-                setUntil(null);
-              }}
-            >
-              {t('tower.approvals.approveConfirm')}
-            </button>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setUntil(null)}>
-              {t('common.close')}
-            </button>
-            {blocker && until ? <span class="chint">{t(blocker)}</span> : null}
-          </span>
-        </td>
-      </tr>
-    ) : null}
-    {why != null ? (
-      <tr class="is-open ctbl__editor">
-        <td colSpan={5}>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.approvals.whyLabel')}</span>
-            <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-          </label>
-          <p class="chint">{t('tower.approvals.whyHint')}</p>
-          <span class="twr-clear__act">
-            <button
-              type="button"
-              class="cbtn cbtn--danger cbtn--sm"
-              disabled={busy || !why.trim()}
-              onClick={() => {
-                void actions.decideApproval(row.did, false, why.trim());
-                setWhy(null);
-              }}
-            >
-              {t('tower.approvals.refuseConfirm')}
-            </button>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setWhy(null)}>
-              {t('common.close')}
-            </button>
-          </span>
-        </td>
-      </tr>
-    ) : null}
-    </>
   );
 }
 

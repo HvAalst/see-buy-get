@@ -492,15 +492,6 @@ export interface TowerActions {
   closeDisposal(parcelId: string, reason: string): Promise<void>;
   /** 2026-12-16 — a closed box kept at its hub: what was done with it under the rule, recorded (E8). */
   recordDisposed(parcelId: string, note: string): Promise<void>;
-  /** `reason` is required by the server when refusing — the applicant is shown it. */
-  /** Round 40 — a yes carries the date the shop's trading licence runs to, read off it. */
-  decideApproval(did: string, approve: boolean, reason?: string, licenceExpiresAt?: string): Promise<void>;
-  /** Vet a heavy-registry driver. A refusal carries the reason the driver is shown. */
-  /** `criminalRecordClear` is the vetting staff member's own tick — never the applicant's. */
-  /** `asked`: the row was a driver in no fleet asking to ride for themselves — said so in what the screen confirms. */
-  decideDriver(did: string, approve: boolean, reason?: string, criminalRecordClear?: boolean, asked?: boolean): Promise<void>;
-  /** A hub's papers: approve, or refuse with the reason the hub is shown. */
-  decideHub(mdpId: string, approve: boolean, reason?: string): Promise<void>;
   /** 2026-12-10 (w6-hub round 3) — an approved shop's or hub's changed address, looked at: it waits no more; who, in its staff history. */
   addressSeen(kind: 'shop' | 'hub', id: string): Promise<void>;
   /** 2026-12-10 (w6-hub round 4) — a place whose address changed, asked to drop its own pin (the one-tap pin notice); who, in its staff history. */
@@ -2156,51 +2147,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return;
         }
         setState((s) => ({ ...s, busyId: null, openId: null, queueError: null, done: t('tower.disposal.recorded', { parcel: parcelId }) }));
-        await loadQueues(client);
-      },
-      /** Let a shop in, or refuse it — and a refusal carries the reason the applicant is shown. */
-      decideApproval: async (did: string, approve: boolean, reason?: string, licenceExpiresAt?: string) => {
-        const client = clientRef.current;
-        if (!client) return;
-        setState((s) => ({ ...s, busyId: did, queueError: null }));
-        // Round 40 — a yes notes the date the trading licence runs to, read off it; the server refuses one without.
-        const { error } = await client.api.decideKyc(did, { approve, by: stateRef.current.who?.name, ...(reason ? { reason } : {}), ...(licenceExpiresAt ? { licenceExpiresAt } : {}) });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        setState((s) => ({ ...s, busyId: null, queueError: null, done: approve ? t('tower.approvals.approved') : t('tower.approvals.refused') }));
-        await loadQueues(client);
-      },
-      /**
-       * Vet a heavy-registry driver — the decision that had no screen.
-       *
-       * A refusal carries the reason: the driver is shown it and is the only person who can put it right.
-       */
-      decideDriver: async (did: string, approve: boolean, reason?: string, criminalRecordClear?: boolean, asked?: boolean) => {
-        const client = clientRef.current;
-        if (!client) return;
-        setState((s) => ({ ...s, busyId: did, queueError: null }));
-        const { error } = await client.api.decideDriverKyc(did, { approve, by: stateRef.current.who?.name, ...(reason ? { reason } : {}), ...(criminalRecordClear ? { criminalRecordClear } : {}) });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        const said = asked ? (approve ? 'tower.drivers.askApproved' : 'tower.drivers.askRefused') : approve ? 'tower.drivers.approved' : 'tower.drivers.refused';
-        setState((s) => ({ ...s, busyId: null, queueError: null, done: t(said) }));
-        await loadQueues(client);
-      },
-      /** A hub's papers, looked at: approved, it works from now on; refused, it is shown the reason and sends them again. */
-      decideHub: async (mdpId: string, approve: boolean, reason?: string) => {
-        const client = clientRef.current;
-        if (!client) return;
-        setState((s) => ({ ...s, busyId: mdpId, queueError: null }));
-        const { error } = await client.api.decideHubPapers(mdpId, { approve, ...(reason ? { reason } : {}) });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        setState((s) => ({ ...s, busyId: null, queueError: null, done: t(approve ? 'tower.hubs.approved' : 'tower.hubs.refused') }));
         await loadQueues(client);
       },
       /** 2026-12-10 (w6-hub round 3) — a changed address looked at: by this person's own sign-in; the place is not told, it never waited. */

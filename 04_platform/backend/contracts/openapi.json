@@ -7245,6 +7245,218 @@
         ]
       }
     },
+    "/v1/sbg/joining": {
+      "get": {
+        "operationId": "JoinDesk.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
+    "/v1/sbg/joining/{who}": {
+      "get": {
+        "operationId": "JoinDesk.sheet",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinSheet"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
+    "/v1/sbg/joining/{who}/number": {
+      "post": {
+        "operationId": "JoinDesk.number",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinNumberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinNumberView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The last signs of the number on the card, held against the one on record: the same or not, and never the number itself.",
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
+    "/v1/sbg/joining/{who}/let-in": {
+      "post": {
+        "operationId": "JoinDesk.letIn",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinLetInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
+    "/v1/sbg/joining/{who}/second": {
+      "post": {
+        "operationId": "JoinDesk.second",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinSecondDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
+    "/v1/sbg/joining/{who}/back": {
+      "post": {
+        "operationId": "JoinDesk.back",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "JoinDesk"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/hold": {
       "post": {
         "operationId": "PartnerStaff.hold",
@@ -75898,6 +76110,405 @@
         },
         "required": [
           "stopId"
+        ]
+      },
+      "JoinRow": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waits",
+              "in"
+            ],
+            "type": "string"
+          },
+          "differs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "number",
+                "over",
+                "licence",
+                "place"
+              ]
+            }
+          },
+          "why": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The reader asked for it: somebody else decides."
+          },
+          "second": {
+            "type": "string"
+          },
+          "secondAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "kind",
+          "name",
+          "state",
+          "differs",
+          "why",
+          "by",
+          "at",
+          "yours"
+        ]
+      },
+      "JoinList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoinRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "JoinBack": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at"
+        ]
+      },
+      "JoinLicence": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day as they typed it."
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bike",
+                "motorcycle",
+                "tuktuk",
+                "car",
+                "van",
+                "bus",
+                "truck"
+              ]
+            }
+          }
+        }
+      },
+      "JoinAsk": {
+        "type": "object",
+        "properties": {
+          "vehicleClass": {
+            "enum": [
+              "bike",
+              "motorcycle",
+              "tuktuk",
+              "car",
+              "van",
+              "bus",
+              "truck"
+            ],
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicleClass",
+          "plate",
+          "country"
+        ]
+      },
+      "JoinPlace": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "enum": [
+              "pin",
+              "address"
+            ],
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "addressPlace": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "foundTo": {
+            "enum": [
+              "street",
+              "town"
+            ],
+            "type": "string"
+          },
+          "farKm": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "JoinSheet": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string",
+            "description": "The name of the person, as they typed it at sign-up."
+          },
+          "company": {
+            "type": "string",
+            "description": "The name their invoices carry."
+          },
+          "registration": {
+            "type": "string"
+          },
+          "back": {
+            "description": "Papers of theirs went back before.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JoinBack"
+              }
+            ]
+          },
+          "numberHeld": {
+            "type": "boolean"
+          },
+          "idPhoto": {
+            "type": "string"
+          },
+          "licencePhoto": {
+            "type": "string"
+          },
+          "placePhotos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "licence": {
+            "$ref": "#/components/schemas/JoinLicence"
+          },
+          "ask": {
+            "$ref": "#/components/schemas/JoinAsk"
+          },
+          "place": {
+            "$ref": "#/components/schemas/JoinPlace"
+          },
+          "recordToCheck": {
+            "type": "boolean",
+            "description": "The law of their country asks it, and nobody has checked it yet."
+          },
+          "waits": {
+            "$ref": "#/components/schemas/JoinRow"
+          },
+          "seconds": {
+            "description": "Who else of us can be the second person.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "who",
+          "kind",
+          "name",
+          "numberHeld",
+          "placePhotos",
+          "recordToCheck"
+        ]
+      },
+      "JoinNumberDto": {
+        "type": "object",
+        "properties": {
+          "end": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "end"
+        ]
+      },
+      "JoinNumberView": {
+        "type": "object",
+        "properties": {
+          "same": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "same"
+        ]
+      },
+      "JoinLetInDto": {
+        "type": "object",
+        "properties": {
+          "idValid": {
+            "enum": [
+              "yes",
+              "over",
+              "noDate"
+            ],
+            "type": "string"
+          },
+          "sameName": {
+            "type": "boolean"
+          },
+          "numberEnd": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "licenceSame": {
+            "type": "boolean"
+          },
+          "licenceUntil": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "placeSame": {
+            "type": "boolean"
+          },
+          "recordClear": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "JoinDone": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "in",
+              "waits",
+              "back"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/JoinRow"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "JoinSecondDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When the first of us asked: what was read is what is decided on.",
+            "maxLength": 40
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "JoinBackDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "PartnerHoldDto": {

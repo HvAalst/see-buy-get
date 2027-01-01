@@ -255,7 +255,7 @@ const CLASS_WORDS: Record<VehicleClass, MessageKey> = {
   truck: 'tower.papers.class.truck',
 };
 
-function classWord(c: string, t: Translate): string {
+export function classWord(c: string, t: Translate): string {
   return c in CLASS_WORDS ? t(CLASS_WORDS[c as VehicleClass]) : c;
 }
 

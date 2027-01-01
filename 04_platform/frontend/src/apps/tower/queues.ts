@@ -373,11 +373,6 @@ export function hubPlaceOf(row: Pick<HubApplication, 'locatedBy' | 'location' | 
   return { ...row, locatedBy: row.locatedBy === 'address' ? 'address' : 'pin' };
 }
 
-/** The papers to look at, the licence first: it is what the decision is about. Then the ID, then the premises. */
-export function hubPapersOf(row: Pick<HubApplication, 'papers'>): string[] {
-  return [row.papers.licenceRef, row.papers.idCopyRef, ...row.papers.photoRefs].filter((x): x is string => Boolean(x));
-}
-
 /* ------------------------------------------------------------ riders' ID photos -- */
 
 /**
@@ -680,21 +675,6 @@ export interface DriverApplication {
    * photographs. Approving it makes them a courier with that vehicle; the record check is staff's own, every time.
    */
   courierAsk?: { country: string; vehicleClass: string; plate: string; truckSubtype?: string; idCopyRef: string; licenceCopyRef: string; askedAt: string };
-}
-
-/** The papers on a row: an ask's own photographs when it is an ask, else what was sent for vetting — the licence first. */
-export function applicationPapers(row: Pick<DriverApplication, 'kyc' | 'courierAsk'>): string[] {
-  const from = row.courierAsk ?? row.kyc;
-  return [from?.licenceCopyRef, from?.idCopyRef].filter((x): x is string => Boolean(x));
-}
-
-/**
- * Staff tick the record check on every ask: a fleet's word was for the fleet's driver, not the network's courier. 2026-12-15 —
- * only where the law of the driver's country asks it (E5): elsewhere a driver is let in without it.
- */
-export function needsRecordTick(row: Pick<DriverApplication, 'criminalRecordClear' | 'courierAsk' | 'recordAsked'>): boolean {
-  if (row.recordAsked === false) return false;
-  return !row.criminalRecordClear || Boolean(row.courierAsk);
 }
 
 /* ------------------------------------------------------------- stalled sign-ups -- */

@@ -40,7 +40,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
   const sender = new OutboxPushSender();
   const notifications = new NotificationService(sender);
   const registry = new StaffCountryRegistry();
-  for (const kind of ['flag-subject', 'driver', 'account-move', 'parcel', 'freight', 'id-dispute', 'entity'] as const) registry.register(kind, country);
+  for (const kind of ['flag-subject', 'driver', 'account-move', 'parcel', 'freight', 'id-dispute', 'entity', 'stop-subject'] as const) registry.register(kind, country);
   const open = new Set<string>();
   const live = { consoleOpenFor: (key: string) => open.has(key) } as unknown as LiveService;
   const mail = { send: jest.fn(async () => true) };
@@ -952,6 +952,30 @@ describe('staff notices: their own', () => {
  * staff who may publish it — administrators, of every country, as the publish door is — never to its writer; opening Terms and
  * notices; once published, declined or withdrawn it waits no more: nobody is told of it again, and its notice is settled.
  */
+/*
+ * 2027-01-01 — SOMEBODY WHO ASKS TO JOIN, AND WHOSE PAPERS WERE NOT AS THEY TOLD US (join-desk.service.ts): a second person who checks papers in
+ * that country hears of it at once, never whoever asked, who hears what became of it. Each opens the steps of that one, in one tap.
+ */
+describe('staff notices: letting somebody in waits for a second person', () => {
+  const ODHIS = person('op-odhis', 'Odhis Were', ['vetting'], ['KE']);
+  const WANJA = person('op-wanja', 'Wanja Mugo', ['vetting'], ['KE']);
+  it('the other one who checks papers there is told, and whoever asked hears the answer; both open those steps', async () => {
+    const { svc, bell } = setUp([ODHIS, WANJA, AMINA]);
+    const waits = [{ who: 'shop~did:KE1', country: 'KE', at: '2026-12-04T08:00:00.000Z', first: { name: ODHIS.name, key: operatorKey(ODHIS.operatorId) } }];
+    const answers: Array<Record<string, unknown>> = [];
+    svc.useReads({ joinDesk: { staffWaiting: () => waits, answers: () => answers } } as unknown as Parameters<typeof svc.useReads>[0]);
+    await svc.sweep(T0);
+    expect(bell(WANJA).map((n) => decodeURIComponent(n.link ?? ''))).toEqual(['/?go=approvals&joining=shop~did:KE1']);
+    expect(bell(ODHIS)).toEqual([]);
+    // Decided: it waits no more, and whoever asked hears it, once.
+    waits.length = 0;
+    answers.push({ who: 'shop~did:KE1', at: '2026-12-04T08:20:00.000Z', became: 'in', country: 'KE', staffId: ODHIS.operatorId });
+    await svc.sweep(T0 + 60_000);
+    await svc.sweep(T0 + 120_000);
+    expect(bell(ODHIS).map((n) => n.title)).toEqual(['Whoever you asked a colleague about is in']);
+  });
+});
+
 describe('staff notices: a new Terms version waiting for a second person', () => {
   const HANNAH = person('op-hannah', 'Hannah Achieng', ['admin'], ['*']);
   const GRACE = person('op-grace', 'Grace Kamau', ['admin'], ['KE']);

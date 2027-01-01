@@ -15,8 +15,9 @@ export const STAFF_ROLE_MODULES: readonly TrainingModule[] = [
       id: 'staff.vetting',
       audience: 'staff',
       staffRole: 'vetting',
-      // 2027-01-01 — version 3: stopping somebody goes in six steps, and is looked at again on a day; nobody who passed is asked again.
-      version: 3,
+      // 2027-01-01 — version 3: stopping somebody goes in six steps, and is looked at again on a day; version 4: so does letting somebody in, and
+      // what is not as they told us takes two. Nobody who passed is asked again: the steps say it themselves.
+      version: 4,
       asksAgainFrom: 1,
       minutes: 12,
       pages: [

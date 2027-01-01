@@ -82,6 +82,7 @@ import { UnclaimedService } from './unclaimed.service';
 import { UseHealthService } from './use-health.service';
 import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
+import { JoinDeskService } from './join-desk.service';
 import { StopDeskService } from './stop-desk.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { documentKey } from '../../foundation/documents/documents.types';
@@ -338,6 +339,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() paymentHub?: PaymentHubService,
     // 2027-01-01 — somebody we stopped who answered, or whose day to look again has come.
     @Optional() stopDesk?: StopDeskService,
+    // 2027-01-01 — somebody who asks to join, and something was not the same: a second person decides.
+    @Optional() joinDesk?: JoinDeskService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -396,6 +399,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       idDisputes,
       ratingReviews,
       stopDesk,
+      joinDesk,
       legal,
       paperReports,
       papers,
@@ -721,6 +725,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const [title, text] = NEWCOMER_WORDS[i.says ?? ''] ?? NEWCOMER_WORDS.approved;
       return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens);
     }
+    // 2027-01-01 — who they asked to let in though something was not the same. Who it is stands on the page it opens.
+    if (i.group === 'joined') {
+      const [title, text] = i.says === 'back' ? (['staffNotice.joinBack.title', 'staffNotice.joinBack.body'] as const) : (['staffNotice.joinIn.title', 'staffNotice.joinIn.body'] as const);
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen);
+    }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }
@@ -796,7 +805,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney'): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney' | 'joining'): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
     // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
     // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.

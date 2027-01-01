@@ -256,6 +256,22 @@ export class FleetMoveService {
     return null;
   }
 
+  /**
+   * 2027-01-01 — WHETHER AN ASK TO RIDE FOR THEMSELVES CAN BE SAID YES TO AT ALL: not in a fleet meanwhile, a country we work in, and a plate
+   * that is not on another vehicle. Asked before anything changes, and before a second person is asked for it (join-desk.service.ts).
+   */
+  assertRideAloneCan(driver: FleetDriver): void {
+    const ask = driver.courierAsk;
+    if (!ask) throw refused('INVALID_STATE', said('refuse.fleetMove.hasNotAskedToRide', { displayName: driver.displayName }));
+    const why = this.rideAloneBlockSaid(driver);
+    if (why) throw refused('INVALID_STATE', why);
+    if (!this.drivers.courierCountries().some((c) => c.jurisdiction === ask.country)) {
+      throw refused('FORBIDDEN', said('refuse.fleetMove.theNetworkDoesNotOperate2', { country: ask.country }));
+    }
+    // 2026-11-21 — the plate may have gone onto another vehicle since it was asked.
+    this.vehicles.requirePlateFree(ask.plate);
+  }
+
   /** What it would take, for the sheet that offers it — why not said to its reader (`say`, English by default). Reads only. */
   rideAloneTerms(driverDid: string, say: SayWhy = inEnglish): RideAloneTerms {
     const driver = this.drivers.get(driverDid);
@@ -359,13 +375,7 @@ export class FleetMoveService {
     const recordAsked = criminalRecordAsked(ask.country, 'driver');
     if (recordAsked && !input.criminalRecordClear) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.tickThatYouCheckedTheir'));
     if (driver.licence.expiresAt && Date.parse(driver.licence.expiresAt) <= now) throw refused('APPROVAL_BLOCKED', said('refuse.fleetMove.cannotApproveTheDrivingLicence'));
-    const why = this.rideAloneBlockSaid(driver);
-    if (why) throw refused('INVALID_STATE', why);
-    if (!this.drivers.courierCountries().some((c) => c.jurisdiction === ask.country)) {
-      throw refused('FORBIDDEN', said('refuse.fleetMove.theNetworkDoesNotOperate2', { country: ask.country }));
-    }
-    // 2026-11-21 — the plate may have gone onto another vehicle since it was asked: refused before anything changes.
-    this.vehicles.requirePlateFree(ask.plate);
+    this.assertRideAloneCan(driver);
     const vehicle = this.vehicles.register({ plate: ask.plate, vehicleClass: ask.vehicleClass, ...(ask.truckSubtype ? { truckSubtype: ask.truckSubtype } : {}), ...(ask.energy ? { energy: ask.energy } : {}), managerDid: undefined, ownerType: 'driver_owned', ownerName: driver.displayName, ownerDriverDid: driverDid, country: ask.country } as never);
     this.drivers.recordCourierCheck(driverDid, { at: ask.askedAt, ...(input.by ? { by: input.by } : {}) }, now, recordAsked && Boolean(input.criminalRecordClear));
     this.drivers.rideAlone(driverDid, ask.country);

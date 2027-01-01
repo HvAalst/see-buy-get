@@ -16,7 +16,8 @@ export const STAFF_SHOP_RECORD: TrainingModule = {
     staffRole: 'vetting',
     // 2 (2026-12-15): a criminal record asked only where the country's law asks it, of shops, hubs and drivers apart (E5).
     // Asked again: what a row shows, and when a driver may be let in without a tick, changed.
-    version: 2,
+    // 3 (2027-01-01): the papers are looked at in steps, each beside what they told us, and what is not the same takes two. Nobody is asked again.
+    version: 3,
     asksAgainFrom: 2,
     minutes: 12,
     pages: [
@@ -51,6 +52,7 @@ export const STAFF_SHOP_RECORD: TrainingModule = {
       { id: 'askalways', options: ['no', 'fleet', 'yes'], right: 'yes' },
       { id: 'undo', options: ['no', 'yes', 'second'], right: 'no' },
       { id: 'two', options: ['second', 'admin', 'one'], right: 'one' },
+      { id: 'othername', options: ['alone', 'two', 'change'], right: 'two' },
       { id: 'counter', options: ['queue', 'nowhere', 'papers'], right: 'nowhere' },
     ],
     draw: 10,

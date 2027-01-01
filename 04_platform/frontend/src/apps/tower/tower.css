@@ -347,6 +347,17 @@
   cursor: zoom-in;
 }
 
+/* 2027-01-01 — one photo read where it stands, beside what it is held against (JoinSteps.tsx). */
+.twr-evidence__shot--large {
+  width: min(100%, 440px);
+}
+
+.twr-evidence__shot--large .twr-evidence__img {
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+}
+
 .twr-evidence__shot:hover {
   border-color: var(--org);
 }

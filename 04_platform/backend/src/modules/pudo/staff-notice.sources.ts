@@ -40,7 +40,7 @@ export interface SourceRow {
    */
   opens?: string;
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one (WaitingItem.as). */
-  as?: 'partnermoney';
+  as?: 'partnermoney' | 'joining';
   /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
   alone?: boolean;
   /** 2026-12-29 — which of its group's sentences says it (WaitingItem.says). */
@@ -111,6 +111,11 @@ export interface NoticeReads {
   ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
   /** 2027-01-01 — somebody we stopped who answered (for somebody else than whoever stopped them), or whose day to look again has come. */
   stopDesk?: { staffWaiting(now?: number): Array<{ who: string; stopId: string; what: 'answer' | 'look'; at: string; country?: string; first?: First }> };
+  /** 2027-01-01 — who waits for a second person before they are let in, and what became of it, to whoever asked (join-desk.service.ts). */
+  joinDesk?: {
+    staffWaiting(): Array<{ who: string; at: string; country?: string; first: First }>;
+    answers(now?: number): Array<{ who: string; at: string; became: 'in' | 'back'; country?: string; staffId: string }>;
+  };
   /** 2026-12-30 — what a legal adviser wrote that none of us dealt with (legal.service.ts). */
   legal?: { staffWaiting(): Array<{ entryId: string; questionId: string; countries: string[] }> };
   paperReports?: { staffWaiting(): Array<{ caseId: string; entityId: string; first?: First }> };
@@ -215,6 +220,8 @@ export interface NoticeReads {
 export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   const out: StaffNoticeSource[] = [];
   const add = (source: Maybe<StaffNoticeSource>) => source && out.push(source);
+  // 2027-01-01 — somebody who waits for a second person is told to others at once (`joining-second`), and is not one of those who wait to be looked at.
+  const asked = (who: string): boolean => Boolean(r.joinDesk?.staffWaiting().some((w) => w.who === who));
 
   // Cases: the critical ones nobody has taken at once (a unit held under the tamper protocol among them), those of high priority once
   // nobody took them in time (2026-12-29), the rest hourly.
@@ -275,11 +282,11 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   // and a badge photo a driver said is not them, at once.
   if (r.agents) {
     const agents = r.agents;
-    add({ key: 'shops', route: 'GET sbg/agents/kyc-queue', group: 'joining', screen: 'approvals', read: () => agents.kycQueue().map((a) => ({ id: `shop:${a.did}`, country: a.country })) });
+    add({ key: 'shops', route: 'GET sbg/agents/kyc-queue', group: 'joining', screen: 'approvals', read: () => agents.kycQueue().filter((a) => !asked(`shop~${a.did}`)).map((a) => ({ id: `shop:${a.did}`, country: a.country, opens: `shop~${a.did}`, as: 'joining' as const })) });
   }
   if (r.drivers) {
     const drivers = r.drivers;
-    add({ key: 'drivers', route: 'GET sbg/fleet/drivers/kyc-queue', group: 'joining', screen: 'approvals', read: () => drivers.kycQueue().map((d) => ({ id: `driver:${d.did}`, recordId: d.did })) });
+    add({ key: 'drivers', route: 'GET sbg/fleet/drivers/kyc-queue', group: 'joining', screen: 'approvals', read: () => drivers.kycQueue().filter((d) => !asked(`driver~${d.did}`)).map((d) => ({ id: `driver:${d.did}`, recordId: d.did, opens: `driver~${d.did}`, as: 'joining' as const })) });
     add({ key: 'rider-ids', route: 'GET sbg/fleet/drivers/id-photos', at: 'items', group: 'joining', screen: 'approvals', read: () => drivers.idPhotoQueue().map((d) => ({ id: `rider:${d.did}`, recordId: d.did })) });
     add({
       key: 'badge-photos',
@@ -332,7 +339,7 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   if (r.hubs) {
     const hubs = r.hubs;
-    add({ key: 'hubs', route: 'GET sbg/hub-papers', group: 'joining', screen: 'approvals', read: () => hubs.papersQueue().map((m) => ({ id: `hub:${m.mdpId}`, country: m.country })) });
+    add({ key: 'hubs', route: 'GET sbg/hub-papers', group: 'joining', screen: 'approvals', read: () => hubs.papersQueue().filter((m) => !asked(`hub~${m.mdpId}`)).map((m) => ({ id: `hub:${m.mdpId}`, country: m.country, opens: `hub~${m.mdpId}`, as: 'joining' as const })) });
   }
   // 2026-12-10 (w6-hub round 3) — an approved shop or hub changed its address: it keeps working, and its country's staff who vet
   // places look at it, hourly with the rest of Joining the network. A later change is its own moment, so it is told again.
@@ -567,6 +574,27 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
           opens: w.who,
           ...(w.what === 'answer' ? { group: 'second' as const, notFor: not(w.first) } : {}),
         })),
+    });
+  }
+  // 2027-01-01 — SOMEBODY WHO ASKS TO JOIN, AND SOMETHING IS NOT THE SAME (join-desk.service.ts): told at once to somebody else than whoever
+  // asked, opening their steps at the second person; and what became of it, once, to whoever asked.
+  if (r.joinDesk) {
+    const desk = r.joinDesk;
+    add({
+      key: 'joining-second',
+      route: 'GET sbg/joining',
+      at: 'items',
+      group: 'second',
+      screen: 'approvals',
+      read: () => desk.staffWaiting().map((w) => ({ id: `join:${w.who}:${w.at}`, recordId: w.who, ...(w.country ? { country: w.country } : {}), opens: w.who, as: 'joining' as const, notFor: not(w.first) })),
+    });
+    add({
+      key: 'joined',
+      route: 'GET sbg/joining',
+      at: 'items',
+      group: 'joined',
+      screen: 'approvals',
+      read: (now) => desk.answers(now).map((a) => ({ id: `joined:${a.who}:${a.at}`, recordId: a.who, ...(a.country ? { country: a.country } : {}), onlyFor: [a.staffId], alone: true, says: a.became })),
     });
   }
   // 2026-12-30 — a legal adviser wrote a remark or proposed an answer: read by every working role, dealt with by administration.

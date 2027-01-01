@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   answersLine,
-  applicationPapers,
-  needsRecordTick,
   disposalNotYet,
   carrierBearsLine,
   CLAIM_SLOW_DAYS,
@@ -14,7 +12,6 @@ import {
   coverLine,
   daysWaiting,
   documentsOf,
-  hubPapersOf,
   missingWords,
   money,
   shelfSlots,
@@ -250,24 +247,7 @@ describe('FP8 — what the carrier bears of an award', () => {
   });
 });
 
-/** A driver in no fleet asking to ride for themselves: the papers are the ask’s own, and the record check is staff’s every time. */
-describe('an ask to ride for themselves, on the driver applications row', () => {
-  const ask = { country: 'KE', vehicleClass: 'van', plate: 'KVAN 1', idCopyRef: 'med_ask_id', licenceCopyRef: 'med_ask_lic', askedAt: '2026-10-15T08:00:00.000Z' };
-  it('shows the ask’s own photographs, the licence first — not the ones a fleet once sent', () => {
-    expect(applicationPapers({ kyc: { idCopyRef: 'fleet-id', licenceCopyRef: 'fleet-lic' }, courierAsk: ask })).toEqual(['med_ask_lic', 'med_ask_id']);
-    expect(applicationPapers({ kyc: { idCopyRef: 'id', licenceCopyRef: 'lic' } })).toEqual(['lic', 'id']);
-    expect(applicationPapers({})).toEqual([]);
-  });
-  it('asks staff to tick the record check on an ask even where a fleet once said it was clear', () => {
-    expect(needsRecordTick({ criminalRecordClear: true, courierAsk: ask })).toBe(true);
-    expect(needsRecordTick({ criminalRecordClear: true })).toBe(false);
-    expect(needsRecordTick({ criminalRecordClear: false })).toBe(true);
-  });
-  it('asks no record tick where the law of the driver’s country asks no driver’s record (E5)', () => {
-    expect(needsRecordTick({ criminalRecordClear: false, recordAsked: false })).toBe(false);
-    expect(needsRecordTick({ criminalRecordClear: true, courierAsk: ask, recordAsked: false })).toBe(false);
-    expect(needsRecordTick({ criminalRecordClear: false, recordAsked: true })).toBe(true);
-  });
+describe('a joining shop’s own answers, and a parcel nobody collects', () => {
   it('says nothing of a shop owner’s record where the law of the shop’s country asks none (E5)', () => {
     expect(answersLine({ requirements: { criminalRecordClear: false }, openingHours: {}, recordAsked: false }, t)).not.toContain('tower.approvals.record');
     expect(answersLine({ requirements: { criminalRecordClear: true }, openingHours: {}, recordAsked: true }, t)).toContain('tower.approvals.recordDeclared');
@@ -287,12 +267,6 @@ describe('an ask to ride for themselves, on the driver applications row', () => 
     // 2026-12-15 (E6) — four long days and three short: below a shop's least, said with how many such days it has.
     const four = { ...every, fri: { open: '09:00', close: '16:59' }, sat: null, sun: { open: '10:00', close: '14:00' } };
     expect(answersLine({ requirements: {}, openingHours: four }, t)).toContain('tower.approvals.hoursBelow(has=4,days=5,hours=8)');
-  });
-});
-
-describe('hubPapersOf — what a member of staff looks at before letting a hub work', () => {
-  it('puts the licence first, then the ID, then the premises', () => {
-    expect(hubPapersOf({ papers: { idCopyRef: 'id', licenceRef: 'licence', photoRefs: ['front', 'yard'], submittedAt: '2026-10-21T08:00:00.000Z' } })).toEqual(['licence', 'id', 'front', 'yard']);
   });
 });
 

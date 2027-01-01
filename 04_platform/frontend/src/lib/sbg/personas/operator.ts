@@ -1367,6 +1367,16 @@ export function createOperatorApi(sbg: SbgClient) {
     endPause: (did: string, reviewId: string, reason: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/lift', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
     /**
+     * 2027-01-01 — LETTING SOMEBODY IN (backend join-desk.types.ts): who waits for a second person or came in through one, what there is to hold
+     * their photos against, whether the last signs of a number are the same, and the three ends of it. `who` is `kind~id`.
+     */
+    joining: () => sbg.request((c) => c.GET('/v1/sbg/joining', {})),
+    whoJoins: (who: string) => sbg.request((c) => c.GET('/v1/sbg/joining/{who}', { params: { path: { who } } })),
+    sameNumberAs: (who: string, end: string) => sbg.request((c) => c.POST('/v1/sbg/joining/{who}/number', { params: { path: { who } }, body: { end } })),
+    letIn: (who: string, body: components['schemas']['JoinLetInDto']) => sbg.request((c) => c.POST('/v1/sbg/joining/{who}/let-in', { params: { path: { who } }, body })),
+    letInSecond: (who: string, body: components['schemas']['JoinSecondDto']) => sbg.request((c) => c.POST('/v1/sbg/joining/{who}/second', { params: { path: { who } }, body })),
+    sendPapersBack: (who: string, body: components['schemas']['JoinBackDto']) => sbg.request((c) => c.POST('/v1/sbg/joining/{who}/back', { params: { path: { who } }, body })),
+    /**
      * 2027-01-01 — THE STOP DESK (backend stop-desk.types.ts): who can be stopped, what stands there now, the number to call, the stop, and what
      * is decided on it afterwards. `who` is `kind~id`. What they read is `reason`, word for word; the rest staff alone read.
      */
@@ -1612,9 +1622,6 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     driverKycQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/kyc-queue', {})),
 
-    decideDriverKyc: (did: string, body: { approve: boolean; by?: string; reason?: string; criminalRecordClear?: boolean }) =>
-      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/kyc-decision', { params: { path: { did } }, body: body as never })),
-
     /**
      * A FLEET IS SET UP BY STAFF: it does not sign itself up. Every fleet and where it stands; register one; put its
      * four papers on record (ids of pictures this member of staff uploaded); approve or send back — by somebody
@@ -1768,9 +1775,6 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id', { params: { path: { did } }, body })),
     confirmRenewedId: (did: string, body: { idNumber: string; foreignDocument?: boolean; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/renewed-id/confirm', { params: { path: { did } }, body })),
-    decideHubPapers: (mdpId: string, body: { approve: boolean; reason?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/papers-decision', { params: { path: { id: mdpId } }, body })),
-
     /**
      * Shops that started joining and STOPPED — a chase list, not a queue.
      *
@@ -1780,12 +1784,6 @@ export function createOperatorApi(sbg: SbgClient) {
      * not be padded with people who are waiting on themselves.
      */
     unfinishedSignups: () => sbg.request((c) => c.GET('/v1/sbg/agents/unfinished', {})),
-
-    /** Let a shop in, or refuse it. */
-    /** `reason` is REQUIRED by the server when refusing: the applicant is shown it, and a refusal they
-     *  cannot act on leaves them exactly where saying nothing did. */
-    decideKyc: (did: string, body: { approve: boolean; by?: string; reason?: string; licenceExpiresAt?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/kyc-decision', { params: { path: { did } }, body: body as never })),
 
     /** Round 40 — the date a shop's trading licence runs to, read off it (the renewed one it sent, or the one on record). */
     recordShopLicence: (did: string, body: { expiresAt: string; by?: string }) =>

@@ -22,6 +22,7 @@ const ME = 'Amina W.';
 const FLEET = 'Kilima Movers';
 const DRIVER = 'Amos K.';
 const SHOP = 'Duka la Amani';
+const OWNER = 'Grace Wanjiru';
 const PARCEL = 'TRY001';
 const nothing = () => undefined;
 
@@ -188,56 +189,54 @@ function PaperVerify() {
 
 /* ---------------------------------------------------------------------------------------------------- vetting -- */
 
-/** "Letting a shop in": the shop's row with the papers it sent, "Let them in" pressed, the licence's last day typed as read (QueuesScreen, ApprovalRowView). */
+/** One of two or three answers to a question, as the steps show them: what was chosen has its check mark (GuidedSteps, Choice). */
+function Answer({ on, name, is }: { on?: boolean; name: string; is: string }) {
+  return (
+    <button type="button" class={`twr-choice${on ? ' twr-choice--on' : ''}`} onClick={nothing}>
+      <span class="twr-choice__t">
+        {on ? <Icon name="check" size={18} /> : null}
+        {name}
+      </span>
+      <span>{is}</span>
+    </button>
+  );
+}
+
+/** "Letting a shop in": the first of the steps, the owner's card held against what they told us (JoinSteps, CardPart). */
 function LetIn() {
   const t = useT();
   return (
     <Screen>
       <section class="cons__panel">
         <div class="cons__panelhead">
-          <span class="cons__panelt">{t('tower.approvals.title')}</span>
+          <span class="cons__panelt">{t('tower.jn.titleOf', { name: SHOP })}</span>
         </div>
-        <div>
-          <div class="ctbl__strong">{SHOP}</div>
-          <div class="ctbl__sub">Kibera</div>
-        </div>
+        <h3 class="cons__sub">{t('tower.jn.card')}</h3>
         <dl class="cons__facts">
           <div class="cons__fact">
-            <dt class="cons__factk">{t('tower.approvals.col.shelf')}</dt>
-            <dd class="cons__factv">{t('tower.approvals.slots', { n: 24 })}</dd>
-          </div>
-          <div class="cons__fact">
-            <dt class="cons__factk">{t('tower.approvals.col.docs')}</dt>
-            <dd class="cons__factv">{t('tower.approvals.nDocs', { n: 3 })}</dd>
+            <dt class="cons__factk">{t('tower.jn.f.person')}</dt>
+            <dd class="cons__factv">{OWNER}</dd>
           </div>
         </dl>
-        <div class="twr-panelend">
-          <button type="button" class="cbtn cbtn--primary cbtn--sm" aria-expanded="true" onClick={nothing}>
-            {t('tower.approvals.approve')}
-          </button>
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
-            {t('tower.approvals.refuse')}
-          </button>
-        </div>
         <div>
-          <p class="chint">{t('tower.approvals.whatTheySent')}</p>
+          <p class="chint">{t('tower.jn.card.photo')}</p>
           <div class="cons__shots">
             <Shot icon="badge" />
-            <Shot icon="person" />
-            <Shot icon="home" />
           </div>
         </div>
+        <p class="cfield__label">{t('tower.jn.name.q', { person: OWNER })}</p>
+        <Answer on name={t('common.yes')} is={t('tower.jn.name.yes')} />
+        <Answer name={t('common.no')} is={t('tower.jn.name.no')} />
         <label class="cfield">
-          <span class="cfield__label">{t('tower.approvals.licenceUntil')}</span>
-          <input class="cinput" type="date" value="2027-06-30" readOnly />
+          <span class="cfield__label">{t('tower.jn.number')}</span>
+          <input class="cinput" dir="ltr" value="4417" readOnly />
         </label>
-        <p class="chint">{t('tower.approvals.licenceHint')}</p>
+        <p class="twr-done">
+          <Icon name="check" size={16} /> {t('tower.jn.number.same')}
+        </p>
         <div class="twr-panelend">
           <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={nothing}>
-            {t('tower.approvals.approveConfirm')}
-          </button>
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
-            {t('common.close')}
+            {t('common.next')}
           </button>
         </div>
       </section>
@@ -282,10 +281,8 @@ function ShopKit() {
         </dl>
         <div class="twr-panelend">
           <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={nothing}>
-            {t('tower.approvals.approve')}
-          </button>
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
-            {t('tower.approvals.refuse')}
+            {t('tower.jn.go')}
+            <Icon name="chevronRight" size={16} />
           </button>
         </div>
       </section>
@@ -293,47 +290,28 @@ function ShopKit() {
   );
 }
 
-/** "Drivers: the record check is a tick of yours": a courier's row, not cleared, "Let them in" held until the tick (QueuesScreen, DriverApplicationRow). */
+/** "Drivers: the record check is a tick of yours": its own step, and the way on held until the tick (JoinSteps, RecordPart). */
 function DriverTick() {
   const t = useT();
   return (
     <Screen>
       <section class="cons__panel">
         <div class="cons__panelhead">
-          <span class="cons__panelt">{t('tower.drivers.title')}</span>
-          <span class="ctbl__sub">{t('tower.drivers.count', { n: 1 })}</span>
+          <span class="cons__panelt">{t('tower.jn.titleOf', { name: DRIVER })}</span>
         </div>
-        <div>
-          <div class="ctbl__strong">{DRIVER}</div>
-          <div class="ctbl__sub">{`heavy · KE · ${t('tower.drivers.recordNotClear')}`}</div>
-        </div>
-        <dl class="cons__facts">
-          <div class="cons__fact">
-            <dt class="cons__factk">{t('tower.drivers.col.licence')}</dt>
-            <dd class="cons__factv">DL-558213 · 2029-03-31</dd>
-          </div>
-          <div class="cons__fact">
-            <dt class="cons__factk">{t('tower.drivers.col.papers')}</dt>
-            <dd class="cons__factv">{t('tower.drivers.sent', { date: '2026-12-13' })}</dd>
-          </div>
-        </dl>
-        <div>
-          <p class="chint">{t('tower.drivers.whatTheySent')}</p>
-          <div class="cons__shots">
-            <Shot icon="badge" />
-            <Shot icon="badge" />
-          </div>
-        </div>
+        <h3 class="cons__sub">{t('tower.jn.record')}</h3>
+        <p>{t('tower.jn.record.lede', { country: country('KE') })}</p>
         <label class="cfield cfield--check">
           <input type="checkbox" checked={false} onChange={nothing} />
           <span>{t('tower.drivers.recordCleared')}</span>
         </label>
+        <p class="chint">{t('tower.jn.wants.record')}</p>
         <div class="twr-panelend">
           <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled onClick={nothing}>
-            {t('tower.approvals.approve')}
+            {t('common.next')}
           </button>
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={nothing}>
-            {t('tower.approvals.refuse')}
+            {t('common.back')}
           </button>
         </div>
       </section>

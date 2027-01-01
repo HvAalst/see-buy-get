@@ -11,7 +11,7 @@ import { Mdp } from './pudo.types';
 import { hubShown } from './site-shown';
 import { SelfBillingService } from './self-billing.service';
 import { pinApartOf } from './shop-set-up';
-import { staffOf } from './staff-of';
+import { staffOf, throughTheSteps } from './staff-of';
 
 /**
  * A HUB IS VETTED BEFORE IT WORKS (the ISO 28000 check: "hubs are not vetted at all"), the way a shop is: it sends a copy
@@ -81,6 +81,7 @@ export class HubVettingController {
   @Roles('operator')
   @Post('mdps/:id/papers-decision')
   decide(@Param('id') id: string, @Body() dto: HubPapersDecisionDto, @Actor() actor: IntrospectionResult): Mdp {
+    throughTheSteps(dto.approve);
     return this.mdps.decidePapers(id, dto.approve, staffOf(actor).name, dto.reason);
   }
 }

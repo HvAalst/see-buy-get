@@ -209,6 +209,24 @@ export function useOpenStopFromLink<S extends string>(offered: readonly S[], go:
 }
 
 /**
+ * 2027-01-01 — A NOTICE ABOUT SOMEBODY WHO ASKS TO JOIN OPENS THEIR STEPS (they wait for one of us, or for a second person):
+ * `?go=approvals&joining=shop~<did>` opens Joining the network at that one. Only for somebody offered that screen; anybody else is left where
+ * they are.
+ */
+export function useOpenJoiningFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (who: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('approvals' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('joining', (who) => {
+      latest.current.open(who);
+      latest.current.go('approvals' as S);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */
