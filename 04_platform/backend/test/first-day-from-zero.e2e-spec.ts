@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import request from 'supertest';
+import { allTheSame, joiningAt } from './let-in';
 import { MAIL_SENDER, OutgoingMail } from '../src/foundation/mail/mail.types';
 import { OutgoingSms, SMS_SENDER } from '../src/foundation/sms/sms.types';
 import { totpCode, totpStep } from '../src/foundation/auth/totp';
@@ -256,6 +257,7 @@ describe('the first day of a new installation, as it would be live', () => {
     did: string;
     token: string;
     phone: string;
+    nationalId: string;
   }
   /**
    * A shop joins the way a shopkeeper does: a code texted to their phone, then the form. Nothing hands the code back —
@@ -292,7 +294,7 @@ describe('the first day of a new installation, as it would be live', () => {
           },
         }),
     );
-    return { did: account.did, token: account.token.access_token, phone };
+    return { did: account.did, token: account.token.access_token, phone, nationalId: `KE-ID-${slug}` };
   };
   let mamaSarah: Shop;
   let riverside: Shop;
@@ -346,12 +348,16 @@ describe('the first day of a new installation, as it would be live', () => {
         const second = await http().post(`${own}/submit-kyc`).set(bearer(shop.token)).send(again);
         expect([second.status, second.body.code]).toEqual([400, 'INVALID_STATE']);
       }
-      // A shop cannot approve itself.
-      await must(http().post(`${own}/kyc-decision`).set(bearer(shop.token)).send({ approve: true }), 403);
+      // A shop cannot let itself in, and nobody is let in with one press any more (2027-01-01): what the card, the licence and the place say
+      // is held against what they told us.
+      const same = allTheSame(shop.nationalId);
+      await must(http().post(joiningAt('shop', shop.did)).set(bearer(shop.token)).send(same), 403);
+      const pressed = await http().post(`${own}/kyc-decision`).set(bearer(amina)).send({ approve: true, licenceExpiresAt: '2099-12-31' });
+      expect([pressed.status, pressed.body.code]).toEqual([400, 'INVALID_STATE']);
       // Round 40 — staff note the date its trading licence runs to, read off the licence: without it, no approval.
-      const undated = await http().post(`${own}/kyc-decision`).set(bearer(amina)).send({ approve: true });
-      expect([undated.status, undated.body.code, undated.body.params?.field]).toEqual([400, 'FIELD_REQUIRED', 'licenceExpiresAt']);
-      await must(http().post(`${own}/kyc-decision`).set(bearer(amina)).send({ approve: true, licenceExpiresAt: '2099-12-31' }));
+      const undated = await http().post(joiningAt('shop', shop.did)).set(bearer(amina)).send({ ...same, licenceUntil: undefined });
+      expect([undated.status, undated.body.code, undated.body.params?.field]).toEqual([400, 'FIELD_REQUIRED', 'licenceUntil']);
+      expect(await must(http().post(joiningAt('shop', shop.did)).set(bearer(amina)).send(same), 200)).toEqual({ state: 'in' });
       expect((await must(http().get(own).set(bearer(shop.token)), 200)).licence).toMatchObject({ expiresAt: '2099-12-31', copyRef: tradingLicenceRef });
       // Approved, it reads its security declaration and signs it from its own sign-in: nothing is taken in until it has.
       const declaration = await must(http().get('/v1/sbg/declarations/mine').set(bearer(shop.token)), 200);

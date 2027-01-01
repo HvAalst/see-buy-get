@@ -480,18 +480,6 @@
 .twr-spark__posted { background: var(--blue); }
 .twr-spark__claimed { background: var(--ok); }
 
-.twr-done {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 16px 0;
-  padding: 8px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--ok-light);
-  color: var(--ok);
-  font-weight: 600;
-}
-
 /* 2026-12-24 — Exchange rates: the rate itself the largest thing on its row; what is wrong with it said in words with a bar beside them;
    and what a colleague asked for, with its buttons, a block of its own under it. */
 .twr-fxrate {
@@ -2310,37 +2298,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
-}
-
-.twr-choice {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--bd);
-  border-radius: var(--r-ctl);
-  background: var(--bg);
-  color: var(--tx);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.twr-choice:disabled {
-  cursor: default;
-}
-
-.twr-choice .chint {
-  margin: 0;
-}
-
-.twr-choice__t {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--c-fs-lg);
-  font-weight: 700;
-  color: var(--navy);
 }
 
 /* Something that is not in order yet, with the way to where it is put right (countryStepCtx.tsx). */

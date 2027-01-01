@@ -2096,6 +2096,54 @@ details .tdiff {
   font-size: var(--c-fs-sm);
 }
 
+/* 2027-01-01 — one of a few ways, and something that is done: the steps of the console draw them, and so do the pictures of its lessons. */
+.twr-choice {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.twr-choice:disabled {
+  cursor: default;
+}
+
+.twr-choice .chint {
+  margin: 0;
+}
+
+.twr-choice__t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--c-fs-lg);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.twr-choice--on {
+  border-color: var(--navy);
+}
+
+.twr-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--ok-light);
+  color: var(--ok);
+  font-weight: 600;
+}
+
 /*
  * IT WRAPS. A select, a text box and a button in one unwrapping flex row is a row that runs off the right of a phone —
  * which is what it did, with the select clipped mid-word and the button past the edge. Nothing in here has a useful
