@@ -362,7 +362,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       copies: copies ? { toTell: (now: number) => copies.toTell(now) } : undefined,
       appHealth: health ? { toTell: (now: number) => health.toTell(now) } : undefined,
       invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
-      fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now) } : undefined,
+      fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now), answers: (now: number) => fxRates.answers(now) } : undefined,
       priceCards: priceCards ? { staffWaiting: () => priceCards.staffWaiting() } : undefined,
       businesses,
       licences,

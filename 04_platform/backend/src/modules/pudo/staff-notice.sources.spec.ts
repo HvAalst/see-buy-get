@@ -68,7 +68,7 @@ const EVERY: Required<NoticeReads> = {
   partnerMail: { late: none },
   partnerLines: { contactWaiting: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
-  fxRates: { staffWaiting: none, toLookAt: none },
+  fxRates: { staffWaiting: none, toLookAt: none, answers: none },
   // 2026-12-31 — a country's price card waiting for a second person.
   priceCards: { staffWaiting: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.

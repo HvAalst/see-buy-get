@@ -4,6 +4,7 @@ import { OperatorAccountService, operatorKey } from '../../foundation/entity/ope
 import type { MailService } from '../../foundation/mail/mail.service';
 import type { CorridorService } from './corridor.service';
 import type { DriverService } from './driver.service';
+import { ExchangeRatesService } from './exchange-rates.service';
 import type { LiveService } from './live.service';
 import type { MdpService } from './mdp.service';
 import { NotificationService } from './notification.service';
@@ -125,6 +126,22 @@ describe('staff notices: who is told', () => {
     a.svc.useReads({ partnerAccounts: { staffWaiting: () => [{ entityId: 'partner-bg-sofia', country: 'BG', at: '2026-12-04T09:00:00Z' }] }, partnerKeys: { staffWaiting: () => [] } });
     await a.svc.sweep(T0);
     for (const p of [SARA, OMAR]) expect(a.bell(p)[0]).toMatchObject({ link: '/?go=companies&partnermoney=partner-bg-sofia' });
+  });
+
+  it('2027-01-01 — whoever asked for an exchange rate is told what became of it, by the service as it is put together: it was built and never connected', async () => {
+    const SARA = person('op-sara', 'Sara Lemma', ['money'], ['*']);
+    const OMAR = person('op-omar', 'Omar Said', ['money'], ['*']);
+    const notifications = new NotificationService(new OutboxPushSender());
+    const staff = { onStaff: () => [SARA, OMAR] } as unknown as OperatorAccountService;
+    const fxRates = { staffWaiting: () => [], toLookAt: () => [], answers: () => [{ currency: 'KES', at: '2026-12-04T09:00:00.000Z', used: true, staffId: SARA.operatorId }] };
+    // The constructor's own order, never a place counted by hand; no stand-in for what it reads (useReads).
+    const made = (Reflect.getMetadata('design:paramtypes', StaffNoticeService) as unknown[]).map((type) => (type === NotificationService ? notifications : type === OperatorAccountService ? staff : type === ExchangeRatesService ? fxRates : undefined));
+    const svc = new StaffNoticeService(...(made as ConstructorParameters<typeof StaffNoticeService>));
+    await svc.sweep(T0);
+    const bell = (p: StaffPerson) => notifications.inboxFor(operatorKey(p.operatorId), 50);
+    expect(bell(SARA)).toHaveLength(1);
+    expect(bell(SARA)[0]).toMatchObject({ link: '/?go=fxrates&rate=KES' });
+    expect(bell(OMAR)).toEqual([]);
   });
 
   it('2026-12-17 (q4 2) — a closed box waiting long opens its row of Awaiting disposal in one tap; two boxes, the screen', async () => {

@@ -195,7 +195,7 @@ export interface NoticeReads {
     staffWaiting(): Array<{ currency: string; at: string; first: First }>;
     toLookAt(now: number): Array<{ currency: string; why: 'held' | 'old' | 'ended' | 'drifted' }>;
     /** 2027-01-01 — what became of a rate asked for, to whoever asked. */
-    answers?(now: number): Array<{ currency: string; at: string; used: boolean; staffId: string }>;
+    answers(now: number): Array<{ currency: string; at: string; used: boolean; staffId: string }>;
   };
   /** 2026-12-31 — a country's price card made ready, waiting for a second person (price-card.service.ts). */
   priceCards?: { staffWaiting(): Array<{ entityId: string; country: string; version: number; at: string; first?: First }> };
@@ -795,7 +795,7 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       ...place,
       key: 'fxRatesAnswered',
       group: 'rateanswered',
-      read: (now) => (rates.answers?.(now) ?? []).map((a) => ({ id: `fxanswer:${a.currency}:${a.at}`, currency: a.currency, opens: a.currency, onlyFor: [a.staffId], alone: true, says: a.used ? 'used' : 'declined' })),
+      read: (now) => rates.answers(now).map((a) => ({ id: `fxanswer:${a.currency}:${a.at}`, currency: a.currency, opens: a.currency, onlyFor: [a.staffId], alone: true, says: a.used ? 'used' : 'declined' })),
     });
   }
   // 2026-12-31 — A PRICE CARD MADE READY, WAITING FOR A SECOND PERSON: nobody was told of one before. Told at once to the administrators of
