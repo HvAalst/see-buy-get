@@ -1209,7 +1209,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, record it with “The rail paid it” or “The rail refused it”.",
       "The network’s ledger, under Money and figures, is no single company’s: every country’s money as it moves. Under it, a line counts the closed fleets still owed money; press “Show them”. Each shows its country, what it is owed in its own currency, and since when it closed. Press “Propose final settlement” and say why. A different member of staff who holds the money role presses “Approve and pay”; it is paid once, through the country’s payout rail, to the destination on record. Either may press “Decline”, with why.",
       "Under “Money coming in”: each top-up a shop or a store asked for, with the reference it quotes. Press “Confirm from a statement” and give the “Provider reference” and “What actually arrived”; or “Nobody paid it”, or “It came back”.",
-      "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Say whose this is” and choose the shop.",
+      "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Find whose it is”: the steps open in place of the page. The next article goes through them.",
       "Under “Paybill payments M-Pesa has not confirmed”: look for each on the M-Pesa statement, and press “On the statement — credit it”, or “Not on the statement — refuse” with why."
     ],
     notes: [
@@ -1221,9 +1221,36 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Each night the server checks every shop’s take-out against its payout. One still saying asked while its payout was paid, refused or came back is put right, the books first, and the shop is told as it would have been. Above “Shops’ take-outs waiting to be paid”, a line then says on which day and how many, tagged “Brought in line”, for a week. Staff who keep the money in that country are told once, on their own, and “Open” in the notice opens Money at that company with the line marked “This one”. It means the server stopped between the payment and the take-out, or a step after a payment broke: if it comes back, tell whoever runs the server.",
       "“Invoice details missing” lists whoever the chosen company pays for work this month or last, whose invoice (made by us on the 1st) lacks an address or a VAT number: a hub, a courier, a fleet, a shop or a partner. In the last five days of a month each is reminded once, in its own app, by day on its country’s clock, and the notice opens the form. Staff who keep the money in that country are told the same day how many were reminded, and again two days before the month ends how many are still left; “Open” in the notice opens this list. Call whoever is left. The party fills it in itself: one without a VAT number saves its details without it, and is not asked again. Whoever joins now fills it in before it starts (the country’s tick list, “Self-billing: invoices for those we pay”), so the list is for those who were let in before that, or where it is off. A partner’s details are its company record, which staff change. Nothing is asked where the country’s tick list has self-billing off, or where the tax office takes each invoice itself, as in Kenya.",
       "Money that cannot be matched is recorded and deliberately not posted: a guess in the books is worse than a hole in them.",
+      "A large sum is credited by two of us, also when you confirm it from a statement or find a held payment on M-Pesa’s: it then stands under “Waits for a second person”, and somebody else opens it, finds the receipt on the statement and presses “Yes, credit it”. Each country sets what is large in its tick list, under “When two of us look at a payment”; until it does, it is about 100 US dollars.",
       "The morning run never pays a fleet whose account closed: what it is owed is held for its final settlement. The one who proposed it can never approve it, and a second approval does nothing. With no payout destination on record, or in a country that does not pay out yet, it is refused and the money stays held. The fleet’s staff history keeps who proposed it, who approved or declined it, and why; the fleet is told in its bell and by email, without a staff name. You see only the closed fleets of your own countries.",
       "“The network’s own ledger” lists every fee, top-up and payout recorded; “Show all …” shows them all.",
       "Kenya: “Tax invoices (KRA eTIMS)” lists every sale and every sale given back, as KRA knows it. “Send again” resends one KRA refused; the invoices after it wait until it goes."
+    ]
+  },
+  // 2027-01-01 — whose a payment is, step by step (screens/NameSteps.tsx; backend hand-credit.types.ts).
+  {
+    id: "console-naming",
+    apps: [
+      "console"
+    ],
+    title: "A payment that came without a name",
+    summary: "Somebody paid, and no reference says who. Four steps find out whose it is, how we know, and credit it: by one of us for a small sum, by two for a large one.",
+    steps: [
+      "Open Money. Under “Money we cannot put a name to”, press “Find whose it is” in the row of the payment.",
+      "“What came in” shows the sum, when it came, what they typed and why it has no name. You see only how the number on the receipt begins.",
+      "“Whose it is”: those who asked to pay stand there with what speaks for each. Not among them? Look for the shop or store by name.",
+      "“How we know”: call them, and let them read out the number on their receipt. Type it, and the screen says whether it is the number of this payment.",
+      "They have no receipt any more? Choose “We know it in another way” and write how. A second person then looks at it too.",
+      "Read what happens, and press “Yes, credit it”. Above the sum the country set it says “Ask a second person” instead.",
+      "Asked as the second person? Open it from your notice, look at it yourself, tick that you did, and press “Yes, credit it”. Something wrong? Press “No, not this” and write why."
+    ],
+    notes: [
+      "Never tell anybody how the number begins, or help them with a part of it. Whoever paid can read the whole of it; somebody who guesses cannot.",
+      "“The payment says so itself” is there only when the reference they typed is one or two signs away from theirs and the sum is exactly what they asked to pay.",
+      "Nobody of ours? Send it back first, with the provider or the bank: the console sends no money. Then choose “Nobody of ours” and type the number on the receipt of what you sent back. A second person finds it on the statement.",
+      "Credited to the wrong shop? Open “Named by one of us”, press “Take it back” and write why. The shop reads that it was credited by mistake, and the payment waits for a name again.",
+      "Whoever asked for a second person can take the question back as long as nobody decided.",
+      "What you wrote is kept for thirteen months. Who was credited, and who of us decided, stays with the books."
     ]
   },
   {

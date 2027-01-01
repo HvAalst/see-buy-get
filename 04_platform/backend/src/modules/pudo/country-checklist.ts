@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account', 'chat_sales'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account', 'chat_sales', 'hand_credits'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -167,6 +167,8 @@ export interface ChecklistValues {
   partner_account: PartnerAccountRule;
   /** 2026-12-30 — whether somebody may sell in a chat with an order link here, and the most one order may cost (ChatSalesRule, below). */
   chat_sales: ChatSalesRule;
+  /** 2027-01-01 — above what sum two of us credit money on our word here (HandCreditsRule, below). */
+  hand_credits: HandCreditsRule;
 }
 
 /**
@@ -542,6 +544,22 @@ export interface ChatSalesRule {
   limit?: boolean;
 }
 export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = Object.freeze({ on: true });
+
+/**
+ * 2027-01-01 — MONEY CREDITED ON THE WORD OF ONE OF US, PER COUNTRY (hand-credit.service.ts; the owner: "recommend the next console steps to
+ * guard" … "Build them"): a payment that came without a name, one read on a statement, or one M-Pesa did not confirm. Above `above`, in the
+ * country's own money, a second person looks at it too; 0: always. Left out, about HAND_CREDIT_USD dollars in that money, and always where
+ * we know no rate for it. The common practice of a payments desk: one person below a sum, two above it.
+ */
+export interface HandCreditsRule {
+  above: number;
+}
+export const HAND_CREDIT_USD = 100;
+export const HAND_CREDITS_BOUNDS = Object.freeze({ least: 0, most: 1_000_000_000 });
+export function handCreditsSet(country: string | undefined): number | undefined {
+  const c = code(country);
+  return c ? book?.answerOf(c, 'hand_credits')?.above : undefined;
+}
 export const CHAT_SALES_MOST_BOUNDS = Object.freeze({ least: 1, most: 1_000_000_000 });
 export function chatSalesOf(country: string | undefined): ChatSalesRule {
   const c = code(country);

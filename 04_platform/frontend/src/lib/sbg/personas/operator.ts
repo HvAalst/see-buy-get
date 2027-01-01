@@ -378,36 +378,28 @@ export function createOperatorApi(sbg: SbgClient) {
     funding: (entityId?: string) => sbg.request((c) => c.GET('/v1/rails/funding', { params: { query: entityId ? { entityId } : {} } })),
 
     /**
-     * Confirm a payment from a bank statement — a person, reading a statement line, naming it.
-     *
-     * The fallback, never the ordinary path: not every shop pays by mobile money and a transfer has no
-     * webhook behind it. The reference is required and is the whole point — without something an auditor
-     * can look up, this would be the shop's own word wearing a staff badge.
+     * 2027-01-01 — MONEY CREDITED ON OUR WORD (backend hand-credit.types.ts): payments without a name, what waits for a second person and what
+     * was named; one of them; who it could be, their number, and whether the number on their receipt is the same; and the ends of it. Above
+     * what a country sets a second person is asked, also for a payment typed from a statement or one M-Pesa did not confirm.
      */
-    confirmFunding: (fundingId: string, providerRef: string, amount: number) =>
-      sbg.request((c) => c.POST('/v1/rails/funding/{fundingId}/confirm', { params: { path: { fundingId } }, body: { providerRef, amount } })),
+    handCredits: () => sbg.request((c) => c.GET('/v1/sbg/hand-credits', {})),
+    handCredit: (id: string) => sbg.request((c) => c.GET('/v1/sbg/hand-credits/{id}', { params: { path: { id } } })),
+    findWhoPaid: (id: string, q: string) => sbg.request((c) => c.GET('/v1/sbg/hand-credits/{id}/find', { params: { path: { id }, query: { q } } })),
+    reachWhoPaid: (id: string, shop: string) => sbg.request((c) => c.GET('/v1/sbg/hand-credits/{id}/reach', { params: { path: { id }, query: { shop } } })),
+    sameReceipt: (id: string, receipt: string) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/receipt', { params: { path: { id } }, body: { receipt } })),
+    nameIt: (id: string, body: components['schemas']['HandCreditDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/credit', { params: { path: { id } }, body })),
+    paymentWentBack: (id: string, body: components['schemas']['HandReturnDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/return', { params: { path: { id } }, body })),
+    /** Read on a statement by one of us, with the number that stands there: never the shop's own word. */
+    creditFromStatement: (fundingId: string, body: components['schemas']['HandStatementDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/statement', { params: { path: { id: fundingId } }, body })),
+    /** 2026-11-01 — a held paybill payment that is on M-Pesa's statement. */
+    creditHeld: (heldId: string, body: components['schemas']['HandHeldDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/held', { params: { path: { id: heldId } }, body })),
+    nameSecond: (id: string, body: components['schemas']['HandSecondDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/second', { params: { path: { id } }, body })),
+    nameNot: (id: string, body: components['schemas']['HandNotDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/not', { params: { path: { id } }, body })),
+    takeNameBack: (id: string, body: components['schemas']['HandBackDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/back', { params: { path: { id } }, body })),
 
-    /** SANDBOX: stand in for the payment provider — the callback is signed and verified as a real one is. */
-    simulateFunding: (fundingId: string, providerRef: string, amount: number) =>
-      sbg.request((c) => c.POST('/v1/rails/funding/{fundingId}/simulate', { params: { path: { fundingId } }, body: { providerRef, amount } })),
-
-    /**
-     * Say whose an unattributed payment was, and credit it.
-     *
-     * The only way out of the unmatched list, and a JUDGEMENT rather than a rule — somebody rang the shop.
-     * The server records who made it, so this is one of the few actions that carries a name into the books.
-     */
-    applyFunding: (unmatchedId: string, payerKind: 'agent' | 'vendor', payerDid: string, by?: string) =>
-      sbg.request((c) =>
-        c.POST('/v1/rails/funding/unmatched/{id}/apply', {
-          params: { path: { id: unmatchedId } },
-          body: { payerKind, payerDid, ...(by ? { by } : {}) },
-        }),
-      ),
-
-    /** 2026-11-01 — a held paybill payment is on M-Pesa's statement: credited, with the person's name on it. */
-    releaseHeld: (heldId: string, by?: string) =>
-      sbg.request((c) => c.POST('/v1/rails/funding/held/{id}/release', { params: { path: { id: heldId } }, body: { ...(by ? { by } : {}) } })),
+    /** SANDBOX: stand in for the payment provider — the callback is signed and verified as a real one is. Another `reference`, or none, is one they typed wrongly. */
+    simulateFunding: (fundingId: string, providerRef: string, amount: number, reference?: string) =>
+      sbg.request((c) => c.POST('/v1/rails/funding/{fundingId}/simulate', { params: { path: { fundingId } }, body: { providerRef, amount, ...(reference === undefined ? {} : { reference }) } })),
 
     /** …or it is not on the statement: refused, with why. */
     refuseHeld: (heldId: string, reason: string, by?: string) =>

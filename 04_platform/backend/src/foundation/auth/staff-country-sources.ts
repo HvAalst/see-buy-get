@@ -31,6 +31,7 @@ export const RECORD_KINDS = [
   'payout',
   'funding',
   'unmatched-payment',
+  'hand-credit',
   'held-payment',
   'operator',
   'staff-proposal',
@@ -375,6 +376,19 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // money coming in: a request is its company's; a payment with no name on it is the countries of its money
   'GET rails/funding': list({ at: 'items', row: { of: 'entity', id: 'entityId' } }, { at: 'unmatched', row: { currency: 'currency' } }, { at: 'held', row: { currency: 'payment.currency' } }),
   'POST rails/funding/unmatched/:id/apply': record('unmatched-payment', 'id'),
+  // 2027-01-01 — credited on our word, step by step: whoever is credited, or the countries of the money where nobody is named yet.
+  'GET sbg/hand-credits': list({ at: 'items', row: { currency: 'currency' } }, { at: 'waits', row: { of: 'hand-credit', id: 'id' } }, { at: 'past', row: { of: 'hand-credit', id: 'id' } }),
+  'GET sbg/hand-credits/:id': record('hand-credit', 'id'),
+  'GET sbg/hand-credits/:id/find': record('hand-credit', 'id'),
+  'GET sbg/hand-credits/:id/reach': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/receipt': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/credit': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/return': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/statement': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/held': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/second': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/not': record('hand-credit', 'id'),
+  'POST sbg/hand-credits/:id/back': record('hand-credit', 'id'),
   'POST rails/funding/held/:id/release': record('held-payment', 'id'),
   'POST rails/funding/held/:id/refuse': record('held-payment', 'id'),
 

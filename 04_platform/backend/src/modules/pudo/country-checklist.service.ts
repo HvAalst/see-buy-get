@@ -32,6 +32,7 @@ import {
   CARRIER_PAY_DAYS_BOUNDS,
   chatSalesOf,
   CHAT_SALES_MOST_BOUNDS,
+  HAND_CREDITS_BOUNDS,
   type SettingItem,
   type ChecklistValues,
   type CountryRuleBook,
@@ -356,6 +357,12 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       const payDays = v.payDays === undefined ? carrierSalesOf(country).payDays : Number(v.payDays);
       if (!Number.isInteger(payDays) || payDays < CARRIER_PAY_DAYS_BOUNDS.least || payDays > CARRIER_PAY_DAYS_BOUNDS.most) throw bad('payDays');
       return { on: v.on, payDays } as ChecklistValues[K];
+    }
+    if (item === 'hand_credits') {
+      // 2027-01-01 — a whole sum in the country's money; 0: always two of us.
+      const above = Number(v.above);
+      if (v.above === '' || v.above === null || v.above === undefined || !Number.isInteger(above) || above < HAND_CREDITS_BOUNDS.least || above > HAND_CREDITS_BOUNDS.most) throw bad('above');
+      return { above } as ChecklistValues[K];
     }
     if (item === 'chat_sales') {
       // 2026-12-30 — a yes or a no, and the most one order may cost in the country's money; left out, it stays as it is in force; 0: none of its own.

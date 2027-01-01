@@ -638,6 +638,46 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'A payment that came without a name, step by step, in the console (2027-01-01)', d: 'YOUR WORDS, 2027-01-01: “Build them and push. when it is not touching money I can test it live if it saves credits.” This one touches money, so it stood on this computer first. You said “push it” the same day. ' +
+            'WHAT IT IS. A shop pays money in ahead, and types a reference with it. Some type it wrong or leave it out, and the money stands with us without a name. Finding whose it is goes in four steps now: what came in, whose it is, how we know, and only then “Credit it”. It opens from “Money”, with one button in each row: “Find whose it is”. ' +
+            'THE CHECK IN IT. (a) Who asked to pay that amount stands first, with how many signs their reference is away from the one that was typed. (b) Whoever checks sees only how the number on the receipt begins. The shop reads the whole number out, you type it, and the screen says whether it is the number of this payment. (c) Known in another way: you write how, and a second person looks too. (d) Above an amount, always a second person. ' +
+            'ONE PERSON, OR TWO. Each country sets its amount, under “When two of us look at a payment” on the page of that country. Where nothing is set it is about 100 US dollars. Sending money back to whoever paid always takes two. ' +
+            'WHAT IT TAKES AWAY. (a) One press credited a payment to any shop, and nothing asked how we knew. (b) A payment that one of us read on a statement was credited by that one person, whatever the amount. (c) A payment credited to the wrong shop had no way back to the list. It has now: “Take it back”, with why. (d) Money paid to us by mistake could not be closed. ' +
+            'FOUND ON THE WAY. (a) The page of a company in another country listed these payments too. A company shows its own money now, and whoever comes from the bell lands at the company whose money it is. (b) In the steps for letting somebody in, a warning showed two signs in front of its words. It shows one. (c) A shop that was renamed lately is found by its old name, and the list says “formerly” beside the new one. ' +
+            'WHAT IS KEPT. What one of us wrote about how we knew: 13 months. What was credited, to whom and by whom stays in the books. “Your data” says so. ' +
+            'FOR THE LAWYER. Question L130, in “Legal”: how long we keep money that nobody asks for, and what happens to it after that. The steps do not wait for the answer. ' +
+            'The steps as they were practised, on this computer. Two people of staff, so use two browsers, or one normal window and one private window. First a payment whose reference has one sign wrong: ' +
+            '(1) Open localhost:5181/?go=companies&company=sbg-ke and sign in with ops1@sbg.test and the password seebuyget-staff. This is Amina. ' +
+            '(2) Press “Money” in the list on the left. Three payments stand under “Money we cannot put a name to”. ' +
+            '(3) Press “Find whose it is” at 3,000.00 KES. ' +
+            '(4) Read what came in, and press “Next”. ' +
+            '(5) Choose Mama Sarah Shop: its reference is one sign away, and the amount is the same. Press “Next”. ' +
+            '(6) Choose “They read out the number on their receipt”. ' +
+            '(7) Type SARAH9999: it says that this is not the number of this payment. ' +
+            '(8) Type SARAH30001 instead: it says that it is. Press “Next”. ' +
+            '(9) Read what happens when you press, and press “Yes, credit it”. Then press “Done”. ' +
+            'Now a large one, without a reference, that takes two people: ' +
+            '(10) Press “Find whose it is” at 20,000.00 KES, and press “Next”. ' +
+            '(11) Choose Riverside Corner, and press “Next”. ' +
+            '(12) Choose “We know it in another way”, write how in one sentence, and press “Next”. ' +
+            '(13) Read why a second person looks too, and press “Ask a second person”. ' +
+            '(14) In the other window, sign in with ops2@sbg.test and the same password. This is Brian. ' +
+            '(15) Open the bell, and press the notice about this payment: it opens at the payment, with your sentence. ' +
+            '(16) Tick that you looked at it yourself, and press “Yes, credit it”. ' +
+            'Now one that is nobody’s of ours: ' +
+            '(17) As Amina, press “Find whose it is” at 645.00 KES, and press “Next”. ' +
+            '(18) Choose “Nobody of ours”, and press “Next”. ' +
+            '(19) Type BACK645 as the number on the receipt of what you sent back, write why, and press “Next”. ' +
+            '(20) Press “Ask a second person”. ' +
+            '(21) As Brian, press “Done”: the page of Kenya’s money opens. Open the 645.00 KES under “Waits for a second person”, and press “No, not this”. Write why, and press “Put it back in the list”. ' +
+            'Now a mistake, taken back: ' +
+            '(22) As Amina, open “Named by one of us” under the lists. ' +
+            '(23) Press “Take it back” at Mama Sarah Shop, press it once more, write why, and press “Take it back” under what you wrote. The payment stands in the list again. ' +
+            'Last, a payment you read on a statement: ' +
+            '(24) On the same page, find the 25,000.00 KES that Downtown Kiosk asked to pay, and press “Confirm from a statement”. ' +
+            '(25) Type BANK25000 as the reference, and press “Record this payment”. It is not credited yet: a second person is asked. ' +
+            '(26) As Brian, open it and say yes. ' +
+            '(27) Tell me what should be different.' },
           { state: 'shipped', t: 'Letting a shop, a hub or a driver in, step by step, in the console (2027-01-01)', d: 'YOUR WORDS, 2027-01-01: “Build them and push. when it is not touching money I can test it live if it saves credits.” ' +
             'WHAT IT IS. Steps for letting a shop, a hub or a driver in, from “Joining the network” under “Checks and approvals”. Every row there has one button now, “Check and decide”. It walks past the card, the licence, and the place of a shop or a hub, and only then asks what happens. ' +
             'THE CHECK IN IT. (a) Is the name on the card the name they gave us? (b) Whoever checks types the last four signs of the number on the card. The screen says whether they are the same as the number they gave us, and never shows that number. (c) Is the card still valid? (d) Is the licence theirs, and until when is it valid, as it stands on the photo? (e) Do the photos show that shop or that hub, at that address? (f) For a driver, the criminal record, where the law of the country asks it. ' +

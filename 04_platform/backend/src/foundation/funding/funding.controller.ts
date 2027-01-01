@@ -135,7 +135,8 @@ export class FundingController {
       items: this.funding.list(entityId ? { entityId } : {}),
       // Network-wide, and only for staff: an unattributed payment has no company on it yet, which is
       // precisely what makes it a problem, so it cannot be filtered to one.
-      unmatched: actor?.role === 'operator' ? this.funding.unmatchedPayments() : [],
+      // 2027-01-01 — without the number on its receipt: whoever paid reads it out, and it is held against this one (hand-credit.service.ts).
+      unmatched: actor?.role === 'operator' ? this.funding.unmatchedPayments().map((u) => ({ ...u, providerRef: undefined })) : [],
       // Paybill payments M-Pesa has not confirmed, waiting for a person who reads its statement (2026-11-01). Staff only,
       // as the unmatched are.
       held: actor?.role === 'operator' ? this.funding.heldPayments() : [],
@@ -155,8 +156,13 @@ export class FundingController {
   @Post(':fundingId/confirm')
   confirmByHand(@Param('fundingId') fundingId: string, @Body() dto: ConfirmFundingDto, @Actor() actor: IntrospectionResult) {
     const request = this.funding.get(fundingId);
+    oneMay(() => this.funding.assertOneMay(request.entityId, request.currency, dto.amount));
+    const provider = dto.provider?.trim() || 'statement';
+    // 2027-01-01 — the same receipt that came by itself: credited a second time before, as its provider has another name than the statement.
+    const seen = this.funding.receiptSeen(dto.providerRef);
+    if (seen && seen.provider !== provider) throw refused('CONFLICT', said(seen.unmatchedId ? 'refuse.funding.receiptWaits' : 'refuse.funding.receiptSeen'), { field: 'providerRef' });
     const result = this.funding.confirm({
-      provider: dto.provider?.trim() || 'statement',
+      provider,
       providerRef: dto.providerRef.trim(),
       reference: request.reference,
       amount: dto.amount,
@@ -205,6 +211,8 @@ export class FundingController {
   @Roles('operator')
   @Post('unmatched/:id/apply')
   applyUnmatched(@Param('id') id: string, @Body() dto: ApplyFundingDto, @Actor() actor: IntrospectionResult) {
+    // 2027-01-01 — it goes step by step now (modules/pudo/hand-credit.controller.ts): one press credited whoever stood under the finger.
+    if (!isSandbox()) throw refused('INVALID_STATE', said('refuse.funding.throughTheSteps'));
     return this.funding.apply(id, { payerKind: dto.payerKind, payerDid: dto.payerDid }, auditActor(actor, dto.by));
   }
 
@@ -215,6 +223,9 @@ export class FundingController {
   @Roles('operator')
   @Post('held/:id/release')
   releaseHeld(@Param('id') id: string, @Body() dto: HeldDecisionDto, @Actor() actor: IntrospectionResult) {
+    const held = this.funding.heldPayment(id);
+    // One that names no request is credited to nobody yet: it goes to the payments without a name.
+    if (held?.fundingId) oneMay(() => this.funding.assertOneMay(this.funding.get(held.fundingId!).entityId, held.payment.currency, held.payment.amount));
     return this.funding.releaseHeld(id, auditActor(actor, dto.by));
   }
 
@@ -243,6 +254,12 @@ export class FundingController {
   @Roles('operator')
   @Post(':fundingId/reverse')
   reverse(@Param('fundingId') fundingId: string, @Body() dto: FundingFailureDto) {
+    if (this.funding.namedByHand(fundingId)) throw refused('INVALID_STATE', said('refuse.funding.takeBackThere'));
     return this.funding.reverse(fundingId, dto.reason);
   }
+}
+
+/** 2027-01-01 — above what its country sets, two of us (hand-credit.service.ts). A sandbox credits large sums in its tests and its examples. */
+function oneMay(check: () => void): void {
+  if (!isSandbox()) check();
 }

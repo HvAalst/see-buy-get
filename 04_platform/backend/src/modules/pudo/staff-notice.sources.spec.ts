@@ -31,6 +31,7 @@ const EVERY: Required<NoticeReads> = {
   ratingReviews: { staffWaiting: none },
   stopDesk: { staffWaiting: none },
   joinDesk: { staffWaiting: none, answers: none },
+  handCredits: { unnamed: none, staffWaiting: none, answers: none },
   // 2026-12-30 — what a legal adviser wrote.
   legal: { staffWaiting: none },
   paperReports: { staffWaiting: none },
@@ -137,6 +138,22 @@ describe('staff notice sources', () => {
     expect(read('joining-second')).toMatchObject({ group: 'second', screen: 'approvals', route: 'GET sbg/joining' });
     expect(read('joining-second').read(0)).toEqual([expect.objectContaining({ opens: 'shop~did:b', as: 'joining', notFor: [first] })]);
     expect(read('joined').read(0)).toEqual([expect.objectContaining({ onlyFor: ['op-esther'], alone: true, says: 'back' })]);
+  });
+
+  it('2027-01-01 — a payment without a name opens its steps; one that waits for a second person is told to others than whoever asked', () => {
+    const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const reads: NoticeReads = {
+      handCredits: {
+        unnamed: () => [{ id: 'unm_1', currency: 'KES', at: '2027-01-01T09:00:00.000Z' }],
+        staffWaiting: () => [{ id: 'unm_2', at: '2027-01-01T09:30:00.000Z', currency: 'KES', country: 'KE', first }],
+        answers: () => [{ id: 'unm_3', at: '2027-01-01T10:00:00.000Z', became: 'returned', currency: 'KES', staffId: 'op-esther' }],
+      },
+    };
+    const read = (key: string) => staffNoticeSources(reads).find((s) => s.key === key)!;
+    expect(read('unnamed-money')).toMatchObject({ group: 'unnamed', screen: 'money', route: 'GET sbg/hand-credits' });
+    expect(read('unnamed-money').read(0)).toEqual([{ id: 'unnamed:unm_1', recordId: 'unm_1', currency: 'KES', opens: 'unm_1', as: 'naming' }]);
+    expect(read('hand-credit-second').read(0)).toEqual([expect.objectContaining({ country: 'KE', opens: 'unm_2', as: 'naming', notFor: [first] })]);
+    expect(read('hand-credit-answered').read(0)).toEqual([expect.objectContaining({ currency: 'KES', onlyFor: ['op-esther'], alone: true, says: 'returned' })]);
   });
 
   it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {

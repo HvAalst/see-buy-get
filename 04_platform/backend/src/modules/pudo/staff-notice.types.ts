@@ -46,7 +46,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2027-01-01 — `joined`: somebody they asked to let in though something was not the same is in, or their papers went back (join-desk.service.ts).
 // On its own, once, to whoever asked. That it waits for a second person goes in `second`.
 // 2027-01-01 — `newcomer`: what became of a colleague they asked for: given back, approved (the code waits to be told), the link lapsed or guessed at, or in.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'stopped', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'newcomer', 'joined', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
+// 2027-01-01 — `unnamed`: a payment that came without a name (hand-credit.service.ts). `named`: what became of one they asked a second person
+// about, or named themselves and a colleague took back: once, to them. That it waits for a second person goes in `second`.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'stopped', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'textanswered', 'newcomer', 'joined', 'unnamed', 'named', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -118,7 +120,8 @@ export interface WaitingItem {
   opens?: string;
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one: a partner's money, step by step. */
   // 2027-01-01 — and somebody who asks to join, step by step (`?go=approvals&joining=<kind~id>`): `record` there is a fleet office's line.
-  as?: 'partnermoney' | 'joining';
+  // 2027-01-01 — and money credited on our word, step by step (`?go=money&naming=<id>`).
+  as?: 'partnermoney' | 'joining' | 'naming';
 }
 
 /**

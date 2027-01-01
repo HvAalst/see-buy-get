@@ -162,7 +162,8 @@ describe('the name sheet says the 30 days, and a name refused', () => {
   });
 
   it('the console finds a shop by its former name where it picks one, and a pin says it', () => {
-    expect(src('tower/screens/MoneyScreen.tsx')).toMatch(/\(a\.formerly \?\? ''\)\.toLowerCase\(\)\.includes\(needle\)/);
+    // 2027-01-01 — whose a payment is is looked for by the server now, by the former name too (hand-credit.spec.ts); the list says that name.
+    expect(src('tower/screens/NameSteps.tsx')).toMatch(/p\.formerly \? t\('shop\.formerly', \{ name: p\.formerly \}\)/);
     // 2026-12-09 — the pin's label is its name (with the former one), then "Placed from its address" where so (w2-shop).
     expect(src('tower/screens/NetworkScreen.tsx')).toMatch(/label: \[`\$\{a\.shopName \?\? t\('tower\.network\.unnamedShop'\)\}\$\{a\.formerly \?/);
   });

@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('visit_counts'), open('low_rating_pause'), open('partner_account'), open('chat_sales')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('visit_counts'), open('low_rating_pause'), open('partner_account'), open('chat_sales'), open('hand_credits')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -239,6 +239,21 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(sells(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked).toEqual([['NL', 'carrier_sales', expect.objectContaining({ value: { on: true, payDays: 14 } })]]);
+  });
+
+  it('when two of us look at a payment: above about 100 US dollars until the country sets its own sum, and 0 for always (2027-01-01)', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const hand = () => rowOf('tower.checklist.item.hand_credits');
+    expect(hand().textContent).toContain(t('tower.checklist.hand.line'));
+    await tap(withText(hand(), 'button', t('tower.checklist.tick')));
+    expect(hand().querySelector('[data-hand-credits]')!.textContent).toContain(t('tower.checklist.hand.aboveHint'));
+    await typeInto(inputOf(hand(), 'tower.checklist.f.why'), 'We start carefully here');
+    expect(hand().textContent).toContain(t('tower.checklist.block.handAbove'));
+    await typeInto(inputOf(hand(), 'tower.checklist.hand.above'), '0');
+    await tap(withText(hand(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked).toEqual([['NL', 'hand_credits', expect.objectContaining({ value: { above: 0 } })]]);
   });
 
   it('selling in a chat: allowed, with about 200 US dollars an order, until the country says otherwise; an emptied box takes its own figure away (2026-12-30)', async () => {

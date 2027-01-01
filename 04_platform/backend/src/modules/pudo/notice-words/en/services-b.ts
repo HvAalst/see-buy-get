@@ -153,6 +153,7 @@ export const EN_SERVICES_B = {
   'fundingPayers.shopIn.body': '{amount} is in your wallet. You can scan again.',
   'fundingPayers.shopBack.title': 'A payment was taken back',
   'fundingPayers.shopBack.body': '{amount} was returned by the payment provider.',
+  'fundingPayers.notTheirs.body': '{amount} was credited to you by mistake: somebody else had paid it. Nothing you paid yourself was touched.',
   'fundingPayers.storeIn.title': 'Your payment came through',
   'fundingPayers.storeIn.body': '{amount} is on your balance. Labels are unblocked.',
   'fundingPayers.storeBack.title': 'A payment was taken back',

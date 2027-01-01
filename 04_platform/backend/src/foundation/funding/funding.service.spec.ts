@@ -362,6 +362,22 @@ describe('money coming in', () => {
       expect(credited).toHaveLength(1);
     });
 
+    it('2027-01-01 — pays the request they made, so it waits no more; taken back, the payment waits for a name again; gone back, it waits no more', async () => {
+      const request = await funding.open({ payerKind: 'agent', payerDid: 'did:shop:njeri', amount: 400 });
+      const held = await orphan(400);
+      expect(() => funding.apply(held.id, { payerKind: 'agent', payerDid: 'did:shop:other', fundingId: request.fundingId }, 'Amina')).toThrow();
+      const { funding: made } = funding.apply(held.id, { payerKind: 'agent', payerDid: 'did:shop:njeri', fundingId: request.fundingId }, 'Amina');
+      expect(made).toMatchObject({ fundingId: request.fundingId, status: 'confirmed', confirmedAmount: 400, providerRef: 'MPX400' });
+      expect(funding.receiptSeen('mpx 400')).toMatchObject({ provider: 'sandbox' });
+      funding.takeBack(held.id, 'It was of the shop next door.', 'Brian');
+      expect(funding.get(request.fundingId).status).toBe('reversed');
+      expect(funding.unmatchedPayments()).toEqual([expect.objectContaining({ id: held.id, before: [expect.objectContaining({ by: 'Amina', backBy: 'Brian' })] })]);
+      expect(() => funding.takeBack(held.id, 'It was of the shop next door.', 'Brian')).toThrow();
+      funding.wentBack(held.id, 'BACK-1', 'Amina, Brian');
+      expect(funding.unmatchedPayments()).toEqual([]);
+      expect(() => funding.apply(held.id, { payerKind: 'agent', payerDid: 'did:shop:njeri' }, 'Amina')).toThrow();
+    });
+
     it('refuses a payer with no account to credit', async () => {
       const held = await orphan(400);
       expect(() => funding.apply(held.id, { payerKind: 'agent', payerDid: 'did:shop:nowhere' }, 'Amina')).toThrow(/no sister holds money/);

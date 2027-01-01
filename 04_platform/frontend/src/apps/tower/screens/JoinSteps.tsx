@@ -222,7 +222,7 @@ function YesNo({ id, q, yes, no, on, onPick }: { id: string; q: string; yes: str
 /** Something that stands in the way, or is to be looked at once more. */
 const Warn = ({ children }: { children: ComponentChildren }) => (
   <p class="cerr" role="status">
-    <Icon name="warning" size={16} /> {children}
+    {children}
   </p>
 );
 
@@ -287,7 +287,8 @@ function NumberCheck({ s, actions, end, same, onSaid }: Pick<Ctx, 's' | 'actions
       </label>
       {same === undefined ? null : (
         <p class={same ? 'twr-done' : 'cerr'} role="status" data-number={same ? 'same' : 'other'}>
-          <Icon name={same ? 'check' : 'warning'} size={16} /> {t(same ? 'tower.jn.number.same' : 'tower.jn.number.other')}
+          {same ? <Icon name="check" size={16} /> : null}
+          {t(same ? 'tower.jn.number.same' : 'tower.jn.number.other')}
         </p>
       )}
       {error ? <p class="cerr">{error}</p> : null}

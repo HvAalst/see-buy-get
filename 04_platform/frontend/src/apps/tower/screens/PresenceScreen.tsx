@@ -84,7 +84,7 @@ import {
   townMoves,
   BAGS_HINT,
   CARRIER_PAY_DAYS_BOUNDS,
-  CHAT_SALES_MOST_BOUNDS,
+  CHAT_SALES_MOST_BOUNDS, HAND_CREDITS_BOUNDS,
   BAGS_LABEL,
   BAGS_SWITCHES,
   RECHECK_MONTHS_BOUNDS,
@@ -1424,6 +1424,17 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
               <span class="cfield__label">{t('tower.checklist.carriers.days')}</span>
               <input class="cinput" type="number" inputMode="numeric" min={CARRIER_PAY_DAYS_BOUNDS.least} max={CARRIER_PAY_DAYS_BOUNDS.most} step="1" value={draft.carrierPayDays} onInput={(e) => set({ carrierPayDays: e.currentTarget.value })} />
               <span class="chint">{t('tower.checklist.f.limitBounds', { least: CARRIER_PAY_DAYS_BOUNDS.least, most: CARRIER_PAY_DAYS_BOUNDS.most })}</span>
+            </label>
+          </div>
+        </div>
+      ) : item === 'hand_credits' ? (
+        // 2027-01-01 — above what sum a second person of ours looks at a payment we put a name to (NameSteps.tsx).
+        <div style="margin-top:8px" data-hand-credits>
+          <div class="twr-corridorform">
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.checklist.hand.above')}</span>
+              <input class="cinput" type="number" inputMode="numeric" min={HAND_CREDITS_BOUNDS.least} max={HAND_CREDITS_BOUNDS.most} step="1" value={draft.handAbove} onInput={(e) => set({ handAbove: e.currentTarget.value })} />
+              <span class="chint">{t('tower.checklist.hand.aboveHint')}</span>
             </label>
           </div>
         </div>

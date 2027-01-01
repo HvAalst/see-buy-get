@@ -240,7 +240,6 @@ describe('rule 5 — a queue is a table with its headings held, a detail says wh
     'apps/tower/ConsoleBar.tsx': 'what the search found: the reader picks one and goes there',
     'apps/tower/ConsolePick.tsx': 'the choices of a field in a form',
     'apps/tower/screens/CountryPicker.tsx': 'the countries to choose from',
-    'apps/tower/screens/MoneyScreen.tsx': 'the open requests and the shops a payment can be put to: staff pick one',
     'apps/tower/screens/ParticipantPicker.tsx': 'the parties to choose from',
   };
 

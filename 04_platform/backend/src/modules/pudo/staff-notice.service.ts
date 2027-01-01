@@ -83,6 +83,7 @@ import { UseHealthService } from './use-health.service';
 import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
 import { JoinDeskService } from './join-desk.service';
+import { HandCreditService } from './hand-credit.service';
 import { StopDeskService } from './stop-desk.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { documentKey } from '../../foundation/documents/documents.types';
@@ -158,6 +159,14 @@ const NEWCOMER_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   lapsed: ['staffNotice.newcomerLapsed.title', 'staffNotice.newcomerLapsed.body'],
   guessed: ['staffNotice.newcomerGuessed.title', 'staffNotice.newcomerGuessed.body'],
   in: ['staffNotice.newcomerIn.title', 'staffNotice.newcomerIn.body'],
+};
+
+/** 2027-01-01 — what became of a payment they asked a second person about, or had put a name to. */
+const NAMED_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
+  credited: ['staffNotice.namedCredited.title', 'staffNotice.namedCredited.body'],
+  returned: ['staffNotice.namedReturned.title', 'staffNotice.namedReturned.body'],
+  not: ['staffNotice.namedNot.title', 'staffNotice.namedNot.body'],
+  back: ['staffNotice.namedBack.title', 'staffNotice.namedBack.body'],
 };
 
 /** 2026-12-29 — what a partner's contacts are told of it, each on its own. */
@@ -341,6 +350,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() stopDesk?: StopDeskService,
     // 2027-01-01 — somebody who asks to join, and something was not the same: a second person decides.
     @Optional() joinDesk?: JoinDeskService,
+    // 2027-01-01 — money credited on our word: a payment without a name, and one that waits for a second person.
+    @Optional() handCredits?: HandCreditService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -400,6 +411,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       ratingReviews,
       stopDesk,
       joinDesk,
+      handCredits,
       legal,
       paperReports,
       papers,
@@ -730,6 +742,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const [title, text] = i.says === 'back' ? (['staffNotice.joinBack.title', 'staffNotice.joinBack.body'] as const) : (['staffNotice.joinIn.title', 'staffNotice.joinIn.body'] as const);
       return this.tell(key, ownTag(i), said(title), said(text), i.screen);
     }
+    // 2027-01-01 — a payment they named. Whose it is, and how much, stands on the page it opens.
+    if (i.group === 'named') {
+      const [title, text] = NAMED_WORDS[i.says ?? ''] ?? NAMED_WORDS.credited;
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens, 'naming');
+    }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }
@@ -805,7 +822,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney' | 'joining'): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney' | 'joining' | 'naming'): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
     // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
     // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.

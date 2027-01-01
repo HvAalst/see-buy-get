@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 import { PersistentMap } from '../store/persistent-map';
-import { FUNDING_BACK_OF, FUNDING_OPEN, FUNDING_RAIL, Funding, FundingBackTo, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment, isPayment } from './funding.types';
+import { FUNDING_BACK_OF, FUNDING_OPEN, FUNDING_RAIL, Funding, FundingBackTo, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment, UnmatchedWhy, isPayment } from './funding.types';
 import { codeSaid } from '../../modules/pudo/notice-words/codes';
 import { at } from '../../modules/pudo/notice-words/say';
 
@@ -20,6 +20,18 @@ const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 /** A reference as the payer may have typed it: letters and digits only, upper case. See `byReference`. */
 export function normaliseReference(reference: string): string {
   return reference.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+}
+
+/** 2027-01-01 — in how many signs two references differ, a sign left out or too many counted as one: what a slip of the thumb does. */
+export function referencesApart(a: string | undefined, b: string | undefined): number {
+  const [x, y] = [normaliseReference(a ?? ''), normaliseReference(b ?? '')];
+  let row = Array.from({ length: y.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= x.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= y.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[y.length];
 }
 
 function payerReference(): string {
@@ -257,14 +269,14 @@ export class FundingService {
     if (seen) return { ...seen, duplicate: true };
 
     if (amount <= 0) {
-      return { unmatched: this.recordUnmatched(payment, 'the rail reported an amount of zero or less', now), duplicate: false };
+      return { unmatched: this.recordUnmatched(payment, 'the rail reported an amount of zero or less', now, 'nothing'), duplicate: false };
     }
 
     const match = this.byReference(payment.reference);
     if (!match) {
       // Real money, no name on it. Recorded, not posted — see UnmatchedPayment.
       const reason = payment.reference ? `no request is open under reference ${payment.reference}` : 'the payer quoted no reference';
-      return { unmatched: this.recordUnmatched(payment, reason, now), duplicate: false };
+      return { unmatched: this.recordUnmatched(payment, reason, now, payment.reference ? 'unknownReference' : 'noReference'), duplicate: false };
     }
 
     /*
@@ -285,7 +297,7 @@ export class FundingService {
      */
     if (payment.currency && match.currency && payment.currency.toUpperCase() !== match.currency.toUpperCase()) {
       return {
-        unmatched: this.recordUnmatched(payment, `paid in ${payment.currency} against a request in ${match.currency} — this account is kept in ${match.currency}, and converting it here would invent a rate`, now),
+        unmatched: this.recordUnmatched(payment, `paid in ${payment.currency} against a request in ${match.currency} — this account is kept in ${match.currency}, and converting it here would invent a rate`, now, 'otherMoney', match.fundingId),
         duplicate: false,
       };
     }
@@ -306,12 +318,17 @@ export class FundingService {
     const settled = match.status === 'confirmed' || match.status === 'reversed';
     if (settled && match.provider !== payment.provider) {
       return {
-        unmatched: this.recordUnmatched(payment, `reference ${match.reference} was already paid via ${match.provider} — confirm by hand only if this is a second, separate payment`, now),
+        unmatched: this.recordUnmatched(payment, `reference ${match.reference} was already paid via ${match.provider} — confirm by hand only if this is a second, separate payment`, now, 'paidAlready', match.fundingId),
         duplicate: false,
       };
     }
     const target = settled ? this.followOn(match, amount, now) : match;
+    return { funding: this.settle(target, { ...payment, amount, fee }, now), duplicate: false };
+  }
 
+  /** Money that came, put where it belongs: the one way a request becomes money, whether the rail named it or a person did. */
+  private settle(target: Funding, payment: Pick<RailPayment, 'provider' | 'providerRef' | 'paidAt'> & { amount: number; fee: number }, now: number): Funding {
+    const { amount, fee } = payment;
     const payer = this.payerFor(target.payerKind);
     const { entryId } = payer.credit(target.payerDid, { purpose: target.purpose, gross: amount, fee, reference: payment.providerRef, fundingId: target.fundingId });
 
@@ -326,7 +343,7 @@ export class FundingService {
     target.entryId = entryId;
     target.failureReason = undefined;
     target.checking = undefined;
-    return { funding: this.save(target), duplicate: false };
+    return this.save(target);
   }
 
   /** The payer said no, or the rail did. Nothing moved, so nothing is unwound. */
@@ -395,7 +412,7 @@ export class FundingService {
    * shows both. A shop that has already spent it goes honestly negative, which the float has always
    * allowed and which is the true state of affairs.
    */
-  reverse(fundingId: string, reason: string, now: number = Date.now()): Funding {
+  reverse(fundingId: string, reason: string, now: number = Date.now(), notTheirs = false): Funding {
     const funding = this.require(fundingId);
     if (funding.status !== 'confirmed') throw refused('INVALID_STATE', said('refuse.funding.reverseConfirmed', { status: codeSaid('funding', funding.status) }));
     const payer = this.payerFor(funding.payerKind);
@@ -405,6 +422,7 @@ export class FundingService {
       fee: funding.fee ?? 0,
       reference: funding.providerRef ?? funding.reference,
       fundingId: funding.fundingId,
+      ...(notTheirs ? { notTheirs } : {}),
     });
     funding.status = 'reversed';
     funding.reversedAt = new Date(now).toISOString();
@@ -441,7 +459,46 @@ export class FundingService {
    * work any more. It is still held (see `UnmatchedPayment.appliedAt`) so the decision can be traced.
    */
   unmatchedPayments(includeApplied = false): UnmatchedPayment[] {
-    return [...this.unmatched.values()].filter((u) => includeApplied || !u.appliedAt).sort((a, b) => b.at.localeCompare(a.at));
+    return [...this.unmatched.values()].filter((u) => includeApplied || (!u.appliedAt && !u.returnedAt)).sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /** 2027-01-01 — one of them, whatever became of it. */
+  unmatchedPayment(id: string): UnmatchedPayment | undefined {
+    return this.unmatched.get(id);
+  }
+
+  /** 2027-01-01 — did one of us put this name to a payment that came without one? It is then taken back there, or the payment is lost. */
+  namedByHand(fundingId: string): boolean {
+    return [...this.unmatched.values()].some((u) => u.appliedTo === fundingId);
+  }
+
+  heldPayment(id: string): HeldPayment | undefined {
+    return this.held.get(id);
+  }
+
+  /** 2027-01-01 — has this receipt been seen, whoever reported it? One typed from a statement may have come by itself already. */
+  receiptSeen(receipt: string): { provider: string; unmatchedId?: string } | undefined {
+    const wanted = normaliseReference(receipt);
+    if (!wanted) return undefined;
+    const same = (ref: string | undefined) => normaliseReference(ref ?? '') === wanted;
+    const waits = [...this.unmatched.values()].find((u) => same(u.providerRef));
+    if (waits) return { provider: waits.provider, unmatchedId: waits.id };
+    const paid = [...this.fundings.values()].find((f) => same(f.providerRef));
+    if (paid) return { provider: paid.provider };
+    const held = [...this.held.values()].find((h) => h.outcome !== 'credited' && same(h.payment.providerRef));
+    return held ? { provider: held.payment.provider } : undefined;
+  }
+
+  /**
+   * 2027-01-01 — MONEY CREDITED ON THE WORD OF A PERSON OF OURS ASKS FOR TWO ABOVE WHAT A COUNTRY SETS (hand-credit.service.ts). What that is
+   * belongs to the modules, so they say it here once, as the payers do: throws where one person is not enough.
+   */
+  private byHand?: (entityId: string, currency: string, amount: number) => void;
+  registerByHand(check: (entityId: string, currency: string, amount: number) => void): void {
+    this.byHand = check;
+  }
+  assertOneMay(entityId: string, currency: string, amount: number): void {
+    this.byHand?.(entityId, currency, amount);
   }
 
   /**
@@ -460,19 +517,34 @@ export class FundingService {
    * Refused if already applied. A payment applied twice is a shop credited twice for money that arrived
    * once, and it would be the easiest mistake on the whole screen to make.
    */
-  apply(unmatchedId: string, to: { payerKind: FundingPayerKind; payerDid: string }, by: string, now: number = Date.now()): { funding: Funding; unmatchedId: string } {
+  // 2027-01-01 — and where they had asked to pay, THEIR REQUEST is what is paid (`fundingId`): it stood on “waiting for your payment” after
+  // the money was theirs, and could be credited a second time from a statement. A load or a door is paid only this way.
+  /** Refuses a payer with no account to credit, before anybody is asked about it. */
+  canCredit(kind: FundingPayerKind, did: string): void {
+    this.payerFor(kind).resolve(did);
+  }
+
+  apply(unmatchedId: string, to: { payerKind: FundingPayerKind; payerDid: string; fundingId?: string }, by: string, now: number = Date.now()): { funding: Funding; unmatchedId: string } {
     const record = this.unmatched.get(unmatchedId);
     if (!record) throw refused('NOT_FOUND', said('refuse.funding.noUnattributed', { id: unmatchedId }));
+    if (record.returnedAt) throw refused('INVALID_STATE', said('refuse.funding.wentBack', { at: at(record.returnedAt, record.returnedAt) }));
     if (record.appliedAt) throw refused('INVALID_STATE', said('refuse.funding.alreadyApplied', { at: at(record.appliedAt, record.appliedAt) }));
 
+    const asked = to.fundingId ? this.require(to.fundingId) : undefined;
+    if (asked && (asked.payerDid !== to.payerDid || asked.payerKind !== to.payerKind)) throw refused('NOT_FOUND', said('refuse.funding.requestNotFound', { id: asked.fundingId }));
     const payer = this.payerFor(to.payerKind);
-    // Refuses a payer with no account to credit, exactly as opening a request does.
-    const { entityId, currency, label } = payer.resolve(to.payerDid);
+    // Refuses a payer with no account to credit, exactly as opening a request does. A request was resolved when it was opened.
+    const { entityId, currency, label } = asked ? { entityId: asked.entityId, currency: asked.currency, label: asked.payerName ?? asked.payerDid } : payer.resolve(to.payerDid);
     if (record.currency && record.currency.toUpperCase() !== currency.toUpperCase()) {
       // The same rule `confirm` holds: we do not convert on somebody's behalf at a rate they never saw.
       throw refused('AMOUNT_INVALID', said('refuse.funding.currencyMismatch', { paid: record.currency, label, currency }));
     }
 
+    if (asked) {
+      const target = asked.status === 'confirmed' || asked.status === 'reversed' ? this.followOn(asked, record.amount, now) : asked;
+      const paid = this.settle(target, { provider: record.provider, providerRef: record.providerRef, paidAt: record.at, amount: record.amount, fee: 0 }, now);
+      return this.markApplied(record, paid, by, now);
+    }
     const { entryId } = payer.credit(to.payerDid, { purpose: 'float', gross: record.amount, fee: 0, reference: record.providerRef, fundingId: unmatchedId });
     const funding: Funding = {
       fundingId: `fnd_${randomBytes(8).toString('hex')}`,
@@ -495,13 +567,45 @@ export class FundingService {
       confirmedAt: record.at,
       entryId,
     };
-    this.save(funding);
+    return this.markApplied(record, this.save(funding), by, now);
+  }
 
+  private markApplied(record: UnmatchedPayment, funding: Funding, by: string, now: number): { funding: Funding; unmatchedId: string } {
     record.appliedAt = new Date(now).toISOString();
     record.appliedTo = funding.fundingId;
     record.appliedBy = by;
     this.unmatched.set(record.id, record);
-    return { funding, unmatchedId };
+    return { funding, unmatchedId: record.id };
+  }
+
+  /**
+   * 2027-01-01 — IT WAS SOMEBODY ELSE'S: taken back from whoever was credited, by the mirror of that entry, and waiting for a name again. The
+   * payment itself never left our account, so “it came back” alone would have lost it.
+   */
+  takeBack(unmatchedId: string, reason: string, by: string, now: number = Date.now()): UnmatchedPayment {
+    const record = this.unmatched.get(unmatchedId);
+    if (!record) throw refused('NOT_FOUND', said('refuse.funding.noUnattributed', { id: unmatchedId }));
+    if (!record.appliedAt || !record.appliedTo) throw refused('INVALID_STATE', said('refuse.funding.notNamed'));
+    this.reverse(record.appliedTo, reason, now, true);
+    record.before = [...(record.before ?? []), { fundingId: record.appliedTo, by: record.appliedBy ?? '', at: record.appliedAt, backBy: by, backAt: new Date(now).toISOString(), reason }];
+    record.appliedAt = undefined;
+    record.appliedTo = undefined;
+    record.appliedBy = undefined;
+    this.unmatched.set(record.id, record);
+    return record;
+  }
+
+  /** 2027-01-01 — NOBODY'S OF OURS: sent back to whoever paid, at the provider, and its receipt written down here. Nothing was credited. */
+  wentBack(unmatchedId: string, receipt: string, by: string, now: number = Date.now()): UnmatchedPayment {
+    const record = this.unmatched.get(unmatchedId);
+    if (!record) throw refused('NOT_FOUND', said('refuse.funding.noUnattributed', { id: unmatchedId }));
+    if (record.appliedAt) throw refused('INVALID_STATE', said('refuse.funding.alreadyApplied', { at: at(record.appliedAt, record.appliedAt) }));
+    if (record.returnedAt) throw refused('INVALID_STATE', said('refuse.funding.wentBack', { at: at(record.returnedAt, record.returnedAt) }));
+    record.returnedAt = new Date(now).toISOString();
+    record.returnedBy = by;
+    record.returnReceipt = receipt.trim();
+    this.unmatched.set(record.id, record);
+    return record;
   }
 
   private followOn(paid: Funding, amount: number, now: number): Funding {
@@ -523,7 +627,7 @@ export class FundingService {
     return this.save(clone);
   }
 
-  private recordUnmatched(payment: RailPayment, reason: string, now: number): UnmatchedPayment {
+  private recordUnmatched(payment: RailPayment, reason: string, now: number, why: UnmatchedWhy, namedFundingId?: string): UnmatchedPayment {
     const record: UnmatchedPayment = {
       id: `unm_${randomBytes(6).toString('hex')}`,
       provider: payment.provider,
@@ -534,6 +638,8 @@ export class FundingService {
       payerLabel: payment.payerLabel,
       at: payment.paidAt ?? new Date(now).toISOString(),
       reason,
+      why,
+      ...(namedFundingId ? { namedFundingId } : {}),
     };
     this.unmatched.set(record.id, record);
     return record;

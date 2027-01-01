@@ -217,19 +217,6 @@ export interface FundingRow {
   fee?: number;
 }
 
-/** Money that arrived with nobody's name on it — recorded, never posted. */
-export interface UnmatchedRow {
-  id: string;
-  provider?: string;
-  providerRef?: string;
-  reference?: string;
-  amount?: number;
-  currency?: string;
-  payerLabel?: string;
-  at?: string;
-  reason?: string;
-}
-
 /**
  * 2026-11-01 — A PAYBILL PAYMENT HELD UNTIL IT IS CHECKED: M-Pesa's notice proves only where it came from, so it is asked
  * about; one M-Pesa would not confirm waits here for a person who reads the statement.

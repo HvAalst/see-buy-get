@@ -144,6 +144,7 @@ export const FR_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': '{amount} sont dans votre portefeuille. Vous pouvez scanner de nouveau.',
   'fundingPayers.shopBack.title': 'Un paiement a été repris',
   'fundingPayers.shopBack.body': '{amount} ont été retournés par le prestataire de paiement.',
+  'fundingPayers.notTheirs.body': '{amount} vous avaient été attribués par erreur : quelqu’un d’autre les avait payés. Ce que vous avez payé vous-même n’a pas changé.',
   'fundingPayers.storeIn.title': 'Votre paiement est arrivé',
   'fundingPayers.storeIn.body': '{amount} sont sur votre solde. Les étiquettes sont débloquées.',
   'fundingPayers.storeBack.title': 'Un paiement a été repris',

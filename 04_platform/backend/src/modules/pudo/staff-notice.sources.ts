@@ -40,7 +40,7 @@ export interface SourceRow {
    */
   opens?: string;
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one (WaitingItem.as). */
-  as?: 'partnermoney' | 'joining';
+  as?: 'partnermoney' | 'joining' | 'naming';
   /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
   alone?: boolean;
   /** 2026-12-29 — which of its group's sentences says it (WaitingItem.says). */
@@ -111,6 +111,12 @@ export interface NoticeReads {
   ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
   /** 2027-01-01 — somebody we stopped who answered (for somebody else than whoever stopped them), or whose day to look again has come. */
   stopDesk?: { staffWaiting(now?: number): Array<{ who: string; stopId: string; what: 'answer' | 'look'; at: string; country?: string; first?: First }> };
+  /** 2027-01-01 — payments without a name, those that wait for a second person, and what became of them (hand-credit.service.ts). */
+  handCredits?: {
+    unnamed(): Array<{ id: string; currency: string; at: string }>;
+    staffWaiting(): Array<{ id: string; at: string; currency: string; country?: string; first: First }>;
+    answers(now?: number): Array<{ id: string; at: string; became: 'credited' | 'returned' | 'not' | 'back'; currency: string; country?: string; staffId: string }>;
+  };
   /** 2027-01-01 — who waits for a second person before they are let in, and what became of it, to whoever asked (join-desk.service.ts). */
   joinDesk?: {
     staffWaiting(): Array<{ who: string; at: string; country?: string; first: First }>;
@@ -574,6 +580,23 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
           opens: w.who,
           ...(w.what === 'answer' ? { group: 'second' as const, notFor: not(w.first) } : {}),
         })),
+    });
+  }
+  // 2027-01-01 — MONEY CREDITED ON OUR WORD (hand-credit.service.ts): nobody was told that a payment had come without a name, and whoever paid
+  // waited for it. Told with the rest of the hour to the money staff of the countries whose money it is, opening its steps; one that waits for a
+  // second person at once, to somebody else than whoever asked; and what became of it, once, to them.
+  if (r.handCredits) {
+    const desk = r.handCredits;
+    const place = { route: 'GET sbg/hand-credits', screen: 'money' as const };
+    const where = (x: { country?: string; currency: string }) => (x.country ? { country: x.country } : { currency: x.currency });
+    add({ ...place, key: 'unnamed-money', at: 'items', group: 'unnamed', read: () => desk.unnamed().map((u) => ({ id: `unnamed:${u.id}`, recordId: u.id, currency: u.currency, opens: u.id, as: 'naming' as const })) });
+    add({ ...place, key: 'hand-credit-second', at: 'waits', group: 'second', read: () => desk.staffWaiting().map((w) => ({ id: `handcredit:${w.id}:${w.at}`, recordId: w.id, ...where(w), opens: w.id, as: 'naming' as const, notFor: not(w.first) })) });
+    add({
+      ...place,
+      key: 'hand-credit-answered',
+      at: 'past',
+      group: 'named',
+      read: (now) => desk.answers(now).map((a) => ({ id: `named:${a.id}:${a.at}`, recordId: a.id, ...where(a), opens: a.id, as: 'naming' as const, onlyFor: [a.staffId], alone: true, says: a.became })),
     });
   }
   // 2027-01-01 — SOMEBODY WHO ASKS TO JOIN, AND SOMETHING IS NOT THE SAME (join-desk.service.ts): told at once to somebody else than whoever

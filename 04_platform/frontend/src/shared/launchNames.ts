@@ -58,6 +58,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   stop: ['stop'],
   // 2027-01-01 — one shop, hub or driver that asks to join, in the console.
   joining: ['joining'],
+  // 2027-01-01 — one payment without a name, or one that waits for a second person of ours, in the console.
+  naming: ['naming'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.
   screen: ['screen'],
   // 2026-12-26 — the code a computer shows beside a sign-in, opened on a phone: connected under Settings.

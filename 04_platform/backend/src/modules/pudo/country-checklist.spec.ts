@@ -134,6 +134,7 @@ describe('a country’s tick list', () => {
       { item: 'low_rating_pause', state: 'open', changes: [] },
       { item: 'partner_account', state: 'open', changes: [] },
       { item: 'chat_sales', state: 'open', changes: [] },
+      { item: 'hand_credits', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -187,6 +188,11 @@ describe('a country’s tick list', () => {
     }
     expect(chatSalesOf('KE')).toEqual({ on: true });
     // Ticked is not in force; a second person's yes is.
+    // 2027-01-01 — above what sum two of us credit money on our word: a whole sum, 0 for always; nothing given is not 0.
+    for (const bad of [{}, { above: '' }, { above: -1 }, { above: 1.5 }, { above: 1_000_000_001 }]) expect(() => list.tick('KE', 'hand_credits', { value: bad, ...why }, amina, NOW)).toThrow();
+    list.tick('KE', 'hand_credits', { value: { above: 0 }, ...why }, amina, NOW);
+    list.confirm('KE', 'hand_credits', boris, NOW + 1000);
+    expect(list.answerOf('KE', 'hand_credits')).toEqual({ above: 0 });
     list.tick('KE', 'chat_sales', { value: { on: true, most: 25_000 }, ...why }, amina, NOW);
     expect(chatSalesOf('KE')).toEqual({ on: true });
     list.confirm('KE', 'chat_sales', boris, NOW + 1000);

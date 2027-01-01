@@ -154,6 +154,7 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': '{amount} staat in je portemonnee. Je kunt weer scannen.',
   'fundingPayers.shopBack.title': 'Een betaling is teruggedraaid',
   'fundingPayers.shopBack.body': '{amount} is teruggestort door de betaalprovider.',
+  'fundingPayers.notTheirs.body': '{amount} stond per vergissing bij jou: iemand anders had dit betaald. Aan wat je zelf betaalde is niets veranderd.',
   'fundingPayers.storeIn.title': 'Je betaling is binnen',
   'fundingPayers.storeIn.body': '{amount} staat op je saldo. Labels zijn gedeblokkeerd.',
   'fundingPayers.storeBack.title': 'Een betaling is teruggedraaid',

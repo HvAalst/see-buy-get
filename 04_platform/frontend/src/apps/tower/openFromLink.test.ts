@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -243,6 +243,24 @@ describe('a staff notice’s link', () => {
       await run.stop();
     }
     expect(linkLeadsTo('/?go=approvals&joining=fleet~did%3Asbg%3A1')).not.toBe('joining');
+  });
+
+  // 2027-01-01 — a notice about a payment without a name, or one that waits for a second person, opens its steps, in one tap.
+  it('a notice about a payment without a name opens its steps under Money — only for somebody offered that page', async () => {
+    const link = '/?go=money&naming=pay_1f2e3d4c';
+    for (const [offered, opens] of [[['money'], true], [['cases'], false]] as Array<[string[], boolean]>) {
+      const go = vi.fn();
+      const open = vi.fn();
+      const run = await runHook(() => {
+        useOpenFromLink(offered, go);
+        useOpenNamingFromLink(offered, go, open);
+      });
+      expect(linkLeadsTo(link) === 'naming').toBe(opens);
+      followLink(link);
+      expect(open.mock.calls).toEqual(opens ? [['pay_1f2e3d4c']] : []);
+      expect(go.mock.calls).toEqual(opens ? [['money']] : []);
+      await run.stop();
+    }
   });
 
   // 2026-12-24 — a notice about an exchange rate that waits for a second person, or that somebody should look at, opens it, in one tap.

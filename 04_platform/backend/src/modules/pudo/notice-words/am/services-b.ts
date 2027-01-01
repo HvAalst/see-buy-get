@@ -154,6 +154,7 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': '{amount} በኪስዎ ውስጥ አለ። እንደገና መቃኘት ይችላሉ።',
   'fundingPayers.shopBack.title': 'አንድ ክፍያ ተመልሷል',
   'fundingPayers.shopBack.body': '{amount} በክፍያ አቅራቢው ተመልሷል።',
+  'fundingPayers.notTheirs.body': '{amount} በስህተት ለእርስዎ ገብቶ ነበር፦ የከፈለው ሌላ ሰው ነው። እርስዎ ራስዎ የከፈሉት አልተነካም።',
   'fundingPayers.storeIn.title': 'ክፍያዎ ገብቷል',
   'fundingPayers.storeIn.body': '{amount} በሂሳብዎ ላይ አለ። መለያዎች ተከፍተዋል።',
   'fundingPayers.storeBack.title': 'አንድ ክፍያ ተመልሷል',

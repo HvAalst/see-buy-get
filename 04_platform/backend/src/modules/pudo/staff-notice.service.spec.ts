@@ -40,7 +40,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
   const sender = new OutboxPushSender();
   const notifications = new NotificationService(sender);
   const registry = new StaffCountryRegistry();
-  for (const kind of ['flag-subject', 'driver', 'account-move', 'parcel', 'freight', 'id-dispute', 'entity', 'stop-subject'] as const) registry.register(kind, country);
+  for (const kind of ['flag-subject', 'driver', 'account-move', 'parcel', 'freight', 'id-dispute', 'entity', 'stop-subject', 'hand-credit'] as const) registry.register(kind, country);
   const open = new Set<string>();
   const live = { consoleOpenFor: (key: string) => open.has(key) } as unknown as LiveService;
   const mail = { send: jest.fn(async () => true) };
@@ -973,6 +973,34 @@ describe('staff notices: letting somebody in waits for a second person', () => {
     await svc.sweep(T0 + 60_000);
     await svc.sweep(T0 + 120_000);
     expect(bell(ODHIS).map((n) => n.title)).toEqual(['Whoever you asked a colleague about is in']);
+  });
+});
+
+describe('staff notices: money credited on our word', () => {
+  const ODHIS = person('op-odhis', 'Odhis Were', ['money'], ['KE']);
+  const WANJA = person('op-wanja', 'Wanja Mugo', ['money'], ['KE']);
+  const ZARA = person('op-zara', 'Zara Banda', ['money'], ['ZM']);
+  it('a payment without a name is told where that money is paid; a second person at once; and what became of it to whoever asked', async () => {
+    const { svc, bell } = setUp([ODHIS, WANJA, ZARA, AMINA]);
+    const unnamed = [{ id: 'unm:KE1', currency: 'KES', at: '2026-12-04T07:00:00.000Z' }];
+    const waits: Array<Record<string, unknown>> = [];
+    const answers: Array<Record<string, unknown>> = [];
+    svc.useReads({ handCredits: { unnamed: () => unnamed, staffWaiting: () => waits, answers: () => answers } } as unknown as Parameters<typeof svc.useReads>[0]);
+    await svc.sweep(T0);
+    await svc.sweep(T0 + 60 * 60_000);
+    const opens = (p: StaffPerson) => bell(p).map((n) => decodeURIComponent(n.link ?? ''));
+    expect(opens(WANJA)).toEqual(['/?go=money&naming=unm:KE1']);
+    expect(opens(ZARA)).toEqual([]);
+    unnamed.length = 0;
+    waits.push({ id: 'unm:KE1', at: '2026-12-04T10:00:00.000Z', currency: 'KES', country: 'KE', first: { name: ODHIS.name, key: operatorKey(ODHIS.operatorId) } });
+    await svc.sweep(T0 + 61 * 60_000);
+    expect(bell(WANJA).filter((n) => n.tag === 'staff:second')).toHaveLength(1);
+    expect(bell(ODHIS).filter((n) => n.tag === 'staff:second')).toHaveLength(0);
+    waits.length = 0;
+    answers.push({ id: 'unm:KE1', at: '2026-12-04T10:20:00.000Z', became: 'credited', currency: 'KES', country: 'KE', staffId: ODHIS.operatorId });
+    await svc.sweep(T0 + 62 * 60_000);
+    await svc.sweep(T0 + 63 * 60_000);
+    expect(bell(ODHIS).filter((n) => n.tag?.startsWith('staff:own:named')).map((n) => n.title)).toEqual(['The payment you asked about is credited']);
   });
 });
 

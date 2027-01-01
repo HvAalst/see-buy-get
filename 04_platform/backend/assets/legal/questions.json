@@ -2216,6 +2216,27 @@
    "case": "Three parcels are missing at a shop in Nairobi in one week. A member of our staff calls twice, nobody answers, and they stop new parcels for the shop with a reason and a day a week ahead. The shopkeeper writes in the Shop app that a driver took the three parcels by mistake, with a photo of the list. A colleague reads it four days later, finds the parcels at the hub and lifts the stop. The shopkeeper asks who pays the week.",
    "meanwhile": "Nobody is stopped without a reason, a day on which we look again, and a way to answer. The steps do not let a reason of a few words through, and point out one that holds a phone number, names a colleague or whoever told us, or calls somebody a thief or a liar. An answer waits on everybody of staff who may decide, never on whoever stopped them, and the console shows by which day it must be looked at. The system stops nobody by a number. The fleet office reads a driver’s reason. We pay nothing for the days of a stop. We ask the lawyer, and do not wait.",
    "source": "The owner, 1 January 2027: “then continue with stopping a shop, hub or driver”. Regulation (EU) 2019/1150, articles 4 and 11; Directive (EU) 2024/2831, articles 10 and 11; Regulation (EU) 2016/679, articles 15 and 22."
+  },
+  {
+   "id": "L130",
+   "area": "money",
+   "when": "before-test",
+   "status": "open",
+   "nations": [
+    "all",
+    "NL",
+    "BG",
+    "EU",
+    "KE",
+    "UG",
+    "TZ",
+    "ET"
+   ],
+   "q": "Money that reaches us and names nobody. A shop or a store pays money in ahead, from which its parcels are paid. It gets a reference to type with the payment. Some type it wrong or leave it out, and the money stands with our company in that country without a name. From 1 January 2027 a member of our staff finds out whose it is in four steps. They hold the reference and the amount against what was asked, and ask the payer for the number on the receipt. Above an amount the country sets (about 100 US dollars where it sets none), a second member of staff looks as well. Then the money is credited, or sent back to whoever paid. When it turns out to be somebody else’s, it is taken back from the balance it was added to. (1) How long must we keep money whose owner we cannot find, and what must we do with it after that: hand it to the state, as Kenya’s law on unclaimed financial assets seems to ask, or keep it at the owner’s disposal? Must we look for the owner first, and how? (2) May we send it back to the number or the account it came from without asking anything more? Who pays the cost of sending it back? (3) Is the number on the receipt enough proof of who paid, or must we ask for more above some amount? (4) We credited the wrong shop and it has used the money for its parcels. May we take it back from its balance without its consent, also when the balance then falls below zero, and how long after? (5) Who bears the loss when the wrong one was credited and the money cannot be had back?",
+   "moment": "Before the first real payment arrives without a name. Answer (1) for Kenya and (4) first.",
+   "case": "On a Saturday, 2,000 shillings arrive at our paybill in Kenya without a reference. Nobody asks for them. Three shops asked to pay 2,000 that week, and none of them knows the number of the receipt. The money stands there for a year.",
+   "meanwhile": "Nobody is credited on a guess: the steps do not go on without how we know, and say so when the receipt number somebody reads out is not the one of the payment. Money without a name stays in the list until somebody finds its owner or it is sent back to whoever paid; it is never counted as ours. What was credited to the wrong one can be taken back, with a reason, and everything stays in the books. We ask the lawyer, and do not wait.",
+   "source": "The owner, 1 January 2027: “Build them”, of the next steps in the console to guard. To look at: Kenya, Unclaimed Financial Assets Act, 2011; the Netherlands, article 6:203 of the Civil Code (payment not owed)."
   }
  ]
 }

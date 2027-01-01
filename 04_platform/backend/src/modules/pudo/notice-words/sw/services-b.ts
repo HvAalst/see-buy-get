@@ -154,6 +154,7 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': '{amount} yako kwenye pochi yako. Unaweza kuchanganua tena.',
   'fundingPayers.shopBack.title': 'Malipo yamerudishwa',
   'fundingPayers.shopBack.body': '{amount} yamerudishwa na mtoa huduma wa malipo.',
+  'fundingPayers.notTheirs.body': '{amount} ziliwekwa kwako kwa makosa: mtu mwingine ndiye aliyezilipa. Ulizolipa mwenyewe hazijaguswa.',
   'fundingPayers.storeIn.title': 'Malipo yako yamefika',
   'fundingPayers.storeIn.body': '{amount} yako kwenye salio lako. Lebo zimefunguliwa.',
   'fundingPayers.storeBack.title': 'Malipo yamerudishwa',

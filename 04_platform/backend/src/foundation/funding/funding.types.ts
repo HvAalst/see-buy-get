@@ -142,6 +142,19 @@ export class Funding {
  * A person can APPLY one — say whose it is and have it credited. That is the only way out of this list,
  * it is deliberately a judgement rather than a rule, and the record keeps who made it: see `appliedAt`.
  */
+/** 2027-01-01 — why it has no name, as a code: `reason` beside it is a sentence in English, for whoever reads the record. */
+export type UnmatchedWhy = 'nothing' | 'noReference' | 'unknownReference' | 'otherMoney' | 'paidAlready';
+
+/** 2027-01-01 — it was said to be somebody's, and taken back: kept, as the books show both. */
+export class UnmatchedBefore {
+  fundingId: string;
+  by: string;
+  at: string;
+  backBy: string;
+  backAt: string;
+  reason: string;
+}
+
 export class UnmatchedPayment {
   id: string;
   provider: string;
@@ -169,6 +182,15 @@ export class UnmatchedPayment {
   appliedTo?: string;
   /** Who decided. Never a role — a name. */
   appliedBy?: string;
+  /** 2027-01-01 — none on a payment that came before it was kept. */
+  why?: UnmatchedWhy;
+  /** The request its reference names, where the payment could not go to it by itself (another money, or paid already). */
+  namedFundingId?: string;
+  before?: UnmatchedBefore[];
+  /** It was nobody's of ours, and went back to whoever paid: the number on the receipt of that. */
+  returnedAt?: string;
+  returnedBy?: string;
+  returnReceipt?: string;
 }
 
 /**
@@ -431,5 +453,6 @@ export interface FundingPayer {
   credit(payerDid: string, credit: { purpose: FundingPurpose; gross: number; fee: number; reference: string; fundingId: string }): { entryId: string };
   /** It bounced. Post the exact mirror — the money did leave and did come back, and a book showing
    *  neither cannot be reconciled against a statement showing both. */
-  reverse(payerDid: string, credit: { purpose: FundingPurpose; gross: number; fee: number; reference: string; fundingId: string }): { entryId: string };
+  // 2027-01-01 — `notTheirs`: nothing bounced, we had taken somebody else's payment for theirs; they read that, and not that it was returned.
+  reverse(payerDid: string, credit: { purpose: FundingPurpose; gross: number; fee: number; reference: string; fundingId: string; notTheirs?: boolean }): { entryId: string };
 }

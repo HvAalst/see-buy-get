@@ -47,7 +47,7 @@ import type { ExpiringItem } from './company';
 import type { AgentRow, CoverageCounts, FlagRow, HubRow, SiteStaffStep } from './network';
 import { setPickedCountry } from '../../lib/sbg/pickedCountry';
 import { keepPick, restoredPick } from './staffCountries';
-import { runSummary, type FundingAction, type FundingRow, type HeldRow, type MorningRun, type PayoutAction, type PayoutRow, type RunResult, type UnmatchedRow } from './settlement';
+import { runSummary, type FundingAction, type FundingRow, type HeldRow, type MorningRun, type PayoutAction, type PayoutRow, type RunResult } from './settlement';
 import type { HelpOption } from './pictures';
 import { approvedSays } from './connections';
 import { staffListOf } from './staff';
@@ -261,7 +261,6 @@ export interface TowerState {
   /** Money coming IN: what shops and stores have asked to pay, newest first. Null until read. */
   funding: FundingRow[] | null;
   /** …and what arrived with nobody's name on it. Staff only; never posted to any book. */
-  unmatched: UnmatchedRow[];
   /** …and paybill payments M-Pesa has not confirmed, waiting for a person who reads its statement (2026-11-01). */
   held: HeldRow[];
   finance: FinanceView | null;
@@ -597,11 +596,12 @@ export interface TowerActions {
   refuseSiteName(kind: 'shop' | 'hub', id: string, reason: string): Promise<{ refused: string; shownAs: string } | { error: SbgError } | null>;
   runPayouts(): Promise<void>;
   movePayout(payoutId: string, action: PayoutAction, reason?: string, providerRef?: string): Promise<void>;
-  /** Move one funding request along. the provider reference is what a confirmation cannot do without. */
-  moveFunding(fundingId: string, action: FundingAction, input?: { providerRef?: string; amount?: number; reason?: string }): Promise<void>;
-  /** Say whose an unattributed payment was, and credit it. A judgement — the server records the name. */
-  applyFunding(unmatchedId: string, payerKind: 'agent' | 'vendor', payerDid: string): Promise<void>;
-  /** A held paybill payment: on the statement (credited), or not (refused, with why). */
+  /**
+   * Move one funding request along. The provider reference is what a confirmation cannot do without; `reference` is what they are pretended to have
+   * typed, where we stand in for the provider. 2027-01-01 — a large sum read on a statement waits for a second person of ours (hand-credit).
+   */
+  moveFunding(fundingId: string, action: FundingAction, input?: { providerRef?: string; amount?: number; reason?: string; reference?: string }): Promise<void>;
+  /** A held paybill payment: on the statement (credited, by two of us above what the country sets), or not (refused, with why). */
   releaseHeld(heldId: string): Promise<void>;
   refuseHeld(heldId: string, reason: string): Promise<void>;
   lookupParcel(parcelId: string): Promise<void>;
@@ -760,7 +760,6 @@ const INITIAL: TowerState = {
   payouts: null,
   morningRun: null,
   funding: null,
-  unmatched: [],
   held: [],
   finance: null,
   dashboard: null,
@@ -982,15 +981,11 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
      * its own lesson: a refusal a screen handles quietly is still a screen asking for something it knows
      * it may not have.
      */
-    const [books, payouts, finance, funding, shops] = await Promise.all([
+    const [books, payouts, finance, funding] = await Promise.all([
       client.api.books(entityId),
       client.api.payouts(entityId),
       staff ? client.api.finance() : Promise.resolve({ error: null, data: null } as never),
       client.api.funding(entityId),
-      // The shop list, so that attributing a stray payment can offer NAMES to pick from rather than
-      // asking somebody to paste a DID. Staff only — it is the same list the overview reads, and a
-      // company administrator never sees the unattributed pile that needs it.
-      staff ? client.api.agents() : Promise.resolve({ error: null, data: null } as never),
     ]);
     setState((s) => ({
       ...s,
@@ -1003,11 +998,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       // Money coming in. A company administrator is served only its own company's requests by the server,
       // so nothing is filtered here — "which company am I" is a question the token already answered.
       funding: funding.error ? null : (narrow<{ items: FundingRow[] }>(funding.data)?.items ?? []),
-      unmatched: funding.error ? [] : (narrow<{ unmatched: UnmatchedRow[] }>(funding.data)?.unmatched ?? []),
       held: funding.error ? [] : (narrow<{ held?: HeldRow[] }>(funding.data)?.held ?? []),
-      // Kept as-is on a failure rather than emptied: "we could not ask" must never wear "there are no
-      // shops" clothes, and here it would mean a stray payment looked unattributable to anybody.
-      agents: shops.error ? s.agents : (narrow<AgentRow[]>(shops.data) ?? s.agents),
     }));
   }, []);
 
@@ -1016,7 +1007,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
    * stayed, so "Netherlands" stood over a Kenyan company's shillings. The ledger is no company's, and is read all the same.
    */
   const leaveCompany = useCallback(async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
-    setState((s) => ({ ...s, entityId: null, companyId: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null, morningRun: null, funding: null, unmatched: [], held: [], finance: null }));
+    setState((s) => ({ ...s, entityId: null, companyId: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null, morningRun: null, funding: null, held: [], finance: null }));
     if (!holds(roles, 'money') || stateRef.current.who?.mode !== 'operator') return;
     const finance = await client.api.finance();
     setState((s) => ({ ...s, finance: finance.error ? null : narrow<FinanceView>(finance.data) }));
@@ -2630,46 +2621,29 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       /**
        * Move one funding request along — and never by declaring money arrived.
        *
-       * `confirm` is a member of staff naming a bank statement line; `simulate` is the sandbox standing
+       * `confirm` is a member of staff naming a bank statement line, and a second one above what the country sets; `simulate` is the sandbox standing
        * in for the payment provider, signed and verified exactly as a real callback is. Both demand a
        * provider reference, because a confirmation nobody can look up afterwards is the shop's own word
        * with extra steps.
        */
-      moveFunding: async (fundingId: string, action: FundingAction, input?: { providerRef?: string; amount?: number; reason?: string }) => {
+      moveFunding: async (fundingId: string, action: FundingAction, input?: { providerRef?: string; amount?: number; reason?: string; reference?: string }) => {
         const client = clientRef.current;
         const entityId = stateRef.current.entityId;
         if (!client || !entityId) return;
         setState((s) => ({ ...s, busyId: fundingId, queueError: null }));
-        const { error } =
+        const by = stateRef.current.who?.name;
+        const { error, data } =
           action === 'confirm'
-            ? await client.api.confirmFunding(fundingId, input?.providerRef ?? '', input?.amount ?? 0)
+            ? await client.api.creditFromStatement(fundingId, { receipt: input?.providerRef ?? '', amount: input?.amount ?? 0, ...(by ? { by } : {}) })
             : action === 'simulate'
-              ? await client.api.simulateFunding(fundingId, input?.providerRef ?? '', input?.amount ?? 0)
+              ? await client.api.simulateFunding(fundingId, input?.providerRef ?? '', input?.amount ?? 0, input?.reference)
               : await client.api.moveFunding(fundingId, action, input?.reason ?? '');
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
-        setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.moved', { action }) }));
-        await loadMoney(client, entityId);
-      },
-      /**
-       * SAY WHOSE AN UNATTRIBUTED PAYMENT WAS.
-       *
-       * The only way out of that list. It credits real money on one person's judgement, so the name that
-       * goes into the record comes from the signed token, not from anything typed here.
-       */
-      applyFunding: async (unmatchedId: string, payerKind: 'agent' | 'vendor', payerDid: string) => {
-        const client = clientRef.current;
-        const entityId = stateRef.current.entityId;
-        if (!client || !entityId) return;
-        setState((s) => ({ ...s, busyId: unmatchedId, queueError: null }));
-        const { error } = await client.api.applyFunding(unmatchedId, payerKind, payerDid, stateRef.current.who?.name);
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.applied') }));
+        const waits = action === 'confirm' && narrow<{ state?: string }>(data)?.state === 'waits';
+        setState((s) => ({ ...s, busyId: null, done: waits ? t('tower.nm.done.waits') : t('tower.money.in.moved', { action }) }));
         await loadMoney(client, entityId);
       },
       /** 2026-11-01 — a held paybill payment, decided by the person reading M-Pesa's statement; the name comes from the token. */
@@ -2678,12 +2652,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const entityId = stateRef.current.entityId;
         if (!client || !entityId) return;
         setState((s) => ({ ...s, busyId: heldId, queueError: null }));
-        const { error } = await client.api.releaseHeld(heldId, stateRef.current.who?.name);
+        const by = stateRef.current.who?.name;
+        const { error, data } = await client.api.creditHeld(heldId, by ? { by } : {});
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           return;
         }
-        setState((s) => ({ ...s, busyId: null, done: t('tower.money.in.held.credited') }));
+        const waits = narrow<{ state?: string }>(data)?.state === 'waits';
+        setState((s) => ({ ...s, busyId: null, done: t(waits ? 'tower.nm.done.waits' : 'tower.money.in.held.credited') }));
         await loadMoney(client, entityId);
       },
       refuseHeld: async (heldId: string, reason: string) => {

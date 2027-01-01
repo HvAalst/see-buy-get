@@ -7457,6 +7457,451 @@
         ]
       }
     },
+    "/v1/sbg/hand-credits": {
+      "get": {
+        "operationId": "HandCredit.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}": {
+      "get": {
+        "operationId": "HandCredit.sheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandSheet"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/find": {
+      "get": {
+        "operationId": "HandCredit.find",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandFound"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/reach": {
+      "get": {
+        "operationId": "HandCredit.reach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shop",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandReach"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The number of the shop, asked when somebody presses to call it.",
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/receipt": {
+      "post": {
+        "operationId": "HandCredit.receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandReceiptView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The number they read from their receipt: the same as the payment's or not, and never what it is.",
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/credit": {
+      "post": {
+        "operationId": "HandCredit.credit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandCreditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/return": {
+      "post": {
+        "operationId": "HandCredit.sendBack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/statement": {
+      "post": {
+        "operationId": "HandCredit.statement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandStatementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/held": {
+      "post": {
+        "operationId": "HandCredit.held",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandHeldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/second": {
+      "post": {
+        "operationId": "HandCredit.second",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandSecondDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/not": {
+      "post": {
+        "operationId": "HandCredit.notThis",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandNotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
+    "/v1/sbg/hand-credits/{id}/back": {
+      "post": {
+        "operationId": "HandCredit.takeBack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandDone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "HandCredit"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/hold": {
       "post": {
         "operationId": "PartnerStaff.hold",
@@ -76511,6 +76956,575 @@
           "reason"
         ]
       },
+      "UnnamedRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "What the provider says of who paid: a name, a number with its middle left out."
+          },
+          "reference": {
+            "type": "string"
+          },
+          "because": {
+            "enum": [
+              "nothing",
+              "noReference",
+              "unknownReference",
+              "otherMoney",
+              "paidAlready"
+            ],
+            "type": "string"
+          },
+          "waits": {
+            "type": "boolean",
+            "description": "It waits for a second person."
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "currency",
+          "at",
+          "because"
+        ]
+      },
+      "HandPayee": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "agent",
+              "vendor",
+              "person",
+              "counter"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "formerly": {
+            "type": "string",
+            "description": "The name it was known by, within 90 days of a rename: found by it, and shown beside the one it has."
+          },
+          "country": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "description": "Where a shop is, as its own people say it: two shops may have one name."
+          },
+          "fundingId": {
+            "type": "string",
+            "description": "What they asked to pay, where the payment goes to that request."
+          },
+          "askedAmount": {
+            "type": "number"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "askedReference": {
+            "type": "string"
+          },
+          "askedOver": {
+            "type": "boolean",
+            "description": "Their request is no longer open."
+          },
+          "signsApart": {
+            "type": "number",
+            "description": "In how many signs the reference they wrote differs from theirs, where it is a few."
+          },
+          "sameSum": {
+            "type": "boolean",
+            "description": "The very sum they asked to pay."
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "callHeld": {
+            "type": "boolean",
+            "description": "We hold a number to call them on."
+          },
+          "twoAbove": {
+            "type": "number",
+            "description": "Above this, two of us credit it in their country."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "HandRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "unnamed",
+              "statement",
+              "held"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waits",
+              "credited",
+              "returned",
+              "takenBack"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "description": "Absent where it goes back to whoever paid.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandPayee"
+              }
+            ]
+          },
+          "proof": {
+            "enum": [
+              "receipt",
+              "near",
+              "word"
+            ],
+            "type": "string"
+          },
+          "because": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "word",
+                "sum",
+                "back"
+              ]
+            }
+          },
+          "why": {
+            "type": "string"
+          },
+          "receipt": {
+            "type": "string",
+            "description": "The number on the receipt: of the statement, or of what went back."
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean"
+          },
+          "second": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "backBy": {
+            "type": "string"
+          },
+          "backAt": {
+            "type": "string"
+          },
+          "backWhy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "currency",
+          "state",
+          "proof",
+          "because",
+          "by",
+          "at",
+          "yours"
+        ]
+      },
+      "HandList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnnamedRow"
+            }
+          },
+          "waits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandRow"
+            }
+          },
+          "past": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandRow"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "waits",
+          "past"
+        ]
+      },
+      "HandSheet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "What the provider says of who paid: a name, a number with its middle left out."
+          },
+          "reference": {
+            "type": "string"
+          },
+          "because": {
+            "enum": [
+              "nothing",
+              "noReference",
+              "unknownReference",
+              "otherMoney",
+              "paidAlready"
+            ],
+            "type": "string"
+          },
+          "waits": {
+            "type": "boolean",
+            "description": "It waits for a second person."
+          },
+          "kind": {
+            "enum": [
+              "unnamed",
+              "statement",
+              "held"
+            ],
+            "type": "string"
+          },
+          "through": {
+            "type": "string",
+            "description": "Who carried it: a mobile money provider, or a statement one of us read."
+          },
+          "receiptStarts": {
+            "type": "string",
+            "description": "The first signs of the number on its receipt, to find it on a statement by."
+          },
+          "likely": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandPayee"
+            }
+          },
+          "ask": {
+            "$ref": "#/components/schemas/HandRow"
+          },
+          "before": {
+            "type": "string",
+            "description": "It was said to be somebody’s before, and taken back."
+          },
+          "decided": {
+            "description": "It is decided.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandRow"
+              }
+            ]
+          },
+          "seconds": {
+            "description": "Who else of us may be the second person.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "currency",
+          "at",
+          "because",
+          "kind",
+          "likely",
+          "seconds"
+        ]
+      },
+      "HandFound": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandPayee"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "HandReach": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "held"
+        ]
+      },
+      "HandReceiptDto": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "receipt"
+        ]
+      },
+      "HandReceiptView": {
+        "type": "object",
+        "properties": {
+          "same": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "same"
+        ]
+      },
+      "HandCreditDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "vendor",
+              "person",
+              "counter"
+            ],
+            "type": "string"
+          },
+          "payee": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160
+          },
+          "fundingId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "proof": {
+            "enum": [
+              "receipt",
+              "near",
+              "word"
+            ],
+            "type": "string"
+          },
+          "receipt": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "payee",
+          "proof"
+        ]
+      },
+      "HandDone": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "credited",
+              "waits",
+              "returned",
+              "again"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/HandRow"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "HandReturnDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 80,
+            "description": "The number on the receipt of what went back."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "receipt",
+          "why"
+        ]
+      },
+      "HandStatementDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 1
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "receipt",
+          "amount"
+        ]
+      },
+      "HandHeldDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "HandSecondDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "HandNotDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "at",
+          "reason"
+        ]
+      },
+      "HandBackDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PartnerHoldDto": {
         "type": "object",
         "properties": {
@@ -123230,18 +124244,6 @@
         "required": [
           "copyRef",
           "expiresAt"
-        ]
-      },
-      "HandBackDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "reason"
         ]
       },
       "ReservationAnswerDto": {

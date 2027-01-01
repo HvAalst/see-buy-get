@@ -1,14 +1,15 @@
 import { ctag } from '../../../shared/ui/ctag';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { amount } from '../queues';
 import { countryInView } from '../countryMoney';
 import { countryNameOf } from '../presence';
-import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
+import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
-import { SiteStopLine } from './SiteStopStaff';
+import { homeOf, onNamingAsk, takeNamingAsk } from '../nameSteps';
+import { NameSteps, UnnamedPanel } from './NameSteps';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { PartnerOwedFold } from './PartnerOwedFold';
 import { PartnerStatementsFold } from './PartnerStatementsFold';
@@ -52,6 +53,16 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
   // M-Pesa's receipt, asked in the row before an M-Pesa payout is said to be paid.
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receipt, setReceipt] = useState('');
+  // 2027-01-01 — one payment whose owner is looked for, step by step, in place of the page: from its row, or from a notice about it.
+  const mayName = isOperator && holds(state.who?.roles, 'money');
+  const [naming, setNaming] = useState<string | null>(takeNamingAsk);
+  useEffect(() => onNamingAsk(() => setNaming(takeNamingAsk())), []);
+  const leaveNaming = (currency?: string) => {
+    setNaming(null);
+    const home = homeOf(currency, company, state.entities ?? []);
+    if (home) void actions.enterCompany(home, 'money');
+  };
+  if (naming && mayName) return <NameSteps key={naming} state={state} actions={actions} id={naming} onLeave={leaveNaming} />;
 
   return (
     <>
@@ -77,7 +88,11 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
       {nobody ? (
         <p class="cons__empty">{t('tower.checklist.noCompany', { country: countryNameOf(nobody, state.catalogue) })}</p>
       ) : !company ? (
-        <NoCompanyOpen state={state} actions={actions} />
+        <>
+          <NoCompanyOpen state={state} actions={actions} />
+          {/* A payment without a name is no company's yet. */}
+          {mayName ? <UnnamedPanel state={state} actions={actions} /> : null}
+        </>
       ) : (
         <>
       {/* Can this company pay everybody? Cover is held MINUS owed, and it deliberately excludes credit
@@ -92,6 +107,10 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
         />
         <Kpi label={t('tower.money.lent')} value={books ? amount(books.coverage.lent, books.coverage.currency) : '—'} />
       </div>
+
+      {/* 2027-01-01 — payments without a name, and what waits for a second person of ours: each opens its steps (NameSteps.tsx). Above the
+          rest, as somebody is waiting for that money; at a company, what came in its own money. */}
+      {mayName ? <UnnamedPanel state={state} actions={actions} company={company} /> : null}
 
       {/* 2026-12-25 — a partner company's money, here with the rest of its money and no longer in its record: what it owes each hand,
           what companies of ours owe it week by week, the checks on it, and how it is paid. */}
@@ -281,7 +300,6 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
 function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const [asking, setAsking] = useState<{ row: FundingRow; action: FundingAction } | null>(null);
-  const [attributing, setAttributing] = useState<UnmatchedRow | null>(null);
   const [refusing, setRefusing] = useState<HeldRow | null>(null);
   const rows = state.funding;
 
@@ -362,61 +380,6 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
         )}
       </section>
 
-      {/* Payments with nobody's name on them. Shown even when empty is NOT the choice here — an empty
-          section would be noise; what matters is that they are never silently dropped. */}
-      {state.unmatched.length ? (
-        <section class="cons__panel" style="margin-top:18px">
-          <div class="cons__panelhead">
-            <span class="cons__panelt">{t('tower.money.in.unmatchedTitle')}</span>
-            <span class="ctbl__sub">{state.unmatched.length}</span>
-          </div>
-          <p class="cons__caveat">
-            <Icon name="warning" size={18} />
-            <span>{t('tower.money.in.unmatchedLede')}</span>
-          </p>
-          <Listing rows={state.unmatched} words={(u) => [u.payerLabel, u.provider, u.providerRef, u.reason, u.amount]}>
-            {(shown) => (
-          <table class="ctbl ctbl--stack">
-            <thead>
-              <tr>
-                <th>{t('tower.money.in.unmatchedCol.from')}</th>
-                <th class="ctbl__num">{t('tower.money.col.amount')}</th>
-                <th>{t('tower.money.col.ref')}</th>
-                <th>{t('tower.money.in.unmatchedCol.why')}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.payerLabel || u.provider || '—'}</td>
-                  <td class="ctbl__num ctbl__strong">
-                    <span class="ctbl__lbl">{t('tower.money.col.amount')}</span>
-                    {amount(u.amount ?? 0, u.currency)}
-                  </td>
-                  <td class="ctbl__mono">
-                    <span class="ctbl__lbl">{t('tower.money.col.ref')}</span>
-                    {u.providerRef || '—'}
-                  </td>
-                  <td class="ctbl__sub">
-                    <span class="ctbl__lbl">{t('tower.money.in.unmatchedCol.why')}</span>
-                    {u.reason}
-                  </td>
-                  <td class="ctbl__num">
-                    {/* The ONE way out of this list, and it is deliberately a person's judgement. */}
-                    <button type="button" class="cbtn cbtn--sm cbtn--ghost" disabled={state.busyId === u.id} onClick={() => setAttributing(u)}>
-                      {t('tower.money.in.act.apply')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-            )}
-          </Listing>
-        </section>
-      ) : null}
-
       {/* 2026-11-01 — paybill payments M-Pesa has not confirmed: credited from its statement, or refused with why. */}
       {state.held.length ? (
         <section class="cons__panel" style="margin-top:18px">
@@ -477,7 +440,6 @@ function MoneyIn({ state, actions }: { state: TowerState; actions: TowerActions 
 
       {asking ? <ConfirmFundingSheet ask={asking} onClose={() => setAsking(null)} state={state} actions={actions} /> : null}
       {refusing ? <RefuseHeldPanel held={refusing} onClose={() => setRefusing(null)} state={state} actions={actions} /> : null}
-      {attributing ? <AttributePaymentPanel payment={attributing} onClose={() => setAttributing(null)} state={state} actions={actions} /> : null}
     </>
   );
 }
@@ -494,6 +456,8 @@ function ConfirmFundingSheet({ ask, onClose, state, actions }: { ask: { row: Fun
   const t = useT();
   const [ref, setRef] = useState('');
   const [value, setValue] = useState(String(ask.row.amount ?? 0));
+  // 2027-01-01 — standing in for the provider: what they typed beside the payment. Another one, or none, and it comes in without a name.
+  const [typed, setTyped] = useState(ask.row.reference ?? '');
   const amountNum = Number(value);
   const ready = ref.trim().length >= 3 && amountNum > 0;
 
@@ -505,7 +469,10 @@ function ConfirmFundingSheet({ ask, onClose, state, actions }: { ask: { row: Fun
         <span class="cons__panelt">{t('tower.money.in.refTitle')}</span>
         <span class="ctbl__sub">{ask.row.payerName ?? ask.row.payerDid?.slice(0, 22)}</span>
       </div>
-      <p class="cons__lede">{t('tower.money.in.refBody')}</p>
+      <p class="cons__lede">
+        {t('tower.money.in.refBody')}
+        {ask.action === 'simulate' ? null : ` ${t('tower.nm.statement')}`}
+      </p>
       {ask.action === 'simulate' ? (
         <p class="cons__caveat">
           <Icon name="warning" size={18} />
@@ -520,147 +487,25 @@ function ConfirmFundingSheet({ ask, onClose, state, actions }: { ask: { row: Fun
         <span class="cfield__label">{t('tower.money.in.amountLabel')}</span>
         <input class="cinput" type="number" step="0.01" min="0" value={value} onInput={(e) => setValue((e.target as HTMLInputElement).value)} />
       </label>
+      {ask.action === 'simulate' ? (
+        <label class="cfield">
+          <span class="cfield__label">{t('tower.nm.f.reference')}</span>
+          <input id="sim-reference" class="cinput" dir="ltr" value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
+          <span class="chint">{t('tower.nm.sandboxReference')}</span>
+        </label>
+      ) : null}
       <div class="twr-clear__act">
         <button
           type="button"
           class="cbtn cbtn--primary"
           disabled={!ready || state.busyId === ask.row.fundingId}
           onClick={async () => {
-            await actions.moveFunding(ask.row.fundingId, ask.action, { providerRef: ref.trim(), amount: amountNum });
+            await actions.moveFunding(ask.row.fundingId, ask.action, { providerRef: ref.trim(), amount: amountNum, ...(ask.action === 'simulate' && typed.trim() !== (ask.row.reference ?? '') ? { reference: typed.trim() } : {}) });
             onClose();
           }}
         >
           {t('tower.money.in.refConfirm')}
         </button>
-        <button type="button" class="cbtn cbtn--ghost" onClick={onClose}>
-          {t('tower.money.in.cancel')}
-        </button>
-      </div>
-    </ConsoleDetail>
-  );
-}
-
-/**
- * WHOSE PAYMENT WAS THIS? — the one way out of the unattributed list.
- *
- * Real money arrived and we could not say whose. Somebody has to decide, and the screen's job is to make
- * the likely answer one tap away and the unlikely answer possible.
- *
- * SO THE SUGGESTIONS COME FIRST, and they are not a ranking. A shop that asked to pay in 400 and mistyped
- * its reference is the overwhelmingly common cause of a 400 arriving unattributed — so the open requests
- * in the same currency are listed with the closest amount at the top, each showing its own figure so the
- * operator can see for themselves why it is being suggested. Nothing is pre-selected: the list narrows the
- * search, it does not make the decision.
- *
- * Below it, every shop, searchable — because somebody paying the paybill without ever opening a request is
- * the other half of real life, and a screen that only offered the suggestions would strand them.
- */
-export function AttributePaymentPanel({
-  payment,
-  onClose,
-  state,
-  actions,
-}: {
-  payment: UnmatchedRow;
-  onClose: () => void;
-  state: TowerState;
-  actions: TowerActions;
-}) {
-  const t = useT();
-  const [q, setQ] = useState('');
-  const paid = payment.amount ?? 0;
-
-  // Open requests in the SAME currency only: applying across currencies is refused by the server, and
-  // offering it here would be offering a button that cannot work.
-  const suggestions = (state.funding ?? [])
-    .filter((f) => f.status === 'awaiting' && (f.currency ?? '') === (payment.currency ?? ''))
-    .sort((a, b) => Math.abs((a.amount ?? 0) - paid) - Math.abs((b.amount ?? 0) - paid))
-    .slice(0, 5);
-
-  const needle = q.trim().toLowerCase();
-  const shops = (state.agents ?? [])
-    .filter((a) => (a.status ?? '') !== 'DRAFT' && (a.status ?? '') !== 'KYC_PENDING')
-    // 2026-12-09 — and by the name it was known by, within 90 days of a rename (P3).
-    .filter((a) => !needle || (a.shopName ?? '').toLowerCase().includes(needle) || (a.formerly ?? '').toLowerCase().includes(needle) || (a.zone ?? '').toLowerCase().includes(needle))
-    .slice(0, 40);
-
-  const apply = async (payerKind: 'agent' | 'vendor', payerDid: string) => {
-    await actions.applyFunding(payment.id, payerKind, payerDid);
-    onClose();
-  };
-
-  return (
-    <ConsoleDetail openKey={payment.id} title={t('tower.money.in.applyTitle')} onClose={onClose}>
-      <div class="cons__panelhead">
-        <span class="cons__panelt">{t('tower.money.in.applyTitle')}</span>
-        <span class="ctbl__sub">{amount(paid, payment.currency)}</span>
-      </div>
-      {/* What is actually known about it — all of it, because the decision rests on nothing else. */}
-      <p class="cons__lede">
-        {t('tower.money.in.applyBody', { ref: payment.providerRef ?? '—', reason: payment.reason ?? '' })}
-      </p>
-      <p class="cons__caveat">
-        <Icon name="warning" size={18} />
-        <span>{t('tower.money.in.applyCaveat')}</span>
-      </p>
-
-      {suggestions.length ? (
-        <>
-          <p class="cfield__label" style="margin-top:6px">{t('tower.money.in.applySuggest')}</p>
-          <div class="crows" role="list">
-            {suggestions.map((f) => (
-              <button
-                key={f.fundingId}
-                type="button"
-                class="crow"
-                disabled={state.busyId === payment.id}
-                onClick={() => void apply((f.payerKind as 'agent' | 'vendor') ?? 'agent', f.payerDid ?? '')}
-              >
-                <span class="crow__body">
-                  <span class="crow__name">{f.payerName ?? f.payerDid?.slice(0, 22)}</span>
-                  <span class="crow__sub">{t('tower.money.in.applyAsked', { amount: amount(f.amount ?? 0, f.currency), ref: f.reference ?? '' })}</span>
-                </span>
-                <span class="crow__tail">
-                  <Icon name="chevronRight" size={20} />
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : null}
-
-      <p class="cfield__label" style="margin-top:14px">{t('tower.money.in.applyAnyShop')}</p>
-      {state.agents === null ? (
-        <p class="chint">{t('tower.queues.loading')}</p>
-      ) : (
-        <>
-          <input class="cinput" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={t('tower.money.in.applySearch')} aria-label={t('tower.money.in.applySearch')} />
-          <div class="crows" role="list">
-            {shops.map((a) => (
-              <button key={a.did} type="button" class="crow" disabled={state.busyId === payment.id} onClick={() => void apply('agent', a.did)}>
-                <span class="crow__body">
-                  <span class="crow__name">{a.shopName ?? a.did.slice(0, 22)}</span>
-                  {/* The zone, and — where it applies — the one fact that decides whether this shop can be
-                      credited at all. Its BALANCE is deliberately not shown: the row does not carry a
-                      currency, and a figure without one is not a figure. */}
-                  {/* 2026-12-09 (w2-shop) — the pick reads the light list, which says `noFloat` where the whole record says no balance. */}
-                  <span class="crow__sub">{[a.zone, a.balance === null || a.noFloat ? t('tower.money.in.applyNoFloat') : ''].filter(Boolean).join(' · ')}</span>
-                  {/* 2026-12-09 (w2-shop) — stopped by staff: still offered — a stopped shop still settles what it owes, as a suspended
-                      account does — with the stop beside its name, so whoever credits it sees the context. */}
-                  {a.stoppedByStaff ? <SiteStopLine kind="shop" stopped={a.stoppedByStaff} short /> : null}
-                </span>
-                <span class="crow__tail">
-                  <Icon name="chevronRight" size={20} />
-                </span>
-              </button>
-            ))}
-          </div>
-          {shops.length === 0 ? <p class="chint">{t('tower.money.in.applyNoMatch')}</p> : null}
-          {shops.some((a) => a.stoppedByStaff) ? <p class="chint">{t('tower.money.in.applyStoppedNote')}</p> : null}
-        </>
-      )}
-
-      <div class="twr-clear__act">
         <button type="button" class="cbtn cbtn--ghost" onClick={onClose}>
           {t('tower.money.in.cancel')}
         </button>

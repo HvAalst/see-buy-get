@@ -144,6 +144,7 @@ export const AR_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': 'مبلغ {amount} في محفظتك. يمكنك المسح من جديد.',
   'fundingPayers.shopBack.title': 'تم استرداد دفعة',
   'fundingPayers.shopBack.body': 'أعاد مزود الدفع مبلغ {amount}.',
+  'fundingPayers.notTheirs.body': 'أُضيف مبلغ {amount} إليك بالخطأ: دفعه شخص آخر. ما دفعته بنفسك لم يتغير.',
   'fundingPayers.storeIn.title': 'وصل دفعك',
   'fundingPayers.storeIn.body': 'مبلغ {amount} في رصيدك. رُفع الحظر عن بطاقات الشحن.',
   'fundingPayers.storeBack.title': 'تم استرداد دفعة',

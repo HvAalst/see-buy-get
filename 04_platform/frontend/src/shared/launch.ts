@@ -167,6 +167,11 @@ export interface LaunchIntent {
    */
   joining?: string;
   /**
+   * 2027-01-01 — A PAYMENT WITHOUT A NAME, in the console (`?naming=<payment>`, beside `?go=money`): a staff notice that it waits for whoever looks
+   * whose it is, or for a second person, opens its steps in one tap. The payment's own id, never a name or a sum.
+   */
+  naming?: string;
+  /**
    * 2026-12-24 — THE CODE A TELEVISION SHOWS (`?screen=K7M2P9QX`), in the Hub and the Business app: its square code scanned with the
    * phone's own camera opens seebuyget.com/tv, which hands the code to the app its reader works with. Never connected by itself: the
    * app shows the code beside the screen's own, asks its name, and connects on a tap.
@@ -243,7 +248,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'order' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'authorise' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'company' | 'message' | 'steps' | 'partnermoney' | 'newcomer' | 'invoices') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'order' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'authorise' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'company' | 'message' | 'steps' | 'partnermoney' | 'newcomer' | 'naming' | 'invoices') => {
     const v = p.get(k)?.trim();
     return v && ID.test(v) ? v : undefined;
   };
@@ -289,9 +294,10 @@ export function intentOf(href: string): LaunchIntent | null {
   const stop = stopped && /^(shop|hub|driver|fleet)~[\w:.-]{1,120}$/.test(stopped) ? stopped : undefined;
   const asks = p.get('joining')?.trim();
   const joining = asks && /^(shop|hub|driver)~[\w:.-]{1,120}$/.test(asks) ? asks : undefined;
+  const naming = id('naming');
   const screen = tvCodeOf(p.get('screen')) ?? undefined;
   const computer = computerCodeOf(p.get('computer')) ?? undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !order && !load && !run && !exported && !imported && !clear && !clearjob && !authorise && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !company && !message && !steps && !partnermoney && !invoices && !rate && !doc && !newcomer && !stop && !joining && !screen && !computer) return null;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !order && !load && !run && !exported && !imported && !clear && !clearjob && !authorise && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !company && !message && !steps && !partnermoney && !invoices && !rate && !doc && !newcomer && !stop && !joining && !naming && !screen && !computer) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -327,6 +333,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(newcomer ? { newcomer } : {}),
     ...(stop ? { stop } : {}),
     ...(joining ? { joining } : {}),
+    ...(naming ? { naming } : {}),
     ...(screen ? { screen } : {}),
     ...(computer ? { computer } : {}),
   };
@@ -379,6 +386,7 @@ export interface LaunchKinds {
   newcomer: string;
   stop: string;
   joining: string;
+  naming: string;
   screen: string;
   computer: string;
 }
@@ -389,8 +397,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), order: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), authorise: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), company: new Set(), message: new Set(), steps: new Set(), partnermoney: new Set(), invoices: new Set(), rate: new Set(), doc: new Set(), newcomer: new Set(), stop: new Set(), joining: new Set(), screen: new Set(), computer: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], order: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], authorise: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], company: [], message: [], steps: [], partnermoney: [], invoices: [], rate: [], doc: [], newcomer: [], stop: [], joining: [], screen: [], computer: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), order: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), authorise: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), company: new Set(), message: new Set(), steps: new Set(), partnermoney: new Set(), invoices: new Set(), rate: new Set(), doc: new Set(), newcomer: new Set(), stop: new Set(), joining: new Set(), naming: new Set(), screen: new Set(), computer: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], order: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], authorise: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], company: [], message: [], steps: [], partnermoney: [], invoices: [], rate: [], doc: [], newcomer: [], stop: [], joining: [], naming: [], screen: [], computer: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -437,6 +445,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('newcomer', intent.newcomer);
   deliverKind('stop', intent.stop);
   deliverKind('joining', intent.joining);
+  deliverKind('naming', intent.naming);
   deliverKind('screen', intent.screen);
   deliverKind('computer', intent.computer);
 }
@@ -505,7 +514,8 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
 // 2027-01-01 — and one new colleague before the list of staff: `?go=staff&newcomer=<request>` opens their steps.
 // 2027-01-01 — and one stop before the list of them: `?go=stopped&stop=driver~<id>` opens it.
 // 2027-01-01 — and somebody who asks to join before the page they stand on: `?go=approvals&joining=shop~<id>` opens their steps.
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'authorise', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'company', 'message', 'steps', 'partnermoney', 'doc', 'newcomer', 'stop', 'joining', 'go'] as const;
+// 2027-01-01 — and a payment without a name before the page of money: `?go=money&naming=<payment>` opens its steps.
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'authorise', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'company', 'message', 'steps', 'partnermoney', 'doc', 'newcomer', 'stop', 'joining', 'naming', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

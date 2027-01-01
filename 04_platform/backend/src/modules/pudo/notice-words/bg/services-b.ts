@@ -154,6 +154,7 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'fundingPayers.shopIn.body': '{amount} са в портфейла ви. Можете да сканирате отново.',
   'fundingPayers.shopBack.title': 'Плащане беше върнато',
   'fundingPayers.shopBack.body': '{amount} бяха върнати от доставчика на плащането.',
+  'fundingPayers.notTheirs.body': '{amount} ви бяха записани по грешка: беше ги платил някой друг. Това, което сте платили вие, не е променено.',
   'fundingPayers.storeIn.title': 'Плащането ви постъпи',
   'fundingPayers.storeIn.body': '{amount} са в салдото ви. Етикетите са отблокирани.',
   'fundingPayers.storeBack.title': 'Плащане беше върнато',

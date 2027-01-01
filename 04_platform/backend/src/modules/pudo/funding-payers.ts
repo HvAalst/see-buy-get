@@ -61,7 +61,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
       },
       reverse: (did, c) => {
         const entry = this.gate.reverseTopUp(did, c.gross, c.reference);
-        this.tellShop(did, c.gross, entry?.currency, 'back');
+        this.tellShop(did, c.gross, entry?.currency, c.notTheirs ? 'notTheirs' : 'back');
         return { entryId: entry?.entryId ?? '' };
       },
     });
@@ -110,13 +110,13 @@ export class FundingPayerRegistrar implements OnModuleInit {
    * cost us (164 characters down to 95). Failures are swallowed — a notification that will not send must
    * never undo a payment that did arrive.
    */
-  private tellShop(did: string, amount: number, currency: string | undefined, direction: 'in' | 'back'): void {
+  private tellShop(did: string, amount: number, currency: string | undefined, direction: 'in' | 'back' | 'notTheirs'): void {
     const text = `${currency ?? ''} ${amount.toFixed(2)}`.trim();
     const sum = currency ? money(text, amount, currency) : number(text, amount, 2);
     const payload =
       direction === 'in'
         ? noticeOf(said('fundingPayers.shopIn.title'), said('fundingPayers.shopIn.body', { amount: sum }))
-        : noticeOf(said('fundingPayers.shopBack.title'), said('fundingPayers.shopBack.body', { amount: sum }));
+        : noticeOf(said('fundingPayers.shopBack.title'), said(direction === 'back' ? 'fundingPayers.shopBack.body' : 'fundingPayers.notTheirs.body', { amount: sum }));
     void this.notifications
       ?.notify(did, { kind: 'money_in', ...payload, link: '/', tag: `money_in:${did}`, data: {} })
       .catch(() => undefined);
@@ -135,7 +135,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
    *
    * Neither failure may undo a payment that arrived: the money is real whatever our messaging does.
    */
-  private tellStore(vendorId: string, event: string, c: { gross: number; reference: string }, balance: number | null | undefined): void {
+  private tellStore(vendorId: string, event: string, c: { gross: number; reference: string; notTheirs?: boolean }, balance: number | null | undefined): void {
     try {
       this.vendors.notify(vendorId, event, { amount: c.gross, providerRef: c.reference, balance: balance ?? null });
     } catch {
@@ -150,7 +150,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
     const payload =
       event === 'balance_topped_up'
         ? noticeOf(said('fundingPayers.storeIn.title'), said('fundingPayers.storeIn.body', { amount: sum }))
-        : noticeOf(said('fundingPayers.storeBack.title'), said('fundingPayers.storeBack.body', { amount: sum }));
+        : noticeOf(said('fundingPayers.storeBack.title'), said(c.notTheirs ? 'fundingPayers.notTheirs.body' : 'fundingPayers.storeBack.body', { amount: sum }));
     void this.notifications
       ?.notify(did, { kind: 'money_in', ...payload, link: '/', tag: `money_in:${did}`, data: {} })
       .catch(() => undefined);
