@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -37,6 +37,8 @@ import { DocumentsScreen } from './screens/DocumentsScreen';
 import { LanguagesScreen } from './screens/LanguagesScreen';
 import { ZonesScreen } from './screens/ZonesScreen';
 import { ZonePricesScreen } from './screens/ZonePricesScreen';
+import type { MoneyStep } from './partnerMoneySteps';
+import { PartnerMoneySteps } from './screens/PartnerMoneySteps';
 import { ZonesAndPricesSteps } from './screens/ZonesAndPricesSteps';
 import { HubDensityScreen } from './screens/HubDensityScreen';
 import { MessagesScreen } from './screens/MessagesScreen';
@@ -156,6 +158,14 @@ export function App() {
     if (stepsShown.current && !stepsOpen) setStepsAt(null);
     stepsShown.current = stepsOpen;
   }, [stepsOpen]);
+  // 2026-12-31 — and the steps for a partner's bank account and payment key (PartnerMoneySteps.tsx), the same way.
+  const [moneyAt, setMoneyAt] = useState<{ entityId: string; on: Screen; step?: MoneyStep } | null>(null);
+  const moneyOpen = Boolean(moneyAt && moneyAt.on === state.screen && moneyAt.entityId === state.entityId);
+  const moneyShown = useRef(false);
+  useEffect(() => {
+    if (moneyShown.current && !moneyOpen) setMoneyAt(null);
+    moneyShown.current = moneyOpen;
+  }, [moneyOpen]);
   // 2026-12-31 — and the steps that open one country (OpenCountrySteps.tsx), in place of Where we operate until another page is opened.
   const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
@@ -323,6 +333,11 @@ export function App() {
   useOpenStepsFromLink(available, (entityId) => {
     setStepsAt({ entityId, on: 'zoneprices' });
     void actions.enterCompany(entityId, 'zoneprices');
+  });
+  // 2026-12-31 — and a notice that a partner's bank account or payment key waits opens the steps for its money, at what waits.
+  useOpenPartnerMoneyFromLink(available, (entityId) => {
+    setMoneyAt({ entityId, on: 'cohappening' });
+    void actions.enterCompany(entityId);
   });
   // 2026-12-29 — and a notice about one message opens it on Messages (openFromLink.ts).
   useOpenMessageFromLink(available, actions.go, (reference) => {
@@ -572,6 +587,8 @@ export function App() {
             <LanguagesScreen state={state} actions={actions} />
           ) : stepsOpen ? (
             <ZonesAndPricesSteps key={stepsAt!.entityId} state={state} actions={actions} entityId={stepsAt!.entityId} onLeave={() => setStepsAt(null)} />
+          ) : moneyOpen ? (
+            <PartnerMoneySteps key={moneyAt!.entityId} state={state} actions={actions} entityId={moneyAt!.entityId} openAt={moneyAt!.step} onLeave={() => setMoneyAt(null)} />
           ) : state.screen === 'zones' ? (
             <ZonesScreen state={state} actions={actions} onSteps={() => state.entityId && setStepsAt({ entityId: state.entityId, on: 'zones' })} />
           ) : state.screen === 'zoneprices' ? (
@@ -591,7 +608,7 @@ export function App() {
           ) : state.screen === 'payways' ? (
             <CountryPaymentsScreen state={state} actions={actions} />
           ) : state.screen === 'money' ? (
-            <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} askedDetails={askedDetails} />
+            <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} askedDetails={askedDetails} onPartnerMoney={(entityId, step) => setMoneyAt({ entityId, on: 'money', step })} />
           ) : state.screen === 'network' ? (
             <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} askedShop={askedShop} />
           ) : state.screen === 'pilot' ? (
@@ -603,7 +620,7 @@ export function App() {
           ) : state.screen === 'company' ? (
             <CompanyRecordScreen state={state} actions={actions} />
           ) : state.screen === 'cohappening' ? (
-            <CompanyHappeningScreen state={state} actions={actions} reaches={(page) => available.includes(page) && companyPagesOf(company?.kind).includes(page)} />
+            <CompanyHappeningScreen state={state} actions={actions} reaches={(page) => available.includes(page) && companyPagesOf(company?.kind).includes(page)} onPartnerMoney={(entityId) => setMoneyAt({ entityId, on: 'cohappening' })} />
           ) : state.screen === 'copeople' ? (
             <CompanyPeopleScreen state={state} actions={actions} />
           ) : state.screen === 'ledger' ? (

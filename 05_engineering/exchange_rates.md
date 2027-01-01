@@ -24,9 +24,22 @@ What is done with the two answers (`fx-feed.ts`, pure and tested):
 
 ## By hand
 
-Staff with the money role set a rate for a contract, or where a source is wrong: a reason, and a different member of staff
-approves. The daily rate then no longer replaces it and is shown beside it; 5% or more apart is told. Going back to the
-daily rate is one person's act. A country's staff see only the currencies their countries pay with.
+Staff with the money role set a rate for a contract, or where a source is wrong. It goes step by step in the console
+("Exchange rates" › the button in the row; `screens/ExchangeRateSteps.tsx`, 2027-01-01):
+
+1. **How it stands**: the rate in use, where it comes from, what a hundred of one money is in another.
+2. **The figure**, copied the way its source writes it: `1 USD = … KES`, `1 EUR = … KES`, or `1 EUR = … USD` for the euro. The
+   server turns it round and keeps both. A figure that fits another line of the same list, or a slipped comma, is asked about.
+   Where it was read is asked too, with its link if it has one.
+3. **Why, and until when**: a week, 30 days, a day of one's own (a year at most), or no last day.
+4. **The second person** reads the figure where it stands, ticks that, and approves or declines. What is approved is the rate
+   that was looked at: another one asked for since is refused. Whoever asked has a notice of the answer.
+5. **Back to the daily rate** is one person's act.
+
+The daily rate does not replace a rate by hand and is shown beside it. The day after its last day the daily rate takes over by
+itself, if there is one to take over; where there is none, staff are told and it is tried again every hour. Without a last day it
+stays, and staff are told once the daily rate moved 5% or more since it was approved. A country's staff see only the currencies
+their countries pay with.
 
 ## What does not change
 

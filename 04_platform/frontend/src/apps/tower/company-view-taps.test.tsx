@@ -348,11 +348,11 @@ describe('the page a company opens on', () => {
     changes: Array.from({ length: CHANGES_SHOWN + 3 }, (_, i) => change(i)),
   };
   const books = { entityId: 'ent_ke', integrity: { balanced: false, drift: 12 }, coverage: { currency: 'KES', held: 100, lent: 0, owed: 40, cover: 60 } };
-  const draw = async (over: { roles?: string[]; reply?: unknown; reaches?: (page: Screen) => boolean; admins?: unknown[] | null; sound?: boolean; never?: boolean } = {}) => {
+  const draw = async (over: { roles?: string[]; reply?: unknown; reaches?: (page: Screen) => boolean; admins?: unknown[] | null; sound?: boolean; never?: boolean; kind?: string } = {}) => {
     const companyRecord = over.never ? vi.fn(() => new Promise<never>(() => undefined)) : vi.fn(async () => over.reply ?? { data: record, error: null });
     const shopTakeOutsWaiting = vi.fn(async () => ({ data: [{}, {}, {}], error: null }));
     const actions = { client: () => ({ api: { companyRecord, shopTakeOutsWaiting } }), enterCompany: vi.fn(async () => undefined), go: vi.fn() } as unknown as TowerActions;
-    const state = { who: staffWho(over.roles ?? ['admin', 'money']), entities: [{ ...KE, status: 'draft' }], entityId: 'ent_ke', admins: over.admins === undefined ? [] : over.admins, books: over.sound ? { ...books, integrity: { balanced: true, drift: 0 } } : books, payouts: [], catalogue: null, readAt: 1 } as unknown as TowerState;
+    const state = { who: staffWho(over.roles ?? ['admin', 'money']), entities: [{ ...KE, status: 'draft', ...(over.kind ? { kind: over.kind } : {}) }], entityId: 'ent_ke', admins: over.admins === undefined ? [] : over.admins, books: over.sound ? { ...books, integrity: { balanced: true, drift: 0 } } : books, payouts: [], catalogue: null, readAt: 1 } as unknown as TowerState;
     await act(async () => render(<CompanyHappeningScreen state={state} actions={actions} reaches={over.reaches ?? (() => true)} />, host));
     await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
     return { actions, companyRecord, shopTakeOutsWaiting };
@@ -389,6 +389,13 @@ describe('the page a company opens on', () => {
     const changes = panels.find((p) => p.querySelector('.cons__panelt')?.textContent === t('tower.happening.changes.title'))!;
     await act(() => tap(changes.querySelector('.cons__panelhead button') as HTMLButtonElement));
     expect(actions.enterCompany).toHaveBeenCalledWith('ent_ke', 'company');
+  });
+
+  // 2027-01-01 — it said "Nobody can sign in yet" right above "Signed in to the Partner app: Done".
+  it('a partner’s people sign in to the Partner app: nobody is said to be missing as an administrator of it', async () => {
+    await draw({ kind: 'partner', roles: ['vetting'] });
+    expect(waiting()).not.toContain('nobody');
+    expect(text()).not.toContain(t('tower.admins.fold.none'));
   });
 
   it('a line whose page this person cannot open is not said to them, and nobody is shown figures that are another role’s', async () => {

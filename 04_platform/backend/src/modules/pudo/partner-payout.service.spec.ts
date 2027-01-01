@@ -34,7 +34,7 @@ const line = (payeeId: string, payeeKind: PartnerOwedLine['payeeKind'], amount: 
   ...extra,
 });
 
-function aWorld(extra?: HubProvider[], partner: { entityId: string; name: string; jurisdiction: string; currency: string } = PARTNER) {
+function aWorld(extra?: HubProvider[], partner: { entityId: string; name: string; jurisdiction: string; currency: string } = PARTNER, testing?: () => boolean) {
   const lines: PartnerOwedLine[] = [];
   const ledger = {
     linesOf: (id: string) => lines.filter((l) => l.partnerEntityId === id),
@@ -73,7 +73,7 @@ function aWorld(extra?: HubProvider[], partner: { entityId: string; name: string
   // 2026-11-26 — the partner's own bell: what it is told, by its company's DID.
   const rang: Array<{ owner: string; kind: string; title: string; body: string; link?: string }> = [];
   const notices = { notify: async (owner: string, n: { kind: string; title: string; body: string; link?: string }) => void rang.push({ owner, kind: n.kind, title: n.title, body: n.body, link: n.link }) };
-  const payouts = new PartnerPayoutService(ledger as never, numbers as never, hub, events as never, { get: () => ({ ...partner, did: `did:glos:${partner.entityId}` }) } as never, notices as never);
+  const payouts = new PartnerPayoutService(ledger as never, numbers as never, hub, events as never, { get: () => ({ ...partner, did: `did:glos:${partner.entityId}` }) } as never, notices as never, testing ? ({ testing } as never) : undefined);
   /** Money into the partner's account, as senders pay it: a prompt, paid. */
   const fund = async (amount: number, now = at('08:00')) => {
     const p = await hub.collect(partner.entityId, { reference: `FUND-${++seq}`, amount, payerPhone: '+251911000123', description: 'x' }, now);
@@ -284,6 +284,55 @@ describe('what a partner owes, paid once a day', () => {
       expect(w.payouts.viewOf(BG.entityId).rows.every((r) => r.state === 'paid')).toBe(true);
       expect(sent).toEqual(expect.arrayContaining([{ account: 'BG80BNBG96611020345678', holder: 'Ivan Petrov', person: true }, { account: 'NL91ABNA0417164300', holder: 'Magazin Vitosha EOOD', person: false }]));
       expect(w.hub.kept(BG.entityId).filter((p) => p.kind === 'out').map((p) => [p.provider, p.test])).toEqual([['revolut', true], ['revolut', true]]);
+    });
+
+    /*
+     * 2026-12-31 — ON A REAL SERVER TEST MONEY PAYS NOBODY. A partner without a live key had its shops and drivers shown as paid out of the
+     * stand-in: the debt was gone and nobody had their money. Now it waits for the key, says so, and goes once somebody switches the key on.
+     */
+    describe('on a real server', () => {
+      const before = process.env.GLOS_ENV;
+      beforeEach(() => void (process.env.GLOS_ENV = 'production'));
+      afterEach(() => void (before === undefined ? delete process.env.GLOS_ENV : (process.env.GLOS_ENV = before)));
+      const revolut = (): HubProvider => ({
+        id: 'revolut',
+        collect: async () => ({ state: 'failed', why: 'not_offered' }),
+        refund: async () => ({ state: 'failed', why: 'not_offered' }),
+        status: async () => ({ state: 'asked' }),
+        payout: async () => ({ state: 'paid', providerRef: 'tx-1' }),
+        balance: async () => ({ amount: 1000, currency: 'EUR' }),
+      });
+      const ANN = { name: 'Staff Ann', key: 'rk-ann' };
+      const BEN = { name: 'Staff Ben', key: 'rk-ben' };
+
+      it('waits for the partner’s key, a test key pays nobody, and the live one pays once it is switched on', async () => {
+        const w = aWorld([revolut()], BG, () => false);
+        await w.fund(500);
+        w.lines.push(bgLine('did:courier-ivan', 'driver', 20));
+        w.bank('did:courier-ivan', 'BG80BNBG96611020345678', 'Ivan Petrov');
+        await w.payouts.tick(at('15:00'));
+        expect(w.payouts.viewOf(BG.entityId)).toMatchObject({ waiting: 1, waitingAmount: 20, rows: [{ state: 'waiting', why: 'no_key' }] });
+        await w.hub.setKey(BG.entityId, { key: 'good-test-key-0123456789', test: true }, ANN, at('15:10'));
+        await w.payouts.tick(at('15:00') + H);
+        expect(w.payouts.viewOf(BG.entityId).rows[0].why).toBe('no_key');
+        await w.hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, at('16:10'));
+        await w.payouts.tick(at('15:00') + 2 * H);
+        expect(w.payouts.viewOf(BG.entityId).rows[0].why).toBe('no_key');
+        expect(w.hub.kept(BG.entityId).filter((p) => p.kind === 'out')).toEqual([]);
+        w.hub.switchLive(BG.entityId, BEN, at('17:10'));
+        await w.payouts.tick(at('15:00') + 3 * H);
+        expect(w.payouts.viewOf(BG.entityId).rows[0]).toMatchObject({ state: 'paid', amount: 20 });
+        expect(w.hub.kept(BG.entityId).filter((p) => p.kind === 'out').map((p) => p.test)).toEqual([false]);
+      });
+
+      it('in a country open to its testers only, test money counts as before', async () => {
+        const w = aWorld([revolut()], BG, () => true);
+        await w.fund(500);
+        w.lines.push(bgLine('did:courier-ivan', 'driver', 20));
+        w.bank('did:courier-ivan', 'BG80BNBG96611020345678', 'Ivan Petrov');
+        await w.payouts.tick(at('15:00'));
+        expect(w.payouts.viewOf(BG.entityId).rows[0]).toMatchObject({ state: 'paid' });
+      });
     });
   });
 });

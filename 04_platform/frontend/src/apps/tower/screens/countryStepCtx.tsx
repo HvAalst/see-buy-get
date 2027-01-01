@@ -32,12 +32,16 @@ export interface CountryCtx {
   pricing: { zones: ZoneSetup; view: PriceCardsView } | null;
   onCompany: (view: CompanyRecordView) => void;
   onPrices: () => void;
+  /** The steps for the bank account and the payment key of a partner that stands in for us. */
+  onMoney: () => void;
   busy: string | null;
   /** One act: refused, it is said above the step and false comes back; else everything is read again. */
   run: (key: string, write: () => Promise<{ error?: unknown }>, message?: string) => Promise<boolean>;
   reload: () => Promise<void>;
   goTo: (key: CountryStep, said?: string) => void;
   leaveTo: (screen?: Screen) => void;
+  /** 2027-01-01 — the steps for the exchange rate of its money. */
+  onRate: () => void;
   api: NonNullable<ReturnType<TowerActions['client']>>['api'];
   state: TowerState;
   actions: TowerActions;
@@ -95,7 +99,7 @@ export interface DoorSaid {
  * refusals: it is said before it is asked, and the one who finds out too late asks for it themselves in one press.
  */
 export function DoorPart({ door, said, ask, ...p }: CountryCtx & { door: Door; said: DoorSaid; ask: string }) {
-  const { f, way, country, people, busy, run, goTo, leaveTo, api } = p;
+  const { f, way, country, people, busy, run, goTo, leaveTo, onRate, api } = p;
   const t = useT();
   const [note, setNote] = useState('');
   const [why, setWhy] = useState<string | null>(null);
@@ -208,7 +212,7 @@ export function DoorPart({ door, said, ask, ...p }: CountryCtx & { door: Door; s
             key={need}
             said={need === 'company' && !f.company ? t('tower.oc.need.noCompany') : t(NEED_WORDS[need].said, { country, currency: f.entry?.currency ?? '', company: f.company?.entity.name ?? '' })}
             go={t(NEED_WORDS[need].go)}
-            onGo={() => (need === 'rate' ? leaveTo('fxrates') : need === 'testers' ? showTesters() : goTo(need))}
+            onGo={() => (need === 'rate' ? onRate() : need === 'testers' ? showTesters() : goTo(need))}
           />
         ))}
       </>

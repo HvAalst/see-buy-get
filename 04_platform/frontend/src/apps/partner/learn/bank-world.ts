@@ -86,7 +86,7 @@ export function exampleBank(o: { name: () => string; currency: string; unit: num
     if (call.method === 'GET' && path === BANK) return { data: page() };
     if (call.method !== 'POST') return null;
     if (path === `${BANK}/account`) {
-      waiting = { accountId: 'pa_practice_2', bankName: String(body.bankName ?? ''), holder: String(body.holder ?? ''), ends: String(body.number ?? '').replace(/[^A-Za-z0-9]/g, '').slice(-4), currency: o.currency, givenAt: exampleAt(0), givenBy: t('partner.practice.world.you') };
+      waiting = { accountId: 'pa_practice_2', bankName: String(body.bankName ?? ''), holder: String(body.holder ?? ''), ends: String(body.number ?? '').replace(/[^A-Za-z0-9]/g, '').slice(-4), currency: o.currency, givenAt: exampleAt(0), givenBy: t('partner.practice.world.you'), ...(body.signedName ? { agreedBy: String(body.signedName), agreedAt: exampleAt(0) } : {}) };
       return { status: 201, data: page() };
     }
     if (!o.confirmed) return null;

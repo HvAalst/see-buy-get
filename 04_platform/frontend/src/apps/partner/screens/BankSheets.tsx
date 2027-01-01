@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
 import { dayShort } from '../../../shared/carrierPay';
-import { useT, type Translate } from '../../../shared/i18n';
+import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { cash } from '../../../shared/money';
 import { Icon, Sheet } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Choice } from '../../../shared/ui/Choice';
+import { PhoneField } from '../../../shared/ui/PhoneField';
 import { refusalSentence, uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { checkFile, readAsDataUrl, typeOf, UPLOAD_LIMITS, uploadHint, UploadRefusal } from '../../../shared/upload';
 import type { PartnerClient } from '../api';
-import { blankColumns, columnsOf, giveMissing, matchWord, meaningsOf, meaningWord, needsNote, neverABankFile, type BankColumns, type BankFileRead, type BankLineView, type ColumnForm, type GiveAccount, type LineMeaning, type PartnerAccountView } from '../bank';
+import { blankColumns, columnsOf, giveMissing, signMissing, matchWord, meaningsOf, meaningWord, needsNote, neverABankFile, type BankColumns, type BankFileRead, type BankLineView, type ColumnForm, type GiveAccount, type LineMeaning, type PartnerAccountView, type Signed as SignedBy } from '../bank';
 
 /** 2026-12-29 — the slide-ups of Bank: the account given, a file looked at before it is kept, one line explained, where a bank hides its file. */
 
@@ -20,10 +21,14 @@ export const Signed = ({ amount, currency }: { amount: number; currency: string 
 /** What somebody wrote, in whatever language they wrote it: its marks stay with it. */
 export const Quoted = ({ text }: { text: string }) => <bdi>“{text}”</bdi>;
 
-const blank: GiveAccount = { bankName: '', holder: '', number: '', letter: '', agreed: false };
+const blank: GiveAccount = { bankName: '', holder: '', number: '', letter: '' };
 
-/** The account, with the letter of its bank and the company's yes. The number is typed once and never shown whole again. */
-export function GiveAccountSheet({ open, account, busy, error, onClose, onSend }: { open: boolean; account: PartnerAccountView; busy: boolean; error: SbgError | null; onClose: () => void; onSend: (f: GiveAccount) => void }) {
+/**
+ * The account, with what its bank says of it. The number is typed once and never shown whole again. 2027-01-01: the proof stands in a box
+ * of its own, with how to get it (the owner: "should be more accentuated … any statement can be converted to pdf by themselves"); what the
+ * company agrees to is read on the next sheet, over this one, so what was typed here is never lost.
+ */
+export function GiveAccountSheet({ open, account, payAt, busy, error, onClose, onNext }: { open: boolean; account: PartnerAccountView; /** Where its shops and drivers are paid from, by name. */ payAt?: string; busy: boolean; error: SbgError | null; onClose: () => void; onNext: (f: GiveAccount) => void }) {
   const t = useT();
   const [form, setForm] = useState<GiveAccount>(blank);
   const [reading, setReading] = useState(false);
@@ -67,42 +72,127 @@ export function GiveAccountSheet({ open, account, busy, error, onClose, onSend }
     <Sheet open={open} onClose={onClose} title={t(account.current ? 'partner.app.bank.giveOther' : 'partner.app.bank.give')}>
       {camera.view}
       {account.current ? <p class="chint">{t('partner.app.bank.otherHint')}</p> : null}
-      {field('bankName', t('partner.app.bank.give.bank'))}
+      {field('bankName', t('partner.app.bank.give.bank'), payAt ? t('partner.app.bank.give.bankAt', { provider: payAt }) : undefined)}
       {field('holder', t('partner.app.bank.give.holder'), t('partner.app.bank.give.holderHint'))}
       {field('number', t('partner.app.bank.give.number'), t('partner.app.bank.give.numberHint', { currency: account.currency }))}
-      <p class="cfield__label">{t('partner.app.bank.give.letter')}</p>
-      <p class="chint">{t('partner.app.bank.give.letterHint')}</p>
-      <div class="pa-acts">
-        <label class="cbtn cbtn--ghost twr-quote__file" aria-disabled={reading ? 'true' : undefined}>
-          <Icon name="camera" size={16} /> {t('partner.app.bank.give.photo')}
-          <input type="file" data-upload="document" accept="image/*" capture="environment" disabled={reading} onClick={camera.tap} onChange={pick} />
-        </label>
-        <label class="cbtn cbtn--ghost twr-quote__file" aria-disabled={reading ? 'true' : undefined}>
-          <Icon name="paper" size={16} /> {t('partner.app.bank.give.file')}
-          <input type="file" data-upload="document" accept="application/pdf,image/*" disabled={reading} onChange={pick} />
-        </label>
-      </div>
-      {form.letter ? (
-        <p class="chint" role="status">
-          <Icon name="check" size={14} /> {t('partner.app.bank.give.added', { name: named })}
-        </p>
-      ) : (
-        <p class="chint">{uploadHint('document')}</p>
-      )}
-      {refused ? (
+      <section class="pa-proof" aria-labelledby="bank-proof">
+        <h3 class="pa-proof__t" id="bank-proof">
+          <Icon name={form.letter ? 'check' : 'paper'} size={22} /> {t('partner.app.bank.give.letter')}
+        </h3>
+        <ul class="pa-list">
+          <li>{t('partner.app.bank.give.way.statement')}</li>
+          <li>{t('partner.app.bank.give.way.letter')}</li>
+        </ul>
+        <p>{t('partner.app.bank.give.letterHint')}</p>
+        <div class="pa-acts">
+          <label class="cbtn cbtn--ghost twr-quote__file" aria-disabled={reading ? 'true' : undefined}>
+            <Icon name="paper" size={16} /> {t('partner.app.bank.give.file')}
+            <input type="file" data-upload="document" accept="application/pdf,image/*" disabled={reading} onChange={pick} />
+          </label>
+          <label class="cbtn cbtn--ghost twr-quote__file" aria-disabled={reading ? 'true' : undefined}>
+            <Icon name="camera" size={16} /> {t('partner.app.bank.give.photo')}
+            <input type="file" data-upload="document" accept="image/*" capture="environment" disabled={reading} onClick={camera.tap} onChange={pick} />
+          </label>
+        </div>
+        {form.letter ? (
+          <p class="pa-proof__in" role="status">
+            <Icon name="check" size={16} /> {t('partner.app.bank.give.added', { name: named })}
+          </p>
+        ) : (
+          <p class="chint">{uploadHint('document')}</p>
+        )}
+        {refused ? (
+          <p class="cerr" role="alert">
+            {refused}
+          </p>
+        ) : null}
+      </section>
+      {error ? (
         <p class="cerr" role="alert">
-          {refused}
+          {refusalSentence(error)}
         </p>
       ) : null}
-      <label class="cfield--check pa-agree">
-        <input type="checkbox" checked={form.agreed} onChange={(e) => setForm({ ...form, agreed: e.currentTarget.checked })} />
-        <span>{t('partner.app.bank.give.agree')}</span>
-      </label>
-      {error ? <p class="cerr">{refusalSentence(error)}</p> : null}
-      <button type="button" class="cbtn cbtn--primary" disabled={busy || reading || Boolean(missing)} onClick={() => onSend(form)}>
-        {t('partner.app.bank.give.send')}
+      <button type="button" class="cbtn cbtn--primary" disabled={busy || reading || Boolean(missing)} onClick={() => onNext(form)}>
+        {t('partner.app.bank.give.next')}
       </button>
       {missing ? <p class="chint">{t(missing)}</p> : null}
+    </Sheet>
+  );
+}
+
+/** A day with its year, and the time: what somebody agreed to is kept with both. */
+export const signedAt = (at: string | number): string => new Date(at).toLocaleString(readerLocale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const POINTS: readonly MessageKey[] = ['partner.app.bank.agree.1', 'partner.app.bank.agree.2', 'partner.app.bank.agree.3', 'partner.app.bank.agree.4'];
+
+/** What the company agrees to, read and signed by somebody: their name, the number they sign in with, and the time. */
+export function AgreeSheet({ form, company, country, busy, error, onClose, onAgree }: { /** What was filled in on the sheet under this one: null while it is not open. */ form: GiveAccount | null; company: string; /** The country the number field starts on. */ country?: string; busy: boolean; error: SbgError | null; onClose: () => void; onAgree: (s: SignedBy) => void }) {
+  const t = useT();
+  const [by, setBy] = useState<SignedBy>({ name: '', phone: '', read: false });
+  const open = Boolean(form);
+  // The name and the number stay when they go back to put something right; that they read it is said again.
+  useEffect(() => setBy((b) => ({ ...b, read: false })), [open]);
+  const missing = signMissing(by);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('partner.app.bank.agree.title')}>
+      {form ? <p class="pa-contact__name">{t('partner.app.bank.name', { bank: form.bankName.trim(), ends: form.number.replace(/[^A-Za-z0-9]/g, '').slice(-4) })}</p> : null}
+      <p>{t('partner.app.bank.agree.lede', { company })}</p>
+      <ol class="pa-steps">
+        {POINTS.map((k) => (
+          <li key={k}>{t(k)}</li>
+        ))}
+      </ol>
+      {/* No cursor in them when the sheet opens: on a phone the keyboard would stand over what has to be read first (Sheet.tsx). */}
+      <div data-waits>
+        <label class="cfield" for="agree-name">
+          <span class="cfield__label">{t('partner.app.bank.agree.name')}</span>
+          <input id="agree-name" class="cinput" autoComplete="name" maxLength={120} value={by.name} onInput={(e) => setBy({ ...by, name: e.currentTarget.value })} />
+        </label>
+        <div class="cfield">
+          <label class="cfield__label" for="agree-phone">
+            {t('partner.app.bank.agree.phone')}
+          </label>
+          <PhoneField id="agree-phone" inputClass="cinput" value={by.phone} country={country} onInput={(phone) => setBy((b) => ({ ...b, phone }))} />
+          <span class="chint">{t('partner.app.bank.agree.phoneHint')}</span>
+        </div>
+      </div>
+      <label class="cfield--check pa-agree">
+        <input type="checkbox" checked={by.read} onChange={(e) => setBy({ ...by, read: e.currentTarget.checked })} />
+        <span>{t('partner.app.bank.agree.read')}</span>
+      </label>
+      <p class="chint">
+        <Icon name="clock" size={14} /> {t('partner.app.bank.agree.kept', { at: signedAt(Date.now()) })}
+      </p>
+      {error ? (
+        <p class="cerr" role="alert">
+          {refusalSentence(error)}
+        </p>
+      ) : null}
+      <button type="button" class="cbtn cbtn--primary" disabled={busy || Boolean(missing)} onClick={() => onAgree(by)}>
+        {t('partner.app.bank.agree.yes')}
+      </button>
+      {missing ? <p class="chint">{t(missing)}</p> : null}
+    </Sheet>
+  );
+}
+
+/** Sent: what happens with it now, and when they hear of it. */
+export function SentSheet({ open, account, onClose }: { open: boolean; account: PartnerAccountView; onClose: () => void }) {
+  const t = useT();
+  const given = account.waiting;
+  return (
+    <Sheet open={open} onClose={onClose} title={t('partner.app.bank.sent.title')}>
+      {given ? <p class="pa-contact__name">{t('partner.app.bank.name', { bank: given.bankName, ends: given.ends })}</p> : null}
+      <ol class="pa-steps">
+        <li>{t('partner.app.bank.sent.1')}</li>
+        <li>{t('partner.app.bank.sent.2')}</li>
+        <li>{t('partner.app.bank.sent.3')}</li>
+      </ol>
+      {account.current ? <p>{t('partner.app.bank.sent.old')}</p> : null}
+      {given?.agreedBy && given.agreedAt ? <p class="chint">{t('partner.app.bank.agreedBy', { name: given.agreedBy, at: signedAt(given.agreedAt) })}</p> : null}
+      <button type="button" class="cbtn cbtn--primary" onClick={onClose}>
+        <Icon name="close" size={16} /> {t('common.close')}
+      </button>
     </Sheet>
   );
 }

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { BANK_FILE_KINDS, type BankFileKind } from './bank-file';
 
 /**
@@ -26,6 +26,8 @@ export class PartnerAccountShown {
   /** Who of the company gave it, by name. */
   @ApiProperty() givenBy: string;
   @ApiPropertyOptional() confirmedAt?: string;
+  @ApiPropertyOptional({ description: '2027-01-01 — who agreed for the company to what the account is for, as they wrote their name.' }) agreedBy?: string;
+  @ApiPropertyOptional() agreedAt?: string;
 }
 
 export class PartnerAccountTurnedDown {
@@ -51,10 +53,12 @@ export class PartnerAccountView {
 /** As our staff read it, to lay beside the bank's letter. */
 export class PartnerAccountChecked extends PartnerAccountShown {
   @ApiProperty({ description: 'The whole number.' }) number: string;
-  @ApiProperty({ description: 'The letter of its bank, among the company’s papers.' }) documentId: string;
+  @ApiProperty({ description: 'The statement or letter of its bank, among the company’s papers.' }) documentId: string;
+  @ApiPropertyOptional({ description: 'The last three digits of the number whoever agreed wrote: the number they sign in with.' }) agreedEnds?: string;
   @ApiPropertyOptional({ description: 'The first of our staff who said that it is right.' }) firstBy?: string;
   @ApiPropertyOptional() firstAt?: string;
   @ApiPropertyOptional({ description: '…and that is whoever reads this: a different member of staff confirms.' }) firstMine?: boolean;
+  @ApiPropertyOptional({ description: '2026-12-31 — both the first and whoever reads this look after this partner: somebody else confirms.' }) bothContacts?: boolean;
   @ApiPropertyOptional({ description: 'Another partner that uses this number too.' }) alsoOf?: string;
 }
 
@@ -87,8 +91,14 @@ export class GivePartnerAccountDto {
   @IsString() @MinLength(5) @MaxLength(42) number!: string;
   /** The bank's letter, or a statement with the name and the number on it: a PDF or a photograph, as a data URL. */
   @IsString() @MinLength(20) letter!: string;
-  /** The company's yes: only for this money, read by us, never paid from by us. */
+  /** The company's yes: only for this money, read by us, never paid from by us but with its own key. */
   @IsBoolean() agreed!: boolean;
+  /** 2027-01-01 — the owner: "more than a tick … write your name and phone number … timestamped". Who agrees, as they write their name. */
+  @IsString() @MaxLength(120) signedName!: string;
+  /** The number they sign in with: it says that it is the person who is signed in. */
+  @IsString() @MaxLength(24) signedPhone!: string;
+  /** Which wording they read, by its day. */
+  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) terms!: string;
 }
 
 export class DecidePartnerAccountDto {
@@ -201,8 +211,16 @@ export class PartnerBankPage {
   @ApiProperty({ type: PartnerAccountView }) account: PartnerAccountView;
   @ApiPropertyOptional({ type: PartnerBankView }) bank?: PartnerBankView;
 }
+/** 2027-01-01 — somebody else of ours who keeps the money of its country, and so can be the second person for its account or its key. */
+export class PartnerMoneyColleague {
+  @ApiProperty() name: string;
+  @ApiPropertyOptional({ description: 'Looks after this partner: of the two who say that its account is right, one at least does not.' }) contact?: boolean;
+}
+
 export class PartnerBankStaffPage {
   @ApiProperty({ type: PartnerAccountStaffView }) account: PartnerAccountStaffView;
+  @ApiPropertyOptional({ type: [PartnerMoneyColleague], description: 'Who else can be the second person. Absent where this server does not know its staff.' }) colleagues?: PartnerMoneyColleague[];
+  @ApiPropertyOptional({ description: 'Whoever reads this looks after the partner.' }) readerIsContact?: boolean;
   @ApiPropertyOptional({ type: PartnerBankView }) bank?: PartnerBankView;
 }
 
@@ -275,6 +293,7 @@ export class PartnerAccountRow {
   @ApiPropertyOptional() fileDueSince?: string;
   @ApiProperty() open: number;
   @ApiProperty() notSeen: number;
+  @ApiPropertyOptional({ description: '2026-12-31 — a live payment key waits for somebody to switch it on.' }) keyWaits?: boolean;
 }
 export class PartnerAccountRows {
   @ApiProperty({ type: [PartnerAccountRow] }) items: PartnerAccountRow[];

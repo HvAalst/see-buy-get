@@ -2,8 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
-import { Abbreviated, Listing, refusalSentence } from '../../../shared/ui';
+import { Listing, refusalSentence } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
+import { waitingKey, type MoneyStep, type PayAccount } from '../partnerMoneySteps';
 import { Facts, Queue } from '../Queue';
 
 /**
@@ -40,7 +41,7 @@ export interface HubPaymentRow {
 }
 
 /** 2026-11-20 — a partner's payouts to its hands (4c): what waits, and why; what was paid. */
-export type PayoutWait = 'no_number' | 'number_new' | 'balance' | 'refused' | 'unreachable' | 'no_bank' | 'bank_new';
+export type PayoutWait = 'no_number' | 'number_new' | 'balance' | 'refused' | 'unreachable' | 'no_bank' | 'bank_new' | 'no_key';
 export interface PartnerPayoutsView {
   currency: string;
   waiting: number;
@@ -58,6 +59,7 @@ const WAIT: Record<PayoutWait, MessageKey> = {
   unreachable: 'tower.partner.pay.wait.unreachable',
   no_bank: 'tower.partner.pay.wait.no_bank',
   bank_new: 'tower.partner.pay.wait.bank_new',
+  no_key: 'tower.partner.pay.wait.no_key',
 };
 const PAYEE: Record<PartnerPayoutsView['rows'][number]['payeeKind'], MessageKey> = { shop: 'tower.partner.kind.shop', hub: 'tower.partner.kind.hub', driver: 'tower.partner.kind.driver', fleet: 'tower.partner.kind.fleet' };
 
@@ -119,6 +121,9 @@ export interface PaymentAccountRead {
     keyAt?: string;
     liveBy?: string;
     liveAt?: string;
+    /** 2027-01-01 — whoever reads this put the key in, and a newer one waits beside the one in use. */
+    keyMine?: boolean;
+    next?: PayAccount['next'];
     /** 2026-11-26 — the counters' payments: the partner's own Mollie account in its country, connected by the partner or not yet. */
     collectProvider?: HubProviderId;
     collect?: { connected: boolean; organizationName?: string; testmode?: boolean; canReceivePayments?: boolean; lostAt?: string; connectedBy?: string; connectedAt?: string; registrationNumber?: string; sameCompany?: 'yes' | 'no' | 'unknown'; expectedRegistration?: string; needsRegistration?: boolean };
@@ -128,7 +133,7 @@ export interface PaymentAccountRead {
   payments: HubPaymentRow[];
 }
 
-const PROVIDER: Record<HubProviderId, MessageKey> = {
+export const PROVIDER: Record<HubProviderId, MessageKey> = {
   'stand-in': 'tower.partner.pay.provider.standIn',
   telebirr: 'tower.partner.pay.provider.telebirr',
   'mpesa-et': 'tower.partner.pay.provider.mpesaEt',
@@ -168,13 +173,10 @@ export function keySays(a: PaymentAccountRead['account'], t: Translate): string 
 
 /**
  * 2026-11-25 (route plan part 4) — HOW ITS HANDS ARE PAID: to their bank accounts or their phones, through the provider its
- * country uses (Revolut Business in the European Union), with the partner's key — entered here by name, asked of the provider
- * first and kept sealed — and a live key switched on by a second person. No provider for its country: test money.
+ * country uses (Revolut Business in the European Union), and where its key stands. The key is put in, switched on and taken away
+ * in the steps (PartnerMoneySteps.tsx, 2027-01-01). No provider for its country: test money.
  */
-export function HandsBody({ a, t, busy, onKey, onLive }: { a: PaymentAccountRead['account']; t: Translate; busy?: boolean; onKey?: (key: string, test: boolean) => void; onLive?: () => void }) {
-  const [key, setKey] = useState('');
-  const [test, setTest] = useState(true);
-  const keyReady = /^\S{16,400}$/.test(key.trim());
+export function HandsBody({ a, t, onSteps }: { a: PaymentAccountRead['account']; t: Translate; onSteps?: (step?: MoneyStep) => void }) {
   const provider = a.payoutProvider ? t(PROVIDER[a.payoutProvider]) : '';
   return (
     <>
@@ -190,29 +192,10 @@ export function HandsBody({ a, t, busy, onKey, onLive }: { a: PaymentAccountRead
               [t('tower.col.note'), a.payoutBalance != null ? t('tower.partner.pay.payoutHolds', { amount: cash(a.payoutBalance, a.currency) }) : null],
             ]}
           />
-          {onKey ? (
-            <>
-              <label class="cfield__label" for="partner-payout-key">{t('tower.partner.pay.keyLabel', { provider })}</label>
-              <p class="chint"><Abbreviated text={t('tower.partner.pay.keyHint', { provider })} /></p>
-              <div class="crow">
-                <input id="partner-payout-key" class="cinput cinput--sm" type="password" autoComplete="off" spellcheck={false} value={key} onInput={(e) => setKey((e.target as HTMLInputElement).value)} />
-                <label class="checkline">
-                  <input type="checkbox" checked={test} onChange={(e) => setTest((e.target as HTMLInputElement).checked)} />
-                  <span>{t('tower.partner.pay.keyIsTest')}</span>
-                </label>
-                <button type="button" class="cbtn cbtn--sm" disabled={!keyReady || busy} onClick={() => { onKey(key.trim(), test); setKey(''); }}>
-                  {t('tower.partner.pay.keySave')}
-                </button>
-              </div>
-            </>
-          ) : null}
-          {onLive && a.keyEnds && !a.keyTest && !a.liveBy ? (
-            <>
-              <p class="chint">{t('tower.partner.pay.liveHint')}</p>
-              <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={onLive}>
-                {t('tower.partner.pay.liveBtn')}
-              </button>
-            </>
+          {onSteps ? (
+            <button type="button" class="cbtn cbtn--sm" onClick={() => onSteps(waitingKey(a) && !waitingKey(a)!.mine ? 'live' : 'key')}>
+              {t('tower.pm.toKey')}
+            </button>
           ) : null}
         </>
       ) : (
@@ -227,7 +210,7 @@ export function HandsBody({ a, t, busy, onKey, onLive }: { a: PaymentAccountRead
  * partner's own Mollie account — connected by the partner's own people in the Partner app, never here. Said: not yet, connected to
  * which organization by whom, still checked by Mollie, or the access taken back. Nothing where the country takes them another way.
  */
-export function CollectLine({ read, t }: { read: PaymentAccountRead; t: Translate }) {
+export function CollectLine({ read, t, bare }: { read: PaymentAccountRead; t: Translate; /** In a step that carries the name itself. */ bare?: boolean }) {
   const a = read.account;
   if (!a.collectProvider) return null;
   const c = a.collect;
@@ -244,7 +227,7 @@ export function CollectLine({ read, t }: { read: PaymentAccountRead; t: Translat
   const reg = !c?.connected || c.sameCompany === 'no' ? null : c.sameCompany === 'yes' ? t('tower.partner.pay.collectRegOwn', { reg: c.registrationNumber ?? '' }) : c.registrationNumber ? t('tower.partner.pay.collectCheckReg', { reg: c.registrationNumber }) : t('tower.partner.pay.collectNoReg');
   return (
     <>
-      <p class="cfield__label">{t('tower.partner.pay.collectTitle')}</p>
+      {bare ? null : <p class="cfield__label">{t('tower.partner.pay.collectTitle')}</p>}
       <p class="chint">
         {line}
         {c?.connected && c.testmode ? <span class="ctag ctag--warn"> {t('tower.partner.pay.test')}</span> : null}
@@ -256,12 +239,9 @@ export function CollectLine({ read, t }: { read: PaymentAccountRead; t: Translat
 }
 
 /** The fold's inside, from what the server said — pure, for the test. */
-export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive }: { read: PaymentAccountRead; t: Translate; busy?: boolean; onTry?: (phone: string, amount: number) => void; onFee?: (pct: number) => void; onKey?: (key: string, test: boolean) => void; onLive?: () => void }) {
+export function PaymentAccountBody({ read, t, busy, onTry, onSteps }: { read: PaymentAccountRead; t: Translate; busy?: boolean; onTry?: (phone: string, amount: number) => void; /** The steps for its account, its key and our fee, at one of them. */ onSteps?: (step?: MoneyStep) => void }) {
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('');
-  const [pct, setPct] = useState('');
-  const pctFigure = Number(pct);
-  const pctReady = pct.trim() !== '' && Number.isFinite(pctFigure) && pctFigure >= 0 && pctFigure <= 50;
   const a = read.account;
   const figure = Number(amount);
   // 2026-11-26 — on the partner's Mollie account a try is a page paid from a QR code: no phone is asked.
@@ -285,13 +265,10 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
       <p class="chint">
         {a.feePct != null ? t('tower.partner.pay.feeNow', { pct: a.feePct, by: a.feeSetBy ?? '', at: a.feeSetAt ? when(a.feeSetAt) : '' }) : t('tower.partner.pay.feeNone')} {t('tower.partner.pay.feeOwed', { amount: cash(a.feeOwed, a.currency) })}
       </p>
-      {onFee ? (
-        <div class="crow">
-          <input class="cinput cinput--sm" type="number" inputMode="decimal" min={0} max={50} step="0.01" aria-label={t('tower.partner.pay.feePct')} placeholder={t('tower.partner.pay.feePct')} value={pct} onInput={(e) => setPct((e.target as HTMLInputElement).value)} />
-          <button type="button" class="cbtn cbtn--sm" disabled={!pctReady || busy} onClick={() => onFee(Math.round(pctFigure * 100) / 100)}>
-            {t('tower.partner.pay.feeSave')}
-          </button>
-        </div>
+      {onSteps ? (
+        <button type="button" class="cbtn cbtn--sm" onClick={() => onSteps('fee')}>
+          {t(a.feePct != null ? 'tower.pm.fee.other' : 'tower.partner.pay.feeSave')}
+        </button>
       ) : null}
       {onTry && a.test ? (
         <>
@@ -306,7 +283,7 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
           </div>
         </>
       ) : null}
-      {a.paysTo ? <HandsBody a={a} t={t} busy={busy} onKey={onKey} onLive={onLive} /> : null}
+      {a.paysTo ? <HandsBody a={a} t={t} onSteps={onSteps} /> : null}
       <p class="cfield__label">{t('tower.partner.pay.paymentsTitle')}</p>
       {read.payments.length === 0 ? (
         <p class="cons__empty">{t('tower.partner.pay.none')}</p>
@@ -357,7 +334,7 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
 
 type Load = (entityId: string) => Promise<Result<unknown>>;
 
-export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts, payNow, setKey, switchLive }: { entityId: string; load: Load; tryIt: (entityId: string, phone: string, amount: number) => Promise<Result<unknown>>; setFee: (entityId: string, pct: number) => Promise<Result<unknown>>; loadPayouts: Load; payNow: (entityId: string) => Promise<Result<unknown>>; setKey?: (entityId: string, key: string, test: boolean) => Promise<Result<unknown>>; switchLive?: (entityId: string) => Promise<Result<unknown>> }) {
+export function PartnerPaymentFold({ entityId, load, tryIt, loadPayouts, payNow, onSteps }: { entityId: string; load: Load; tryIt: (entityId: string, phone: string, amount: number) => Promise<Result<unknown>>; loadPayouts: Load; payNow: (entityId: string) => Promise<Result<unknown>>; onSteps?: (step?: MoneyStep) => void }) {
   const t = useT();
   const [read, setRead] = useState<PaymentAccountRead | null>(null);
   const [busy, setBusy] = useState(false);
@@ -397,23 +374,6 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
     if (r.error) setFailed(refusalSentence(r.error));
     await refresh();
   };
-  const fee = async (pct: number) => {
-    setBusy(true);
-    setFailed(null);
-    const r = await setFee(entityId, pct);
-    setBusy(false);
-    if (r.error) setFailed(refusalSentence(r.error));
-    await refresh();
-  };
-  /** One staff act, then the account read again: its refusal said in the fold, as the server gave it. */
-  const act = async (run: () => Promise<Result<unknown>>) => {
-    setBusy(true);
-    setFailed(null);
-    const r = await run();
-    setBusy(false);
-    if (r.error) setFailed(refusalSentence(r.error));
-    await refresh();
-  };
   if (!read) return null;
   const hint = read.account.test ? t('tower.partner.pay.hintTest', { provider: t(PROVIDER[read.account.provider]) }) : t(PROVIDER[read.account.provider]);
   return (
@@ -424,9 +384,7 @@ export function PartnerPaymentFold({ entityId, load, tryIt, setFee, loadPayouts,
         t={t}
         busy={busy}
         onTry={(phone, amount) => void tryPayment(phone, amount)}
-        onFee={(pct) => void fee(pct)}
-        {...(setKey ? { onKey: (key: string, test: boolean) => void act(() => setKey(entityId, key, test)) } : {})}
-        {...(switchLive ? { onLive: () => void act(() => switchLive(entityId)) } : {})}
+        onSteps={onSteps}
       />
       {payouts ? <PayoutsBody payouts={payouts} t={t} busy={busy} onPayNow={() => void payOut()} /> : null}
     </ConsoleFold>

@@ -28,7 +28,7 @@ export const NL_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Het pakket is {status}, verwacht werd On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'Bij {shopName} betaalt de afzender contant: neem het aan als contant pakket',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} kan nog geen betaling aannemen, contant noch per telefoon: er wordt niets aangenomen tot het kan',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Betalen per telefoon is op deze server niet ingesteld: onder {partnerName} wordt niets aangenomen tot het is ingesteld',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'De betalingen van {partnerName} werken nog niet: tot die tijd wordt hier niets aangenomen',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} heeft nog niet ingesteld wat een pakket kost: er wordt niets aangenomen tot dat is gedaan',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'De afzender betaalt eerst per telefoon: vraag de betaling aan en neem dan het pakket aan',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'Aan deze balie is geen betaling voor {parcelId} aangevraagd: vraag haar opnieuw aan',

@@ -29,7 +29,7 @@ export const PL_REFUSALS_PARCELS: Partial<Record<keyof typeof EN_REFUSALS_PARCEL
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Paczka ma status: {status}, a oczekiwano: On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'W punkcie {shopName} nadawca płaci gotówką: przyjmij ją jako paczkę za gotówkę',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': 'Punkt {shopName} nie może jeszcze przyjąć żadnej płatności, gotówką ani telefonicznie: nic się nie przyjmuje, dopóki nie będzie mógł',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Płatność telefoniczna nie jest skonfigurowana na tym serwerze: u partnera {partnerName} nic się nie przyjmuje, dopóki nie będzie',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'Płatności partnera {partnerName} jeszcze nie działają: do tego czasu nic się tu nie przyjmuje',
   'refuse.parcel.partnerNameHasNotSetWhatA': 'Partner {partnerName} nie ustalił jeszcze, ile kosztuje paczka: nic się nie przyjmuje, dopóki tego nie zrobi',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'Nadawca najpierw płaci telefonicznie: poproś o płatność, potem przyjmij paczkę',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'Przy tej ladzie nie poproszono o płatność za {parcelId}: poproś o nią ponownie',

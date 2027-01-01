@@ -830,6 +830,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/partner/me/mollie': 'none',
   'POST sbg/partner/me/mollie/connect': 'none',
   'DELETE sbg/partner/me/mollie': 'none',
+  // 2026-12-31 — the key its shops and drivers are paid with: put in and taken away by the partner's own people.
+  'GET sbg/partner/me/payout-key': 'none',
+  'POST sbg/partner/me/payout-key': 'none',
+  'DELETE sbg/partner/me/payout-key': 'none',
   'GET sbg/partner-owed/mine': 'none',
   // 2026-12-26 — a carrier that sells trips where we only match (carrier.controller.ts). The permission: the company's record, so
   // vetting reads it, puts it forward and confirms it, two different members of staff. How its weeks and our fee stand: money. The
@@ -910,6 +914,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // shop's own, at its counter: staff ask nothing in its name.
   'POST sbg/entities/:entityId/payment-account/fee': 'money',
   'POST sbg/entities/:entityId/payment-account/key': 'money',
+  'DELETE sbg/entities/:entityId/payment-account/key': 'money',
   'POST sbg/entities/:entityId/payment-account/live': 'money',
   // 2026-11-20 — a partner's payouts to its hands (4c): read by staff who keep the money, and paid now by them, by name; the
   // partner's own people read theirs in the Partner app.

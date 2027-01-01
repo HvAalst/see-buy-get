@@ -44,12 +44,14 @@ function aWorld() {
     verify: (_e: string, id: string) => void (papers.get(id)!.status = 'verified'),
     reject: (_e: string, id: string) => void (papers.get(id)!.status = 'rejected'),
   };
-  const members = { tellAccount: (entityId: string, c: Record<string, unknown>) => void told.push({ entityId, ...c }), tellOf: (entityId: string, _go: string, title: { key: string }, _b: unknown, tag: string) => void asks.push({ entityId, tag, title: title.key }) };
+  /** Noor signs in with this number, written one way or the other. */
+  const members = { signsInWith: (key: string, phone: string) => key === NOOR.key && phone.replace(/\D/g, '') === '254712000200', tellAccount: (entityId: string, c: Record<string, unknown>) => void told.push({ entityId, ...c }), tellOf: (entityId: string, _go: string, title: { key: string }, _b: unknown, tag: string) => void asks.push({ entityId, tag, title: title.key }) };
   const contactsOf = {
     refuseContact: (id: string, key: string) => {
       if (contacts[id]?.includes(key.replace('operator:', ''))) throw Object.assign(new Error('its contact'), { code: 'FORBIDDEN' });
     },
     idsOf: (id: string) => contacts[id] ?? [],
+    isContact: (id: string, key?: string) => Boolean(key && contacts[id]?.includes(key.replace('operator:', ''))),
   };
   const accounts = new PartnerAccountService(entities as never, documents as never, { possibleIn: (c: string) => c === 'UG' } as never, undefined, members as never, contactsOf as never, { also: (fn: typeof checks) => void (checks = fn) } as never);
   const payments: Array<Record<string, unknown>> = [];
@@ -66,7 +68,7 @@ function aWorld() {
     undefined,
     { get: () => ({ shopName: 'Mama Njeri Shop' }) } as never,
   );
-  const give = (id: string, number = '0110 2233 4455', extra: Record<string, unknown> = {}, now = NOW) => accounts.give(id, { bankName: 'Harbour Bank', holder: 'Nile Parcels Limited', number, letter: 'data:application/pdf;base64,AA==', agreed: true, ...extra }, NOOR, now);
+  const give = (id: string, number = '0110 2233 4455', extra: Record<string, unknown> = {}, now = NOW) => accounts.give(id, { bankName: 'Harbour Bank', holder: 'Nile Parcels Limited', number, letter: 'data:application/pdf;base64,AA==', agreed: true, signedName: 'Noor Abdi', signedPhone: '+254 712 000 200', terms: '2027-01-01', ...extra } as never, NOOR, now);
   const confirm = (id: string, now = NOW) => {
     const accountId = accounts.viewFor(id).waiting!.accountId;
     accounts.decide(id, { accountId, right: true }, ADA, now);
@@ -126,6 +128,20 @@ describe('the account', () => {
     expect([...w.papers.values()]).toEqual([expect.objectContaining({ kind: 'bank_confirmation', by: 'Noor Abdi' })]);
   });
 
+  /* 2027-01-01 — the owner: "Agreeing to the terms should also be more than a tick": a name and a number written by hand, and the time. */
+  it('is signed for the company: a name, the number they sign in with and the moment; what our staff read of it, and what its own people do', () => {
+    const w = aWorld();
+    expect(codeOf(() => w.give('nile', '01102233', { signedName: ' . ' }))).toBe('FIELD_REQUIRED');
+    expect(codeOf(() => w.give('nile', '01102233', { signedPhone: '+254712000999' }))).toBe('VALIDATION_FAILED');
+    expect(w.papers.size).toBe(0);
+    w.give('nile', '01102233', { signedName: '  Noor   Abdi Hassan ' });
+    const at = new Date(NOW).toISOString();
+    expect(w.accounts.viewFor('nile').waiting).toMatchObject({ agreedBy: 'Noor Abdi Hassan', agreedAt: at, givenBy: 'Noor Abdi' });
+    expect(w.accounts.viewFor('nile').waiting).not.toHaveProperty('agreedEnds');
+    expect(w.accounts.staffView('nile', ADA).waiting).toMatchObject({ agreedBy: 'Noor Abdi Hassan', agreedAt: at, agreedEnds: '200' });
+    expect(JSON.stringify(w.accounts.staffView('nile', ADA))).not.toContain('712');
+  });
+
   it('is right when one says so and a different one confirms, never the partner’s contact: only then the partner may start', () => {
     const w = aWorld();
     w.contacts.lake = ['vera'];
@@ -142,12 +158,26 @@ describe('the account', () => {
     expect(codeOf(() => w.accounts.decide('lake', { accountId, right: true }, VERA, NOW + 2))).toBe('FORBIDDEN');
     expect([w.readiness('lake')[0].met, w.papers.get('doc_1')?.status]).toEqual([false, 'awaiting_verification']);
     w.contacts.lake = ['vera', 'ada'];
+    // Both look after it: somebody else confirms, and Ada reads that before pressing.
+    expect(w.accounts.staffView('lake', ADA).waiting?.bothContacts).toBe(true);
+    expect(w.accounts.staffView('lake', BEN).waiting?.bothContacts).toBeUndefined();
     expect(codeOf(() => w.accounts.decide('lake', { accountId, right: true }, ADA, NOW + 2))).toBe('FORBIDDEN');
     w.accounts.decide('lake', { accountId, right: true }, BEN, NOW + 3);
     expect([w.readiness('lake')[0].met, w.papers.get('doc_1')?.status, w.accounts.stateOf('lake')]).toEqual([true, 'verified', 'confirmed']);
     expect(w.told).toEqual([expect.objectContaining({ entityId: 'lake', what: 'confirmed', ends: '4455' })]);
     expect(codeOf(() => w.accounts.decide('lake', { accountId, right: true }, BEN, NOW + 4))).toBe('INVALID_STATE');
     expect(w.accounts.staffView('lake', ADA).history.map((h) => [h.what, h.by])).toEqual([['confirmed', 'Ben'], ['first', 'Vera'], ['given', 'Noor Abdi']]);
+  });
+
+  it('2026-12-31 — with two of us alone, whoever looks first: the contact may be the second where the first is not one', () => {
+    const w = aWorld();
+    w.contacts.lake = ['vera'];
+    w.give('lake');
+    const accountId = w.accounts.viewFor('lake').waiting!.accountId;
+    w.accounts.decide('lake', { accountId, right: true }, ADA, NOW + 1);
+    expect(w.accounts.staffView('lake', VERA).waiting?.bothContacts).toBeUndefined();
+    w.accounts.decide('lake', { accountId, right: true }, VERA, NOW + 2);
+    expect(w.accounts.stateOf('lake')).toBe('confirmed');
   });
 
   it('not right needs a reason, which the company reads until it gives another', () => {

@@ -1353,7 +1353,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open The companies, under Setup, open the partner company, then Money.",
       "“What the partner owes”: what it owes in all, what it owes each shop, hub, courier and fleet, and every step, newest first. Read only: the partner pays.",
-      "“Payment account”: enter the partner’s key under “The partner’s key at …” and press “Keep the key”. It is tried first, then kept sealed and never shown again. A live key pays real money only once a second member of staff presses “Switch it live”.",
+      "“Its account and its payment key, step by step”, at the top, says whose turn it is and opens the steps: its bank account, what its counters take, the key it pays with, real money, and our fee. “Payment account” lower on the page shows where each of them stands, and every payment.",
       "“Checks on the figures”: findings of the fixed rules, every hour, and of the daily AI review, each with why in figures. Press “Looked at”, with what you found. “Review now” runs the AI review at once.",
       "“People in the Partner app”, on the company’s People and sign-ins page: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one. The person taken out is told in their bell and by email that SeeBuyGet staff took them out, with the SeeBuyGet office of the partner’s country, never your name; the partner’s own administrators read in the same list who was taken out and when, said as “SeeBuyGet staff”.",
       "“What we owe the partner, week by week”: once a week is over, pay it by bank transfer and press “Paid” with the transfer’s reference."
@@ -1361,8 +1361,36 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "Nothing in the checks stops a step or holds a payout: they tell staff where to look.",
       "“Payments at its counters”: the partner connects its own Mollie account from the Partner app. The page says what Mollie gives as its registration number; check it against the partner’s record or contract.",
-      "“Our fee”: a percentage of every parcel’s payment into the partner’s account. Press “Set the fee” to set it.",
+      "“Our fee”: a percentage of every parcel’s payment into the partner’s account. “Set the fee” opens the step where it is set, which says what it comes to before you press. Nobody at the partner has a notice of it: tell them yourself.",
       "“Try a payment” sends a payment prompt to a phone, or shows a code to scan on Mollie’s test page."
+    ]
+  },
+  // 2027-01-01 — the steps (PartnerMoneySteps.tsx; the owner: "continue with partner bank account and payment key").
+  {
+    id: "console-partner-steps",
+    apps: [
+      "console"
+    ],
+    title: "A partner’s bank account and its payment key, step by step",
+    summary: "Seven steps take a partner from no account to paying its shops, hubs and drivers with real money. Its own people do two of them in the Partner app, and two different members of our staff look at the account and at the key. The steps can be left at any point and gone on with by a colleague.",
+    steps: [
+      "Press the notice in your bell, or open the partner under The companies. “Its account and its payment key, step by step” says whose turn it is. Press “Start” or “Go on”: the steps open at what waits for you.",
+      "“The account is given”: its own people do this in the Partner app. The step says line by line what they press, and whether anybody there can sign in yet. In the European Union the account has to be at Revolut Business, or our system cannot pay from it. Say so before the company opens one.",
+      "“The first check”: press “Open the proof of the bank”, a statement or a letter of not more than three months old, and compare the bank, the name and the number. “Agreed by” says who signed for the company, when, and the end of the number they sign in with. Then call the company on the number we already had, never on one in that paper or in an email, and let somebody there read the number to you. Tick both, and press “It is right”. Not right? Press “It is not right” and say why: the company reads it.",
+      "A different member of staff has a notice, opens the proof too, and presses “Confirm it”. One of the two at least may not be a contact of this partner. Who can do it is said before the first check is done.",
+      "“Payments at its counters”: in the European Union senders pay at the counter into the partner’s own Mollie account. Its own people connect it in the Partner app, under “Money”. Is our own server not connected to Mollie yet? Then the step says so, and nobody there sees a button.",
+      "“The payment key”: best put in by its own people in the Partner app. There, three steps say what to press at Revolut, and show the public key to paste if Revolut asks for one. Somebody of the company sits beside you? Then they can type it here. Never let anybody send you a key by email or chat: whoever has it can pay out of the account.",
+      "“Real money”: a different member of staff than the one who put the key in looks at which account it opens, and presses “Switch real money on”. From then the partner’s shops, hubs, drivers and fleets are paid once a day.",
+      "“Our fee”: fill in the percentage, read what it comes to, and press “Set the fee”."
+    ],
+    notes: [
+      "Before each of these buttons stands what changes, for whom, from when, who is told, and whether it can be undone.",
+      "Does the key open another account than the one two of us confirmed? The step warns you. Call the company before you go on: money would leave from an account nobody checked.",
+      "A newer key waits beside the one in use, which goes on paying until the newer one is switched on. So a partner can change its key without a day on which nobody is paid.",
+      "“Take the key away” stops the payments at once, and one of us alone can do it. The partner can do it too, in its own app. What it owes is kept, and waits for a new key.",
+      "A test key pays nobody real money, and is never switched on. It is only there to try with.",
+      "No payment provider works with us in the country yet? Then the steps about counters, key and real money say that they are not needed, and no real payment goes through us there. The account and our fee can be done already.",
+      "A carrier that sells its own trips is paid by the sender directly. It needs none of these steps."
     ]
   },
   // 2026-12-29 — the owner: "We will demand a dedicated bank account so we can track on the payments", read only.
@@ -1372,12 +1400,10 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "A partner’s bank account for our money: check it, and read its lines",
-    summary: "A partner that stands in for us keeps one account at its own bank for this work alone. It gives the account in the Partner app. Two of us confirm it before the partner can start, and after that we read the lines the partner puts in once a week. We can never pay from it.",
+    summary: "A partner that stands in for us keeps one bank account for this work alone. It gives the account in the Partner app. Two of us confirm it before the partner can start, and after that we read the lines the partner puts in once a week. We have no password of its bank and cannot block the account. Only with a payment key the partner gave does our system pay from it, and only what the partner owes.",
     steps: [
       "Your bell says that a partner gave its account; one tap opens the partner. All of them stand under The companies, in “Partners’ accounts for SeeBuyGet money”: what waits for us comes first.",
-      "Press “Open the letter”. The bank, the name and the number in it have to be the same as on the screen. The screen says whether the name is the one on the company’s record, and whether another partner gave the same number.",
-      "Call the company on the number we already had, never on one in the letter or in an email, and let somebody there read the account number to you. This is the step that stops fraud: do not skip it, not for a change either.",
-      "Right? Press “It is right”. A different member of staff, who is not the partner’s contact, does the same and presses “Confirm it”. Not right? Press “It is not right” and say why: the partner reads it and can give the account again.",
+      "It is checked and confirmed in the steps, which the notice opens: “The first check” with the statement or letter of its bank and a call to the company, then a different member of staff. The screen says whether the name is the one on the company’s record, and whether another partner gave the same number. The call is what stops fraud: do not skip it, not for a change either.",
       "Once a week the partner puts in the file of its bank. Lines our books know are explained by themselves; the partner says what the others are. Does a line take long, or look odd? Press “Ask what this is”. The partner reads your question beside the line, without your name.",
       "Does it say “amounts our books paid are not on the account”? The files cover those days, and the payment is not there. Call the partner. The bank may have sent it back, or it was paid from another account."
     ],
@@ -1551,18 +1577,20 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Exchange rates: read by themselves, or set by hand",
     summary: "Every price between two currencies stands on a rate: a load offered in Kenya to a driver paid in euros, a parcel whose stops are paid in different money. The live server reads the rates by itself twice a day. You see the money of the countries you work in, and no other.",
     steps: [
-      "Open Exchange rates, under Money and figures. Each row says how much of a currency one US dollar buys, where the rate comes from and of which day.",
-      "Read what stands on top first: a rate a colleague asked for, one “Held back”, or one “Not confirmed lately”. Each says in words what happened.",
-      "To set a rate yourself, for a contract with a bank or a source that is wrong: press “Set it by hand”. Type how many of the currency one US dollar buys; the form says how far that lies from the rate in use. Write why, and press “Ask for this rate”.",
-      "A different member of staff who keeps the money presses “Approve and use it”, or “Decline” with a reason. They get a notice that opens the currency in one tap. You can never approve your own, but you can press “Take it back”.",
-      "A rate set by hand stays until somebody presses “Use the daily rate again”. One person is enough: it puts back the rate everybody gets anyway."
+      "Open Exchange rates, under Money and figures. Each row says how much of a currency one US dollar buys, where the rate comes from and of which day. What waits for somebody stands on top, and the one button of each row says what that is.",
+      "Most days there is nothing to do: “Daily rate” means it is read by itself. To set a rate yourself, for a contract with a bank or where a source is wrong, press “Set it by hand” in the row of that currency. Five steps take you through it. You can leave them at any step: the row then says “Go on”, until you sign out or close the page.",
+      "“The figure”: choose the line that looks like the one you read, for example 1 USD = … KES or 1 EUR = … KES, and copy the figure the way it is written there. What it comes to is said beside it. If it looks like another line of the same list, or a comma out of place, that is asked. Write where you read it, and its link if it has one. Press “Next”.",
+      "“Why, and until when”: write why the daily rate does not serve, and choose “One week”, “30 days”, “Until a day I choose” or “Without a last day”. Read what happens when you press, then press “Ask for this rate”. Nothing has changed yet.",
+      "“The second person”: a colleague who keeps the money has a notice of it, which opens it there. They read the figure at the place you wrote down, tick that they did, and press “Approve and use it”, or “Decline” with the reason. You have a notice of their answer. You can never approve your own, but you can press “Take it back”.",
+      "“Back to the daily rate”: press “Use the daily rate again”. One person is enough: it puts back the rate everybody gets anyway. With a last day this happens by itself, the day after it."
     ],
     notes: [
-      "The daily rate is the central banks’, gathered from their own publications. A second source guards it. A figure that moved more than a tenth is used only when both say about the same; otherwise it is held back, the rate in use stays, and staff who keep the money in that country are told.",
+      "The daily rate is the central banks’, gathered from their own publications. A second source guards it. A figure that moved more than a tenth is used only when both say about the same; otherwise it is held back, the rate in use stays, and staff who keep the money in that country are told. Press “See what is wrong” in its row: both figures stand there, and “Use this figure” takes one over for a colleague to approve.",
+      "A bank often writes a rate at which it buys and one at which it sells. Take the one between them.",
       "A weekend or a holiday has no new rate: the row then shows the last market day. That is normal. A rate is called “Not confirmed lately” only after two days in which neither source confirmed it.",
-      "While a rate is set by hand, the daily one is still read and shown beside it, with how far apart the two are. From 5% apart, staff who keep the money are told.",
+      "While a rate is set by hand, the daily one is still read and shown beside it. Staff who keep the money are told once the daily rate moved 5% since the other was approved, and when a last day is over and there is no daily rate to take over.",
       "A price already agreed keeps the rate it was agreed at. A new rate changes only what is priced from then on.",
-      "“Other currencies” holds the money of countries that are not switched on yet. They are ready for the day one is: a country cannot be switched on without a rate for its currency.",
+      "“Other currencies” holds the money of countries that are not switched on yet. They are ready for the day one is: a country cannot be switched on without a rate for its currency. While you open a country, the same steps open from there and lead back to it.",
       "The euro and any other money shared by several countries has one rate: a rate set by hand for it counts in all of them."
     ]
   },

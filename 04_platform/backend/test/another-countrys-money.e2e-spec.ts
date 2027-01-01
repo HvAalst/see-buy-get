@@ -113,12 +113,18 @@ describe('a colleague of one country, and every other country’s money', () => 
     expect(all).toEqual(expect.arrayContaining(['EUR', 'KES', 'ETB']));
     const theirs = await http().post('/v1/sbg/fx/KES/hand').set(bearer(dutch)).send({ perBase: 140, reason: 'Not theirs to set' });
     expect(theirs.status).toBe(404);
-    const own = await http().post('/v1/sbg/fx/EUR/hand').set(bearer(dutch)).send({ perBase: 0.95, reason: 'Our bank’s own rate' });
-    expect([own.status, own.body.proposal.perBase]).toEqual([201, 0.95]);
+    // 2027-01-01 — as a bank in Europe writes it, with where it stands and its last day.
+    const until = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+    const own = await http().post('/v1/sbg/fx/EUR/hand').set(bearer(dutch)).send({ quoted: { one: 'EUR', is: 1.0526315789, in: 'USD' }, source: 'Our bank', link: 'https://bank.example/rates', until, reason: 'Our bank’s own rate' });
+    expect([own.status, own.body.proposal.perBase, own.body.proposal.until]).toEqual([201, expect.closeTo(0.95, 6), until]);
+    // Who can approve it is said by name: somebody who works there, and never the one who asked.
+    expect(own.body.seconds.length).toBeGreaterThan(0);
     // The one who asked never approves it; somebody else does, and it is in use from then on.
     expect((await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(dutch)).send({})).status).toBe(403);
-    const done = await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(everywhere)).send({});
-    expect([done.status, done.body.perBase, done.body.from]).toEqual([201, 0.95, 'hand']);
+    // Another one than the rate that was looked at is not approved in its place.
+    expect((await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(everywhere)).send({ askedAt: '2026-01-01T00:00:00.000Z' })).body.code).toBe('INVALID_STATE');
+    const done = await http().post('/v1/sbg/fx/EUR/hand/approve').set(bearer(everywhere)).send({ askedAt: own.body.proposal.at });
+    expect([done.status, done.body.perBase, done.body.from]).toEqual([201, expect.closeTo(0.95, 6), 'hand']);
   });
 
   it('no staff door that asks for nothing more answers a colleague of the Netherlands with shillings', async () => {

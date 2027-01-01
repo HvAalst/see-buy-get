@@ -513,13 +513,13 @@
   color: var(--warn-ink);
 }
 
-.twr-fxask {
+/* What a hundred of one money is in another, a line for each. */
+.twr-fxworth {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--bd);
-  border-radius: var(--r-ctl);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .twr-fxacts {
@@ -527,10 +527,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
-}
-
-.twr-fxask .twr-fxacts {
-  margin-top: 0;
 }
 
 /* Links under each other, each on a line of its own, their signs in one line. */
@@ -1843,6 +1839,32 @@
   z-index: 1;
   background: var(--appbg);
   box-shadow: inset 0 -1px 0 var(--bd);
+}
+
+/* 2027-01-01 — A LIST AS LONG AS THE PAGE: its headings stay under the mast while the page scrolls (Queue.tsx marks a table that fits its
+   place). A heading sticks to the nearest box that scrolls, so neither the list nor the main area is one then; the main area clips
+   sideways instead, as it does under the other apps' pinned bars. Below 1101px the table is stacked and has no headings. */
+@media (min-width: 1101px) {
+  .twr-queue[data-held] {
+    overflow: visible;
+  }
+
+  /* A heading of two words takes two lines before it makes its table too wide for its place. */
+  .twr-queue:not(.twr-queue--over) > .ctbl > thead th {
+    white-space: normal;
+  }
+
+  .twr-queue[data-held] > .ctbl > thead th {
+    position: sticky;
+    top: var(--c-top);
+    z-index: 2;
+    background: var(--appbg);
+    box-shadow: inset 0 -1px 0 var(--bd);
+  }
+
+  .cons__main:has(.twr-queue[data-held]) {
+    overflow-x: clip;
+  }
 }
 
 /* A row that opens is opened by its name: the whole row answers the pointer, the name answers the keyboard. A table whose

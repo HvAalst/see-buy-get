@@ -1,11 +1,14 @@
 import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 export const AM_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'ለ{jurisdiction} እስካሁን የተገናኘ የክፍያ አቅራቢ የለም፦ እዚያ ያሉ ቆጣሪዎች በሙከራ ገንዘብ ይሠራሉ',
+  'refuse.paymentHub.noProvider': 'በ{jurisdiction} ከእኛ ጋር የሚሠራ የክፍያ አቅራቢ እስካሁን የለም፣ ስለዚህ እዚያ ቁልፍ ማስገባት አይቻልም',
+  'refuse.paymentHub.testOverLive': 'እውነተኛ ቁልፍ ሥራ ላይ ነው፦ የሙከራ ቁልፍ ክፍያዎቹን ያቆማል እንጂ ሌላ አያደርግም። ክፍያዎቹን ለማቆም እውነተኛውን ቁልፍ ያስወግዱ።',
+  'refuse.paymentHub.keyOfAnother': 'ያ ቁልፍ የ{name} ነው፦ ከእነሱ ሂሳብ ይከፍል ነበር። የዚህን ኩባንያ ቁልፍ ይጠይቁ።',
+  'refuse.paymentHub.keyOfAnotherCompany': 'ያ ቁልፍ ለሌላ ኩባንያ ሥራ ላይ ነው። በራስዎ ሂሳብ ውስጥ አዲስ ቁልፍ ይሥሩ።',
   'refuse.paymentHub.whoEntersKey': 'ቁልፉን ማን እንደሚያስገባ ይግለጹ፦ በስም ይቀመጣል',
   'refuse.paymentHub.pasteWholeKey': 'ቁልፉን በሙሉ ያለ ክፍተት ይለጥፉ',
-  'refuse.paymentHub.keyNotOpenTest': 'ያ ቁልፍ በ{currency} ሂሳብ አልከፈተም፦ የሙከራ (sandbox) ቁልፍ መሆኑን፣ ጥያቄዎችን ሳይፈርም የተሠራ መሆኑን፣ እና {currency} ለሚይዝ ሂሳብ መሆኑን ያረጋግጡ',
-  'refuse.paymentHub.keyNotOpenLive': 'ያ ቁልፍ በ{currency} ሂሳብ አልከፈተም፦ የቀጥታ (live) ቁልፍ መሆኑን፣ ጥያቄዎችን ሳይፈርም የተሠራ መሆኑን፣ እና {currency} ለሚይዝ ሂሳብ መሆኑን ያረጋግጡ',
+  'refuse.paymentHub.keyNotOpenTest': 'ያ ቁልፍ በ{currency} ሂሳብ አልከፈተም፦ የሙከራ (sandbox) ቁልፍ መሆኑን፣ Revolut ከጠየቀ በPartner መተግበሪያው ደረጃዎች ላይ በሚታየው የሕዝብ ቁልፍ (public key) የተሠራ መሆኑን፣ እና {currency} ለሚይዝ ሂሳብ መሆኑን ያረጋግጡ',
+  'refuse.paymentHub.keyNotOpenLive': 'ያ ቁልፍ በ{currency} ሂሳብ አልከፈተም፦ የቀጥታ (live) ቁልፍ መሆኑን፣ Revolut ከጠየቀ በPartner መተግበሪያው ደረጃዎች ላይ በሚታየው የሕዝብ ቁልፍ (public key) የተሠራ መሆኑን፣ እና {currency} ለሚይዝ ሂሳብ መሆኑን ያረጋግጡ',
   'refuse.paymentHub.noKeyKept': 'ለዚህ ሂሳብ እስካሁን የተቀመጠ ቁልፍ የለም',
   'refuse.paymentHub.keyIsTest': 'የተቀመጠው ቁልፍ የሙከራ ቁልፍ ነው፦ የሙከራ ገንዘብ ይከፍላል፣ ወደ ቀጥታ አይቀየርም',
   'refuse.paymentHub.switchedAlready': 'ቀደም ብሎ በ{by} በርቷል',

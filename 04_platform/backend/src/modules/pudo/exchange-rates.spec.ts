@@ -1,4 +1,5 @@
 import { FX_BY_HAND, FxService } from '../../foundation/money/fx.service';
+import type { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import type { PresenceService } from '../../foundation/presence/presence.service';
 import { FxService as SettlementFx } from '../sse/fx.service';
 import { ExchangeRatesService, type RateFetcher } from './exchange-rates.service';
@@ -96,15 +97,15 @@ describe('the exchange rates', () => {
   it('by hand: one asks with why, a different one approves; then the daily rate stands beside it and no longer replaces it', () => {
     const both = rates({ KES: 130, EUR: 0.93, ETB: 160 });
     svc.take(both, both, NOW);
-    expect(refusal(() => svc.propose('KES', 0, 'our contract', amina, NOW))).toMatch(/^AMOUNT_INVALID/);
-    expect(refusal(() => svc.propose('KES', Number.NaN, 'our contract', amina, NOW))).toMatch(/^AMOUNT_INVALID/);
-    expect(refusal(() => svc.propose('KES', 133, ' no ', amina, NOW))).toMatch(/^FIELD_REQUIRED/);
-    expect(refusal(() => svc.propose('USD', 2, 'our contract', amina, NOW))).toMatch(/^INVALID_INPUT/);
-    expect(refusal(() => svc.propose('QQQ', 2, 'our contract', amina, NOW))).toMatch(/^NOT_FOUND/);
-    svc.propose(' kes ', 133, 'The bank’s rate in our contract', amina, NOW);
+    expect(refusal(() => svc.propose('KES', { perBase: 0, reason: 'our contract' }, amina, NOW))).toMatch(/^AMOUNT_INVALID/);
+    expect(refusal(() => svc.propose('KES', { perBase: Number.NaN, reason: 'our contract' }, amina, NOW))).toMatch(/^AMOUNT_INVALID/);
+    expect(refusal(() => svc.propose('KES', { perBase: 133, reason: ' no ' }, amina, NOW))).toMatch(/^FIELD_REQUIRED/);
+    expect(refusal(() => svc.propose('USD', { perBase: 2, reason: 'our contract' }, amina, NOW))).toMatch(/^INVALID_INPUT/);
+    expect(refusal(() => svc.propose('QQQ', { perBase: 2, reason: 'our contract' }, amina, NOW))).toMatch(/^NOT_FOUND/);
+    svc.propose(' kes ', { perBase: 133, reason: 'The bank’s rate in our contract' }, amina, NOW);
     // Asked, it changes nothing yet; a second ask waits its turn.
     expect(fx.point('KES')?.perBase).toBe(130);
-    expect(refusal(() => svc.propose('KES', 134, 'another', brian, NOW))).toMatch(/^INVALID_STATE/);
+    expect(refusal(() => svc.propose('KES', { perBase: 134, reason: 'another' }, brian, NOW))).toMatch(/^INVALID_STATE/);
     expect(svc.staffWaiting()).toEqual([{ currency: 'KES', at: new Date(NOW).toISOString(), first: { name: amina.name, key: amina.key } }]);
     expect(of('KES', amina).proposal).toMatchObject({ perBase: 133, by: amina.name, mine: true, movePct: 2.3 });
     expect(of('KES', brian).proposal?.mine).toBe(false);
@@ -124,11 +125,24 @@ describe('the exchange rates', () => {
     expect(of('KES').changes).toEqual([{ at: new Date(NOW + H).toISOString(), kind: 'hand', by: brian.name, askedBy: amina.name, from: 130, to: 133, reason: 'The bank’s rate in our contract' }]);
   });
 
+  it('a rate two of us agreed on far from the daily one is not called wrong the minute it is approved: only once the daily one moves', () => {
+    svc.take(rates({ KES: 130, EUR: 0.92, ETB: 158 }), rates({ KES: 130, EUR: 0.92, ETB: 158 }), NOW);
+    svc.propose('KES', { perBase: 145, reason: 'The rate our bank sells at' }, amina, NOW);
+    svc.approve('KES', brian, NOW + H);
+    expect(of('KES')).toMatchObject({ from: 'hand', perBase: 145, apartPct: 11.5 });
+    expect(of('KES').hand).not.toHaveProperty('drifted');
+    expect(of('KES').hand).not.toHaveProperty('dailyThen');
+    expect(svc.toLookAt(NOW + 2 * H)).toEqual([]);
+    svc.take(rates({ KES: 138, EUR: 0.92, ETB: 158 }), rates({ KES: 138, EUR: 0.92, ETB: 158 }), NOW + 24 * H);
+    expect(of('KES').hand).toMatchObject({ drifted: true });
+    expect(svc.toLookAt(NOW + 24 * H)).toEqual([{ currency: 'KES', why: 'drifted' }]);
+  });
+
   it('declined by another, or taken back by its asker: the rate in use stays, and why is kept', () => {
-    svc.propose('KES', 140, 'A guess of mine', amina, NOW);
+    svc.propose('KES', { perBase: 140, reason: 'A guess of mine' }, amina, NOW);
     expect(refusal(() => svc.decline('KES', 'x', brian, NOW))).toMatch(/^FIELD_REQUIRED/);
     svc.decline('KES', 'Far from the market', brian, NOW);
-    svc.propose('KES', 141, 'Another guess', amina, NOW);
+    svc.propose('KES', { perBase: 141, reason: 'Another guess' }, amina, NOW);
     svc.decline('KES', 'I was wrong', amina, NOW + H);
     expect(fx.point('KES')?.perBase).toBe(129);
     expect(of('KES').changes.map((c) => [c.kind, c.by, c.askedBy, c.to, c.reason])).toEqual([
@@ -141,7 +155,7 @@ describe('the exchange rates', () => {
 
   it('back to the daily rate: one person’s act, as old as its reading; refused where there is none, or where the sources disagree', () => {
     const byHand = (perBase: number, at: number) => {
-      svc.propose('KES', perBase, 'A rate by hand', amina, at);
+      svc.propose('KES', { perBase, reason: 'A rate by hand' }, amina, at);
       svc.approve('KES', brian, at);
     };
     expect(refusal(() => svc.backToDaily('KES', amina, NOW))).toMatch(/^INVALID_STATE .*not set by hand/);
@@ -164,9 +178,86 @@ describe('the exchange rates', () => {
     expect(refusal(() => svc.backToDaily('KES', amina, NOW + 11 * 24 * H))).toMatch(/no recent daily rate/);
   });
 
+  it('2027-01-01 — as its source writes it: turned round here and not by head, through the euro’s own rate, and kept beside what it comes to', () => {
+    svc.take(rates({ KES: 130, EUR: 0.935, ETB: 160 }), rates({ KES: 130, EUR: 0.935, ETB: 160 }), NOW);
+    expect(svc.list(amina, NOW).euro).toBe(0.935);
+    // A bank in Europe: one euro is so many dollars.
+    const quoted = { one: 'eur', is: 1.07, in: 'USD' };
+    const asked = svc.propose('EUR', { quoted, reason: 'Our bank’s contract', source: ' ECB ', link: 'https://www.ecb.europa.eu/stats', until: '2026-12-31' }, amina, NOW);
+    expect(asked.proposal).toMatchObject({ perBase: 0.9345794393, quoted: { one: 'EUR', is: 1.07, in: 'USD' }, source: 'ECB', link: 'https://www.ecb.europa.eu/stats', until: '2026-12-31' });
+    svc.approve('EUR', brian, NOW);
+    expect(of('EUR').hand).toMatchObject({ quoted: { one: 'EUR' }, source: 'ECB', until: '2026-12-31' });
+    // The euro's line of a bank in Ethiopia, counted through the euro's rate in use.
+    expect(svc.propose('ETB', { quoted: { one: 'EUR', is: 173.05, in: 'ETB' }, reason: 'The bank’s list' }, amina, NOW).proposal?.perBase).toBeCloseTo(173.05 * 0.9345794393, 5);
+    svc.decline('ETB', 'Trying it out', amina, NOW);
+    for (const q of [{ one: 'EUR', is: 1.07, in: 'USD' }, { one: 'KES', is: 1, in: 'KES' }]) expect(refusal(() => svc.propose('KES', { quoted: q, reason: 'The bank’s list' }, amina, NOW))).toMatch(/^INVALID_INPUT .*on one side/);
+    expect(refusal(() => svc.propose('KES', { quoted: { one: 'ZMW', is: 5, in: 'KES' }, reason: 'The bank’s list' }, amina, NOW))).toMatch(/^INVALID_STATE .*no rate for ZMW/);
+    expect(refusal(() => svc.propose('KES', { quoted: { one: 'USD', is: 0, in: 'KES' }, reason: 'The bank’s list' }, amina, NOW))).toMatch(/^AMOUNT_INVALID/);
+    expect(refusal(() => svc.propose('KES', { perBase: 131, reason: 'The bank’s list', link: 'http://bank.test' }, amina, NOW))).toMatch(/^INVALID_INPUT .*https/);
+    for (const until of ['2026-12-23', '2026-02-30', '2028-01-02', 'soon']) expect(refusal(() => svc.propose('KES', { perBase: 131, reason: 'The bank’s list', until }, amina, NOW))).toMatch(/^INVALID_INPUT .*last day/);
+  });
+
+  it('2027-01-01 — a rate by hand has a last day: the day after, the daily one takes over by itself; where it cannot be trusted, staff are told', () => {
+    const both = (kes: number) => rates({ KES: kes, EUR: 0.93 });
+    const LAST = '2026-12-26';
+    svc.take(both(130), both(130), NOW);
+    svc.propose('KES', { perBase: 133, reason: 'The bank’s rate this week', until: LAST }, amina, NOW);
+    svc.approve('KES', brian, NOW);
+    // Its last day is used to the end.
+    expect(svc.endHandRates(Date.parse('2026-12-26T23:59:00Z'))).toEqual([]);
+    expect(of('KES', undefined, Date.parse('2026-12-26T23:59:00Z')).hand?.over).toBeUndefined();
+    // The day after, with two sources that disagree: it stays in use, and is told.
+    const after = Date.parse('2026-12-27T06:00:00Z');
+    svc.take(rates({ KES: 90, EUR: 0.93 }, '2026-12-26'), rates({ KES: 131, EUR: 0.93 }, '2026-12-26'), after);
+    expect(of('KES', undefined, after)).toMatchObject({ perBase: 133, from: 'hand', hand: { over: true } });
+    expect(svc.toLookAt(after)).toEqual([{ currency: 'KES', why: 'ended' }]);
+    // The next reading says the same twice: it takes over with no press, and the record says what happened.
+    svc.take(rates({ KES: 131.5, EUR: 0.93 }, '2026-12-26'), rates({ KES: 131, EUR: 0.93 }, '2026-12-26'), after + H);
+    expect(fx.point('KES')).toMatchObject({ perBase: 131.5, source: 'central_banks' });
+    expect(of('KES').hand).toBeUndefined();
+    expect(of('KES').changes[0]).toMatchObject({ kind: 'ended', by: '', from: 133, to: 131.5 });
+    expect(svc.toLookAt(after + H)).toEqual([]);
+    // One whose last day went by while it waited is not approved any more.
+    svc.propose('KES', { perBase: 134, reason: 'The bank’s rate today', until: '2026-12-27' }, amina, after);
+    expect(refusal(() => svc.approve('KES', brian, after + 24 * H))).toMatch(/^INVALID_STATE .*last day/);
+  });
+
+  it('2027-01-01 — nobody approves another rate than the one they saw, and whoever asked is told what became of it', () => {
+    const seen = svc.propose('KES', { perBase: 133, reason: 'The bank’s rate' }, amina, NOW).proposal!.at;
+    svc.decline('KES', 'A slip of mine', amina, NOW + 1);
+    svc.propose('KES', { perBase: 13.3, reason: 'The bank’s rate' }, amina, NOW + 2);
+    expect(refusal(() => svc.approve('KES', brian, NOW + 3, seen))).toMatch(/^INVALID_STATE .*Another rate/);
+    expect(svc.answers(NOW + 3)).toEqual([]);
+    svc.decline('KES', 'Ten times too low', brian, NOW + 4);
+    expect(svc.answers(NOW + 5)).toEqual([{ currency: 'KES', at: new Date(NOW + 4).toISOString(), used: false, staffId: 'amina' }]);
+    const again = svc.propose('KES', { perBase: 133, reason: 'The bank’s rate' }, amina, NOW + 6).proposal!.at;
+    expect(svc.answers(NOW + 6)).toEqual([]);
+    svc.approve('KES', brian, NOW + 7, again);
+    expect(svc.answers(NOW + 8)).toMatchObject([{ currency: 'KES', used: true, staffId: 'amina' }]);
+    expect(svc.answers(NOW + 15 * 24 * H)).toEqual([]);
+  });
+
+  it('2027-01-01 — says who can be the second person, and every country the rate counts in', () => {
+    const staff = {
+      onStaff: () => [
+        { operatorId: 'amina', name: amina.name, roles: ['money'], countries: ['*'] },
+        { operatorId: 'saskia', name: 'Saskia Vermeer', roles: ['money'], countries: ['NL'] },
+        { operatorId: 'brian', name: brian.name, roles: ['money'], countries: ['KE'] },
+        { operatorId: 'hana', name: 'Hana T.', roles: ['support'], countries: ['KE'] },
+      ],
+    } as unknown as OperatorAccountService;
+    const s = new ExchangeRatesService(fx, presence, undefined, staff);
+    const at = (currency: string, me?: typeof amina) => s.list(me, NOW).items.find((i) => i.currency === currency)!;
+    expect(at('KES', amina).seconds).toEqual([brian.name]);
+    expect(at('KES', brian).seconds).toEqual([amina.name]);
+    expect(at('EUR', amina).seconds).toEqual(['Saskia Vermeer']);
+    expect(at('EUR', amina).paysIn).toEqual(expect.arrayContaining(['BG', 'DE', 'NL']));
+    expect(at('KES').seconds).toBeUndefined();
+  });
+
   it('back to the market’s rate too, for a currency only the market knows', () => {
     svc.take({ EUR: { perBase: 0.93, day } }, rates({ ETB: 118, EUR: 0.93 }), NOW);
-    svc.propose('ETB', 120, 'A rate by hand', amina, NOW);
+    svc.propose('ETB', { perBase: 120, reason: 'A rate by hand' }, amina, NOW);
     svc.approve('ETB', brian, NOW);
     svc.backToDaily('ETB', amina, NOW + H);
     expect(fx.point('ETB')).toMatchObject({ perBase: 118, source: 'market' });

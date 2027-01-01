@@ -1,11 +1,14 @@
 import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 export const SW_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'Bado hakuna mtoa huduma wa malipo ameunganishwa kwa {jurisdiction}: malipo yake yanafanywa kwa pesa za majaribio',
+  'refuse.paymentHub.noProvider': 'Bado hakuna mtoa huduma wa malipo anayefanya kazi nasi {jurisdiction}, kwa hiyo hakuna ufunguo unaoweza kuwekwa huko',
+  'refuse.paymentHub.testOverLive': 'Ufunguo halisi unatumika: ufunguo wa majaribio ungesimamisha malipo tu. Ili kuyasimamisha, ondoa ufunguo halisi.',
+  'refuse.paymentHub.keyOfAnother': 'Ufunguo huo ni wa {name}: ungelipa kutoka akaunti yao. Omba ufunguo wa kampuni hii.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'Ufunguo huo unatumika kwa kampuni nyingine. Tengeneza ufunguo mpya kwenye akaunti yako mwenyewe.',
   'refuse.paymentHub.whoEntersKey': 'Sema ni nani anayeweka ufunguo: unahifadhiwa kwa jina',
   'refuse.paymentHub.pasteWholeKey': 'Bandika ufunguo wote, bila nafasi',
-  'refuse.paymentHub.keyNotOpenTest': 'Ufunguo huo haukufungua akaunti ya {currency}: hakikisha ni ufunguo wa majaribio (sandbox), uliotengenezwa bila kusaini maombi, kwa akaunti inayoshikilia {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'Ufunguo huo haukufungua akaunti ya {currency}: hakikisha ni ufunguo halisi (live), uliotengenezwa bila kusaini maombi, kwa akaunti inayoshikilia {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'Ufunguo huo haukufungua akaunti ya {currency}: hakikisha ni ufunguo wa majaribio (sandbox), uliotengenezwa kwa ufunguo wa umma ulioonyeshwa kwenye hatua za programu ya Partner kama Revolut iliuomba, kwa akaunti inayoshikilia {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'Ufunguo huo haukufungua akaunti ya {currency}: hakikisha ni ufunguo halisi (live), uliotengenezwa kwa ufunguo wa umma ulioonyeshwa kwenye hatua za programu ya Partner kama Revolut iliuomba, kwa akaunti inayoshikilia {currency}',
   'refuse.paymentHub.noKeyKept': 'Bado hakuna ufunguo uliohifadhiwa kwa akaunti hii',
   'refuse.paymentHub.keyIsTest': 'Ufunguo uliohifadhiwa ni wa majaribio: unalipa pesa za majaribio, na haiwashwi kamwe kuwa halisi',
   'refuse.paymentHub.switchedAlready': 'Imewashwa tayari, na {by}',

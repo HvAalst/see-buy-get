@@ -29,7 +29,7 @@ export const FR_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Le colis est {status}, On_Bus attendu',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'Chez {shopName}, l’expéditeur paie en espèces : prenez-le en charge comme colis payé en espèces',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} ne peut encore accepter aucun paiement, ni en espèces ni par téléphone : rien n’est pris en charge tant que ce n’est pas possible',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Le paiement par téléphone n’est pas configuré sur ce serveur : rien n’est pris en charge chez {partnerName} tant qu’il ne l’est pas',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'Les paiements de {partnerName} ne fonctionnent pas encore : d’ici là, rien n’est pris en charge ici',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} n’a pas encore fixé le prix d’un colis : rien n’est pris en charge tant qu’il ne l’a pas fait',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'L’expéditeur paie d’abord par téléphone : demandez le paiement, puis prenez le colis en charge',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'Aucun paiement n’a été demandé à ce comptoir pour {parcelId} : demandez-le à nouveau',

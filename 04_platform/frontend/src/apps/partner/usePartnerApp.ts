@@ -39,6 +39,7 @@ import {
   type PartnerMoney,
   type PartnerStatements,
   type PartnerMollie,
+  type PayoutKey,
   type PartnerPayouts,
   type PersonAuth,
   type PersonClient,
@@ -88,6 +89,8 @@ export interface PartnerState {
   /** 2026-11-26 — its own Mollie account, for the money its counters take; and how a return from Mollie's sign-in ended. */
   mollie: PartnerMollie | null;
   mollieBack: MollieBack | null;
+  /** 2027-01-01 — the key its shops and drivers are paid with: where it stands. */
+  payoutKey: PayoutKey | null;
   mollieBusy: boolean;
   mollieError: SbgError | null;
   /**
@@ -131,6 +134,7 @@ const INITIAL: PartnerState = {
   statements: null,
   mollie: null,
   mollieBack: null,
+  payoutKey: null,
   mollieBusy: false,
   mollieError: null,
   permit: null,
@@ -236,9 +240,9 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
         ...(mail.data ? { mail: mail.data } : {}),
       });
     }
-    const [paid, money, mollie] = await Promise.all([at.payouts(), at.money(), at.mollie()]);
+    const [paid, money, mollie, key] = await Promise.all([at.payouts(), at.money(), at.mollie(), at.payoutKey()]);
     if (partner.current !== at) return;
-    patch({ owed: r.data, owedFailed: false, ...(permit.data ? { permit: permit.data } : {}), ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}), ...(bank.data ? { bank: bank.data } : {}), ...(mail.data ? { mail: mail.data } : {}) });
+    patch({ owed: r.data, owedFailed: false, ...(permit.data ? { permit: permit.data } : {}), ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}), ...(key.data ? { payoutKey: key.data } : {}), ...(bank.data ? { bank: bank.data } : {}), ...(mail.data ? { mail: mail.data } : {}) });
   }, []);
 
   // 2026-11-26 — BACK FROM MOLLIE'S SIGN-IN: the partner opens on Money, saying how it ended, once; the address loses those words.
@@ -309,7 +313,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     rememberLast(null);
     partner.current = createPartnerClient();
     setPartnerOpen(false);
-    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, permit: null, prices: null, accounts: null, fee: null, bank: null, mail: null, owedFailed: false, phase: 'boot', section: 'home' });
+    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, payoutKey: null, permit: null, prices: null, accounts: null, fee: null, bank: null, mail: null, owedFailed: false, phase: 'boot', section: 'home' });
     await loadMine();
   }, [loadMine]);
   const backToListRef = useRef(backToList);

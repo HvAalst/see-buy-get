@@ -39,6 +39,8 @@ export interface SourceRow {
    * disposal, the parcel whose row it opens (OPENS_PARAM, staff-notice.service.ts).
    */
   opens?: string;
+  /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one (WaitingItem.as). */
+  as?: 'partnermoney';
   /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
   alone?: boolean;
   /** 2026-12-29 — which of its group's sentences says it (WaitingItem.says). */
@@ -143,6 +145,8 @@ export interface NoticeReads {
   partnerContacts?: { chosen(now: number): Array<{ entityId: string; country: string; staffId: string; at: string }>; withoutOne(): Array<{ entityId: string; country: string }> };
   /** 2026-12-29 — a partner's account that waits for one of us, or for a second; and what stands open on one (partner-account.service.ts, partner-bank.service.ts). */
   partnerAccounts?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
+  /** 2026-12-31 — a partner's live payment key that waits for somebody to switch it on (payment-hub.service.ts). */
+  partnerKeys?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first: First }> };
   partnerMail?: { late(now: number): Array<{ reference: string; country: string; since: string; contacts: string[] }> };
   partnerLines?: { contactWaiting(now: number): Array<{ entityId: string; country: string; weeks: number; contacts: string[] }> };
   /** 2026-12-29 — the partners with nothing done for a week, each with its contacts (partner-standing.service.ts). */
@@ -189,7 +193,9 @@ export interface NoticeReads {
   /** 2026-12-24 — the exchange rates: one asked for by hand waiting for a second person, and the ones to look at (exchange-rates.service.ts). */
   fxRates?: {
     staffWaiting(): Array<{ currency: string; at: string; first: First }>;
-    toLookAt(now: number): Array<{ currency: string; why: 'held' | 'old' | 'drifted' }>;
+    toLookAt(now: number): Array<{ currency: string; why: 'held' | 'old' | 'ended' | 'drifted' }>;
+    /** 2027-01-01 — what became of a rate asked for, to whoever asked. */
+    answers?(now: number): Array<{ currency: string; at: string; used: boolean; staffId: string }>;
   };
   /** 2026-12-31 — a country's price card made ready, waiting for a second person (price-card.service.ts). */
   priceCards?: { staffWaiting(): Array<{ entityId: string; country: string; version: number; at: string; first?: First }> };
@@ -711,7 +717,9 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   // 2026-12-29 — A PARTNER'S ACCOUNT FOR SEEBUYGET MONEY: given and to be looked at, or looked at and to be confirmed by a different one, to
   // whoever keeps the money of its country; and what stands open on it, to its contacts alone, again each week it lasts.
+  // 2026-12-31 — and its payment key, put in and to be switched on by somebody else. Both open its money step by step, at what waits.
   if (r.partnerAccounts) {
+    const keys = r.partnerKeys;
     const accounts = r.partnerAccounts;
     add({
       key: 'partner-accounts',
@@ -720,7 +728,10 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       decidedAt: 'POST sbg/entities/:entityId/partner-bank/decision',
       group: 'joining',
       screen: 'companies',
-      read: () => accounts.staffWaiting().map((a) => ({ id: `partner-account:${a.entityId}:${a.at}`, country: a.country, opens: a.entityId, ...(a.first ? { group: 'second' as const, notFor: not(a.first) } : {}) })),
+      read: () => [
+        ...accounts.staffWaiting().map((a) => ({ id: `partner-account:${a.entityId}:${a.at}`, country: a.country, opens: a.entityId, as: 'partnermoney' as const, ...(a.first ? { group: 'second' as const, notFor: not(a.first) } : {}) })),
+        ...(keys?.staffWaiting() ?? []).map((k) => ({ id: `partner-key:${k.entityId}:${k.at}`, country: k.country, opens: k.entityId, as: 'partnermoney' as const, group: 'second' as const, notFor: not(k.first) })),
+      ],
     });
   }
   // 2026-12-29 — AN EMAIL ITS PARTNER LEFT UNANSWERED for a working day: to its contacts, each by itself.
@@ -778,6 +789,13 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       key: 'fxRates',
       group: 'rates',
       read: (now) => rates.toLookAt(now).map((w) => ({ id: `fxrate:${w.currency}:${w.why}`, currency: w.currency, opens: w.currency })),
+    });
+    // 2027-01-01 — whoever asked for a rate heard nothing of it: now told once, in use or not, opening that currency.
+    add({
+      ...place,
+      key: 'fxRatesAnswered',
+      group: 'rateanswered',
+      read: (now) => (rates.answers?.(now) ?? []).map((a) => ({ id: `fxanswer:${a.currency}:${a.at}`, currency: a.currency, opens: a.currency, onlyFor: [a.staffId], alone: true, says: a.used ? 'used' : 'declined' })),
     });
   }
   // 2026-12-31 — A PRICE CARD MADE READY, WAITING FOR A SECOND PERSON: nobody was told of one before. Told at once to the administrators of

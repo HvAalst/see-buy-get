@@ -2,11 +2,14 @@ import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 /** Français — version 1 of en/refusals-payments.ts (2026-12-22), key for key. Generated from translations/fr: edit there, not here. */
 export const FR_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'Aucun prestataire de versement n’est encore connecté pour {jurisdiction} : ses bénéficiaires sont payés en argent de test',
+  'refuse.paymentHub.noProvider': 'Aucun prestataire de paiement ne travaille encore avec nous en {jurisdiction} : aucune clé ne peut y être saisie',
+  'refuse.paymentHub.testOverLive': 'Une clé réelle est utilisée : une clé de test ne ferait qu’arrêter les paiements. Pour les arrêter, retirez la clé réelle.',
+  'refuse.paymentHub.keyOfAnother': 'Cette clé est celle de {name} : elle paierait depuis leur compte. Demandez la clé de cette entreprise.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'Cette clé est utilisée pour une autre entreprise. Créez une nouvelle clé dans votre propre compte.',
   'refuse.paymentHub.whoEntersKey': 'Indiquez qui saisit la clé : elle est conservée avec ce nom',
   'refuse.paymentHub.pasteWholeKey': 'Collez la clé entière, sans espaces',
-  'refuse.paymentHub.keyNotOpenTest': 'Cette clé n’a pas ouvert de compte en {currency} : vérifiez que c’est une clé de test (environnement de test), créée sans signature des requêtes, pour un compte en {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'Cette clé n’a pas ouvert de compte en {currency} : vérifiez que c’est une clé de production, créée sans signature des requêtes, pour un compte en {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'Cette clé n’a pas ouvert de compte en {currency} : vérifiez que c’est une clé de test (environnement de test), créée avec la clé publique indiquée dans les étapes de l’application Partner si Revolut en a demandé une, pour un compte en {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'Cette clé n’a pas ouvert de compte en {currency} : vérifiez que c’est une clé de production, créée avec la clé publique indiquée dans les étapes de l’application Partner si Revolut en a demandé une, pour un compte en {currency}',
   'refuse.paymentHub.noKeyKept': 'Aucune clé n’est encore conservée pour ce compte',
   'refuse.paymentHub.keyIsTest': 'La clé conservée est une clé de test : elle paie de l’argent de test et n’est jamais mise en production',
   'refuse.paymentHub.switchedAlready': 'Déjà activé, par {by}',

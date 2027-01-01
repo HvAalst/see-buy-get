@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { Fragment } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { stamp } from './stamp';
 
 /*
@@ -69,17 +70,60 @@ function nothing(x: ComponentChildren): boolean {
   return false;
 }
 
+/** The page a list's headings can stick to: none where something between them scrolls by itself, or where another list holds this one. */
+function pageOf(box: HTMLElement): HTMLElement | null {
+  for (let el = box.parentElement; el; el = el.parentElement) {
+    if (el.classList.contains('cons__main')) return el;
+    if (el.classList.contains('twr-queue')) return null;
+    const own = getComputedStyle(el);
+    if (/auto|scroll|hidden/.test(`${own.overflowX} ${own.overflowY}`)) return null;
+  }
+  return null;
+}
+
+/**
+ * 2027-01-01 — THE HEADINGS STAY WHILE THE PAGE SCROLLS (the owner, of the list of companies: "not sticky when the page scrolls"). A list
+ * with its own height holds them by itself; a longer one is a box that scrolls sideways, and a heading sticks to the nearest box that
+ * scrolls, so it went up with the page. Where the whole table fits its place nothing has to scroll sideways: the box is marked
+ * `data-held`, and tower.css lets its headings stick to the page. Too wide for its place, it stays a box of its own, as it was; and so it
+ * does while anything else on the page is too wide, which the page has to scroll sideways for.
+ */
+function useHeldHeadings(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    const table = box?.querySelector('table');
+    const page = box && pageOf(box);
+    if (!on || !box || !table || !page) return undefined;
+    const look = () => box.toggleAttribute('data-held', table.offsetWidth <= box.clientWidth && page.scrollWidth <= page.clientWidth);
+    look();
+    if (typeof ResizeObserver !== 'function') return () => box.removeAttribute('data-held');
+    const sizes = new ResizeObserver(look);
+    sizes.observe(box);
+    sizes.observe(table);
+    // Whatever opens or closes elsewhere on the page changes its height.
+    sizes.observe(page);
+    return () => {
+      sizes.disconnect();
+      box.removeAttribute('data-held');
+    };
+  }, [on]);
+  return ref;
+}
+
 /** What answers a tap by itself: a tap on one of these inside a row is not a tap on the row. */
 const OWN_TAP = 'button, a, input, textarea, select, label, summary';
 
 export function Queue<R>({ rows, cols, rowKey, openKey, onOpen, under, rowProps, ...box }: QueueProps<R>) {
   const shown = cols.filter((c): c is QueueCol<R> => Boolean(c));
+  const over = Boolean(onOpen && !under);
+  const ref = useHeldHeadings(rows.length > 0 && !over);
   // Headings over no rows say nothing: what a screen says about an empty list is the screen's to say.
   if (!rows.length) return null;
   // An overview over a detail keeps to its own height (tower.css); a table with a form open inside it does not.
-  const cls = ['twr-queue', onOpen ? 'twr-queue--opens' : '', onOpen && !under ? 'twr-queue--over' : ''].filter(Boolean).join(' ');
+  const cls = ['twr-queue', onOpen ? 'twr-queue--opens' : '', over ? 'twr-queue--over' : ''].filter(Boolean).join(' ');
   return (
-    <div class={cls} {...box}>
+    <div ref={ref} class={cls} {...box}>
       <table class="ctbl ctbl--stack">
         <thead>
           <tr>

@@ -1,6 +1,7 @@
-import { createHash } from 'crypto';
+import { createHash, sign } from 'crypto';
 import { PersistentMap } from '../store/persistent-map';
-import type { CollectRequest, HubProvider, OpenedAccount, PayoutRequest, ProviderAnswer, RefundRequest } from './hub.types';
+import type { AccountOpened, CollectRequest, HubProvider, OpenedAccount, PayoutRequest, ProviderAnswer, RefundRequest } from './hub.types';
+import { practiceAnswer } from './revolut.practice';
 
 /** Revolut Business's API: its test (sandbox) address, and the live one (developer.revolut.com, Business API, read 2026-11-24). */
 export const REVOLUT_SANDBOX = 'https://sandbox-b2b.revolut.com/api/1.0';
@@ -25,18 +26,33 @@ function answerOf(state: unknown, id?: string): ProviderAnswer {
 }
 
 /**
+ * 2027-01-01 — a request signed as Revolut asks: the moment in milliseconds, the method, the path from /api on, what stands after the "?"
+ * as it is sent, and the body as it is sent, one behind the other with nothing between, signed with Ed25519.
+ */
+export function signedWith(privateKey: string, method: string, url: string, body: string | undefined, now: number = Date.now()): Record<string, string> {
+  const u = new URL(url);
+  const said = `${now}${method.toUpperCase()}${u.pathname}${u.search.slice(1)}${body ?? ''}`;
+  return { 'Revolut-Api-Timestamp': String(now), 'Revolut-Api-Signature': sign(null, Buffer.from(said), privateKey).toString('base64') };
+}
+
+/**
  * 2026-11-24 — REVOLUT BUSINESS, THE PAYMENT HUB'S WAY TO PAY BULGARIAN HANDS (route plan part 4; the owner: "Provider we connect",
  * and "the system will choose the right method depending on the country without the user noticing it"). The partner's own Revolut
  * Business account pays its shops, hubs and drivers by bank transfer (SEPA, in euros): each payee added once by its bank account
  * (a counterparty), each payout sent with our own reference as Revolut's idempotency key (request_id), so a retry is never a second
  * payment; where it stands asked again by that reference. It pays out only: nobody pays in, or is refunded, through it.
  *
- * The partner makes an API key in its Revolut Business settings (Revolut's current way: a key sent as a Bearer token; read from
- * Revolut's published OpenAPI file, revolut-engineering/revolut-openapi, 2026-11-25), WITHOUT request signing — our staff enter
- * it, it is kept sealed, and a second member of staff switches it live. Its test (sandbox) key is tried at once, on test money.
+ * The partner makes an API key in Revolut's API Console (developer.revolut.com/console) and puts it in itself: it is kept sealed, and one of
+ * our staff switches it live. Its test (sandbox) key is tried at once, on test money.
+ *
+ * 2027-01-01 — WHETHER ITS REQUESTS ARE SIGNED IS NOT OURS TO CHOOSE (Revolut's guides "Create an API key" and "Make a request", read that
+ * day): by the rights a key gets, Revolut asks for a public key when it is made, and then takes only signed requests with it; with any other
+ * key it refuses a signed one. We told the partner to make one "without request signing", which is no choice there. So each key is kept with
+ * what it asks for, and both are spoken.
  */
 export class RevolutProvider implements HubProvider {
   readonly id = 'revolut' as const;
+  readonly signs = true;
   /**
    * Each payee's counterparty at the partner's Revolut account, by the key it was added with and the account it pays to (both
    * hashed): added once. A test key's payees are never used with a live one, nor one key's with another's.
@@ -105,6 +121,21 @@ export class RevolutProvider implements HubProvider {
     return eur && typeof eur.balance === 'number' ? { amount: eur.balance, currency: account.currency } : undefined;
   }
 
+  /**
+   * 2026-12-31 — WHICH ACCOUNT THE KEY OPENS: its numbers and the name on it (GET /accounts/{id}/bank-details; the same permission as its
+   * balance). So a key of another company, or of another account than the one two of us confirmed, is seen before it pays anybody.
+   */
+  async opens(account: OpenedAccount): Promise<AccountOpened | undefined> {
+    const id = await this.euroAccount(account);
+    if (!id) return undefined;
+    const got = await this.call(account, 'GET', `/accounts/${encodeURIComponent(id)}/bank-details`);
+    if (!got.ok || !Array.isArray(got.body)) return undefined;
+    const rows = got.body as Array<{ iban?: string; account_no?: string; beneficiary?: string }>;
+    const numbers = [...new Set(rows.flatMap((r) => [r.iban, r.account_no]).filter((n): n is string => typeof n === 'string' && n.length > 4))].map((n) => n.replace(/\s/g, '').toUpperCase());
+    const holder = rows.find((r) => r.beneficiary)?.beneficiary;
+    return numbers.length || holder ? { numbers, ...(holder ? { holder } : {}) } : undefined;
+  }
+
   private async euroAccount(account: OpenedAccount): Promise<string | undefined> {
     const got = await this.call(account, 'GET', '/accounts');
     if (!got.ok || !Array.isArray(got.body)) return undefined;
@@ -140,8 +171,13 @@ export class RevolutProvider implements HubProvider {
   private async call(account: OpenedAccount, method: string, path: string, json?: unknown): Promise<{ ok: boolean; status: number; body: unknown; message?: string; code?: number }> {
     const base = account.live ? REVOLUT_LIVE : REVOLUT_SANDBOX;
     const key = account.keys.apiKey ?? '';
+    const practice = practiceAnswer(key, path, account.currency);
+    if (practice) return practice;
     try {
-      const res = await this.http(`${base}${path}`, { method, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, ...(json !== undefined ? { body: JSON.stringify(json) } : {}) });
+      const url = `${base}${path}`;
+      const text = json !== undefined ? JSON.stringify(json) : undefined;
+      const signed = account.keys.signWith ? signedWith(account.keys.signWith, method, url, text) : {};
+      const res = await this.http(url, { method, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', ...signed }, ...(text !== undefined ? { body: text } : {}) });
       const body = await res.json().catch(() => undefined);
       const said = !res.ok && body && typeof body === 'object' ? (body as { message?: unknown; code?: unknown }) : undefined;
       const message = typeof said?.message === 'string' ? said.message : undefined;

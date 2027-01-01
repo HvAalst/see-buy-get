@@ -420,6 +420,8 @@ export function partnerWorld(asked: URLSearchParams): Answer {
       if (path === '/v1/sbg/partner/me/money') return { data: money() };
       if (path === '/v1/sbg/partner/me/statements') return { data: statements() };
       if (path === '/v1/sbg/partner/me/mollie') return { data: mollie() };
+      // Its payment key is made at a real bank: there is nothing of it to practise.
+      if (path === '/v1/sbg/partner/me/payout-key') return { data: { asked: false } };
       return mail(call, path) ?? bank.answer(call, path);
     }
     if (counters && method === 'POST' && path === '/v1/sbg/partner/me/mollie/connect') {

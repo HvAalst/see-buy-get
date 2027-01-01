@@ -212,6 +212,13 @@ describe('rule 5 — a queue is a table with its headings held, a detail says wh
     expect(shared.has('.twr-queue .ctbl tbody tr')).toBe(false);
   });
 
+  it('a list as long as the page holds its headings under the mast: no box between them and the page scrolls', () => {
+    expect(shared.get('.twr-queue[data-held]')).toMatch(/overflow:\s*visible/);
+    expect(shared.get('.twr-queue[data-held] > .ctbl > thead th')).toMatch(/position:\s*sticky/);
+    expect(shared.get('.twr-queue[data-held] > .ctbl > thead th')).toMatch(/top:\s*var\(--c-top\)/);
+    expect(shared.get('.cons__main:has(.twr-queue[data-held])')).toMatch(/overflow-x:\s*clip/);
+  });
+
   it('the times of what happened stand under each other, figure under figure', () => {
     expect(shared.get('.twr-moments')).toMatch(/grid-template-columns:\s*max-content/);
     expect(shared.get('.twr-moments__at')).toMatch(/tabular-nums/);

@@ -20,6 +20,7 @@ import { PartnerMemberService } from './partner-member.service';
 import { ContactCardService } from './contact-card.service';
 import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
+import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PartnerAppController } from './partner-app.controller';
 import { LiveService } from './live.service';
 import { listenerOf } from './live.controller';
@@ -194,6 +195,42 @@ describe('a partner’s own people', () => {
     told2.remove(partnerId, ug.memberId, 'Brian Otieno');
     expect(JSON.stringify(told[1].n)).toContain('partner.removed.next"');
     expect(JSON.stringify(told[1].n)).not.toContain('nextOffice');
+  });
+
+  it('2026-12-31 — the payment key, put in and taken away by the partner itself: everybody of it is told, by email as well, and none of ours is named', async () => {
+    const sent: Array<{ template: string; to: { address: string }; params: Record<string, unknown> }> = [];
+    const mail = { send: async (template: string, to: { address: string }, params: Record<string, unknown>) => (sent.push({ template, to, params }), true), delivers: () => false };
+    const told: Array<{ did: string; n: Record<string, unknown> }> = [];
+    const notices = { notify: async (did: string, n: Record<string, unknown>) => void told.push({ did, n }), dropDevicesOf: () => undefined, onDeviceAsked: () => undefined };
+    const withMail = new PartnerMemberService(entities, persons, auth, undefined, mail as never, notices as never, undefined, contacts);
+    const sofia = entities.createCompany({ kind: 'partner', jurisdiction: 'BG', name: `Sofia Partner ${(seq += 1)}` }, 'Amina').entityId;
+    const [maria, georgi] = [aPerson(), aPerson()];
+    for (const [p, name] of [[maria, 'maria'], [georgi, 'georgi']] as const) {
+      persons.setEmail(p.personDid, `${name}@sofia.example`);
+      withMail.accept(p.personDid, withMail.invite(sofia, { phone: p.phone, name }, 'Amina Otieno').memberId);
+    }
+    told.length = 0;
+    const revolut = { id: 'revolut', balance: async () => ({ amount: 1000, currency: 'EUR' }), opens: async () => ({ numbers: ['BG18RZBB91550123456789'], holder: 'Sofia Partner OOD' }) };
+    const hub = new PaymentHubService(entities, { publish: async () => undefined } as never, [revolut as never]);
+    const none = {} as never;
+    const doors = new PartnerAppController(withMail, none, none, none, none, none, none, hub);
+    const actor = { role: 'partner', tenant: sofia, personDid: maria.personDid } as never;
+    expect(doors.myKey(actor)).toEqual({ asked: true, provider: 'revolut', state: 'none' });
+    expect(await doors.putKey({ key: 'a-live-key-0123456789', test: false }, actor)).toMatchObject({ state: 'waits', by: 'maria', ends: '6789', opensEnds: '6789' });
+    expect(told[0].n).toMatchObject({ kind: 'security', link: '/?go=money', say: { title: { key: 'partner.key.given.title' } } });
+    expect(sent.map((s) => s.to.address).sort()).toEqual(['georgi@sofia.example', 'maria@sofia.example']);
+    expect(renderMail('account-safety', sent[0].params as never).text).toMatch(/maria put in a key that ends in 6789/);
+    hub.switchLive(sofia, { name: 'Brian Kamau', key: 'operator:brian' });
+    withMail.tellKey(sofia, { what: 'live', ends: '6789', at: '2026-12-31T10:00:00Z' });
+    expect(told[1].n).toMatchObject({ kind: 'partner_money', say: { title: { key: 'partner.key.live.title' } } });
+    expect(doors.takeKey(actor)).toEqual({ asked: true, provider: 'revolut', state: 'none' });
+    expect(renderMail('account-safety', sent[2].params as never).text).toMatch(/maria took away the key that ends in 6789/);
+    // Put in by one of ours: said so, never by name.
+    withMail.tellKey(sofia, { what: 'given', ends: '6789', at: '2026-12-31T11:00:00Z' });
+    expect(renderMail('account-safety', sent[4].params as never).text).toMatch(/SeeBuyGet staff put in a key that ends in 6789/);
+    expect(JSON.stringify([told, sent])).not.toMatch(/a-live-key|Brian/);
+    // Somebody who is not in it puts nothing in.
+    await expect(doors.putKey({ key: 'a-live-key-0123456789', test: false }, { role: 'partner', tenant: sofia, personDid: aPerson().personDid } as never)).rejects.toThrow();
   });
 
   it('the partner’s own administrators read who is in it, and who was taken out and when — "SeeBuyGet staff", never a name (w2-fleet 3)', () => {
@@ -447,7 +484,9 @@ describe('wired', () => {
     // 4c — and its own payouts.
     // 4e — and its money. 2026-11-24 — and what our companies owe it, week by week (route plan part 4).
     // 2026-11-26 — and its own Mollie account, for the money its counters take (payment-hub.mollie.spec.ts).
-    expect(doors.match(/@Roles\('partner'\)\s*@Get\('partner\/me/g)).toHaveLength(6);
+    expect(doors.match(/@Roles\('partner'\)\s*@Get\('partner\/me/g)).toHaveLength(7);
+    // 2026-12-31 — and the key its shops and drivers are paid with, put in by itself.
+    for (const verb of ['GET', 'POST', 'DELETE']) expect(STAFF_AREAS[`${verb} sbg/partner/me/payout-key`]).toBe('none');
     expect(STAFF_AREAS['GET sbg/partner/me/mollie']).toBe('none');
     expect(STAFF_AREAS['GET sbg/partner/me/statements']).toBe('none');
     expect(STAFF_AREAS['GET sbg/partner/me/payouts']).toBe('none');

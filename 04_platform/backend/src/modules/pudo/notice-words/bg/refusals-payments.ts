@@ -1,11 +1,14 @@
 import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 export const BG_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'За {jurisdiction} още няма свързан доставчик на изплащания: гишетата там работят с пробни пари',
+  'refuse.paymentHub.noProvider': 'В {jurisdiction} още няма доставчик на плащания, който да работи с нас, затова там не може да се въведе ключ',
+  'refuse.paymentHub.testOverLive': 'В употреба е истински ключ: пробен ключ само би спрял плащанията. За да ги спрете, махнете истинския ключ.',
+  'refuse.paymentHub.keyOfAnother': 'Този ключ е на {name}: с него би се плащало от тяхната сметка. Поискайте ключа на тази фирма.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'Този ключ вече се използва за друга фирма. Създайте нов ключ в собствената си сметка.',
   'refuse.paymentHub.whoEntersKey': 'Кажете кой въвежда ключа: той се пази с име',
   'refuse.paymentHub.pasteWholeKey': 'Поставете целия ключ, без интервали',
-  'refuse.paymentHub.keyNotOpenTest': 'Този ключ не отвори сметка в {currency}: проверете дали е пробен (sandbox) ключ, направен без подписване на заявките, за сметка, която държи {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'Този ключ не отвори сметка в {currency}: проверете дали е действащ (live) ключ, направен без подписване на заявките, за сметка, която държи {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'Този ключ не отвори сметка в {currency}: проверете дали е пробен (sandbox) ключ, направен с публичния ключ от стъпките в приложението Partner, ако Revolut е поискал такъв, за сметка, която държи {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'Този ключ не отвори сметка в {currency}: проверете дали е действащ (live) ключ, направен с публичния ключ от стъпките в приложението Partner, ако Revolut е поискал такъв, за сметка, която държи {currency}',
   'refuse.paymentHub.noKeyKept': 'За тази сметка още не е запазен ключ',
   'refuse.paymentHub.keyIsTest': 'Запазеният ключ е пробен: плаща пробни пари и никога не се включва като действащ',
   'refuse.paymentHub.switchedAlready': 'Вече е включено, от {by}',

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Optional, Param, Post, StreamableFile, UseGuards } from '@nestjs/common';
 import { auditActor } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
@@ -8,6 +8,7 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { PartnerAccountService } from './partner-account.service';
 import { AskLineDto, BankFileDto, BankFileRead, DecidePartnerAccountDto, ExplainLinesDto, GivePartnerAccountDto, PartnerAccountRows, PartnerBankPage, PartnerBankStaffPage } from './partner-bank.types';
 import { PartnerBankService } from './partner-bank.service';
+import { PartnerContactService } from './partner-contact.service';
 import { PartnerMemberService } from './partner-member.service';
 
 /**
@@ -20,6 +21,8 @@ export class PartnerBankController {
     private readonly accounts: PartnerAccountService,
     private readonly bank: PartnerBankService,
     private readonly members: PartnerMemberService,
+    // 2027-01-01 — who else of ours can be the second person.
+    @Optional() private readonly contacts?: PartnerContactService,
   ) {}
 
   /* -------------------------------------------------------------------------- the partner's own -- */
@@ -113,6 +116,6 @@ export class PartnerBankController {
 
   private staffPage(entityId: string, actor: IntrospectionResult): PartnerBankStaffPage {
     const bank = this.bank.viewFor(entityId, true);
-    return { account: this.accounts.staffView(entityId, { name: actor.actorName ?? '', key: actor.revocationKey }), ...(bank ? { bank } : {}) };
+    return { account: this.accounts.staffView(entityId, { name: actor.actorName ?? '', key: actor.revocationKey }), ...(bank ? { bank } : {}), ...(this.contacts ? { colleagues: this.contacts.otherKeepersOf(entityId, actor.revocationKey) } : {}), ...(this.contacts?.isContact(entityId, actor.revocationKey) ? { readerIsContact: true } : {}) };
   }
 }

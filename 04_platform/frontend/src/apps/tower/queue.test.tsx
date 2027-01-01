@@ -123,6 +123,52 @@ describe('a list of records is a table', () => {
   });
 });
 
+describe('headings that stay while the page scrolls', () => {
+  /** A list on the page, in a box of its own where `inside` says so; its table is as wide as asked, its place 800. */
+  const held = async (what: { table?: number; page?: number; inside?: string; onOpen?: boolean }) => {
+    const wide = (el: object, name: string, n: number) => Object.defineProperty(el, name, { configurable: true, get: () => n });
+    const was = { o: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'), c: Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth') ?? Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'), s: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth') ?? Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth') };
+    wide(HTMLElement.prototype, 'offsetWidth', what.table ?? 700);
+    wide(HTMLElement.prototype, 'clientWidth', 800);
+    wide(HTMLElement.prototype, 'scrollWidth', what.page ?? 800);
+    try {
+      const list = <Queue rows={ROWS} cols={cols()} rowKey={(r) => r.id} onOpen={what.onOpen ? () => undefined : undefined} />;
+      await draw(<main class="cons__main">{what.inside ? <div style={what.inside}>{list}</div> : list}</main>);
+      return host.querySelector('.twr-queue')!.hasAttribute('data-held');
+    } finally {
+      if (was.o) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', was.o);
+      if (was.c) Object.defineProperty(HTMLElement.prototype, 'clientWidth', was.c);
+      if (was.s) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', was.s);
+    }
+  };
+
+  it('a list that fits its place lets them stick to the page', async () => {
+    expect(await held({})).toBe(true);
+  });
+
+  it('not one too wide for its place, nor one in a box that scrolls by itself, nor one that holds its own', async () => {
+    expect(await held({ table: 900 })).toBe(false);
+    await draw(null);
+    // Something else on the page is too wide: the page has to scroll sideways for it.
+    expect(await held({ page: 813 })).toBe(false);
+    await draw(null);
+    expect(await held({ inside: 'overflow-y: auto' })).toBe(false);
+    await draw(null);
+    expect(await held({ onOpen: true })).toBe(false);
+  });
+
+  it('nor one on no page of the console, or inside another list: two headings would stand over each other', async () => {
+    await draw(<Queue rows={ROWS} cols={cols()} rowKey={(r) => r.id} />);
+    expect(host.querySelector('.twr-queue')!.hasAttribute('data-held')).toBe(false);
+    await draw(
+      <main class="cons__main">
+        <Queue rows={ROWS} cols={cols()} rowKey={(r) => r.id} under={(r) => (r.id === 'r1' ? <Queue rows={ROWS} cols={cols()} rowKey={(x) => x.id} data-inner /> : null)} />
+      </main>,
+    );
+    expect(host.querySelector('[data-inner]')!.hasAttribute('data-held')).toBe(false);
+  });
+});
+
 describe('a row that opens a record', () => {
   it('is opened by its name, once', async () => {
     const opened: string[] = [];

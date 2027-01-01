@@ -107,9 +107,17 @@ export interface RefundRequest {
   paidRef: string;
 }
 
+/** 2026-12-31 — the account a key opens, as its provider says: its numbers, and the name on it. */
+export interface AccountOpened {
+  numbers: string[];
+  holder?: string;
+}
+
 /** A provider behind the hub. Every answer about money comes from it — never from a screen, never assumed. */
 export interface HubProvider {
   readonly id: HubProviderId;
+  /** 2027-01-01 — some of its keys want every request signed (`keys.signWith`, our private half of a pair), and the others refuse one that is. */
+  readonly signs?: boolean;
   /** Ask the payer's phone for the money: a payment prompt. */
   collect(account: OpenedAccount, req: CollectRequest, now?: number): Promise<ProviderAnswer>;
   /**
@@ -123,6 +131,8 @@ export interface HubProvider {
   refund(account: OpenedAccount, req: RefundRequest, now?: number): Promise<ProviderAnswer>;
   /** What the account holds, where the provider says. */
   balance(account: OpenedAccount, now?: number): Promise<{ amount: number; currency: string } | undefined>;
+  /** 2026-12-31 — which account the key opens, where the provider says. */
+  opens?(account: OpenedAccount): Promise<AccountOpened | undefined>;
 }
 
 /** One movement of money through the hub, kept: in from a payer, out to a payee, or back to a payer. */
@@ -165,8 +175,27 @@ export interface HubPayment {
   link?: string;
 }
 
+/** 2026-12-31 — one key of a partner at its payout provider, kept sealed; who put it in, and which account it opens. */
+export interface KeptKey {
+  keySealed: string;
+  /** The key's last four characters, so staff can tell which key is kept. */
+  keyEnds: string;
+  keyTest: boolean;
+  keyBy: string;
+  /** Who entered it, as their sign-in knows them: the second person is never this one. */
+  keyByKey?: string;
+  /** 2026-12-31 — put in by the partner's own people in the Partner app, or by our staff. */
+  keyFrom?: 'partner' | 'staff';
+  keyAt: string;
+  /** The name on the account it opens, and that account's numbers (sealed), as the provider said when it was put in. */
+  opensHolder?: string;
+  opensSealed?: string;
+  /** 2027-01-01 — its provider takes a request with this key only when it is signed: with our half of the pair (HubAccountRecord.signSealed). */
+  keySigned?: boolean;
+}
+
 /** A company's settings in the hub: our fee on its payments (P4-c), set by our staff by name. */
-export interface HubAccountRecord {
+export interface HubAccountRecord extends Partial<KeptKey> {
   ownerEntityId: string;
   feePct?: number;
   feeSetBy?: string;
@@ -177,16 +206,19 @@ export interface HubAccountRecord {
    * one pays real money only once a second member of staff switches it on — and a new key needs switching on again.
    */
   provider?: HubProviderId;
-  keySealed?: string;
-  /** The key's last four characters, so staff can tell which key is kept. */
-  keyEnds?: string;
-  keyTest?: boolean;
-  keyBy?: string;
-  /** Who entered it, as their sign-in knows them: the second person is never this one. */
-  keyByKey?: string;
-  keyAt?: string;
   liveBy?: string;
   liveAt?: string;
+  /**
+   * 2026-12-31 — another live key, put in while one is in use: the one in use pays on until a second person switches this one on. Before,
+   * a new key stopped the old one the moment it was kept, and nobody was paid until somebody noticed.
+   */
+  next?: KeptKey;
+  /**
+   * 2027-01-01 — THE PAIR ITS REQUESTS ARE SIGNED WITH, where its provider asks that of a key. Made here: the partner gives the provider the
+   * public half, and the private half (sealed) never leaves this server. So whoever gets hold of such a key alone can pay nobody with it.
+   */
+  signPublic?: string;
+  signSealed?: string;
 }
 
 /** Why a payment did not go, in a word each screen says in its own language. */
@@ -218,6 +250,7 @@ export class HubPaymentView {
 /** 2026-11-26 — the partner's own Mollie account, where its counters' payments go in its country: whether connected, and to what. */
 export class CollectConnectionView {
   @ApiProperty() connected: boolean;
+  @ApiPropertyOptional({ description: '2027-01-01 — our own server is not set up for this provider yet, so there is nothing the partner could connect.' }) off?: boolean;
   @ApiPropertyOptional({ description: 'The Mollie organization it is connected to, by its name.' }) organizationName?: string;
   @ApiPropertyOptional() testmode?: boolean;
   @ApiPropertyOptional({ description: 'Mollie still checks the account: payments wait until it can take them.' }) canReceivePayments?: boolean;
@@ -229,6 +262,18 @@ export class CollectConnectionView {
   @ApiPropertyOptional({ enum: ['yes', 'no', 'unknown'], description: 'no: another company — not used; unknown: check it against the partner’s contract.' }) sameCompany?: 'yes' | 'no' | 'unknown';
   @ApiPropertyOptional({ description: 'The partner’s own registration number, as its record has it.' }) expectedRegistration?: string;
   @ApiPropertyOptional({ description: '2026-11-26 — a live account, and no registration number on the partner’s record: not used for real money until it is.' }) needsRegistration?: boolean;
+}
+
+/** 2026-12-31 — another live key, put in while one is in use, that waits for a second person. */
+export class PayoutKeyNextView {
+  @ApiProperty() ends: string;
+  @ApiProperty() by: string;
+  @ApiProperty() at: string;
+  @ApiPropertyOptional({ enum: ['partner', 'staff'] }) from?: 'partner' | 'staff';
+  @ApiPropertyOptional({ description: 'Whoever reads this put it in: somebody else switches it on.' }) mine?: boolean;
+  @ApiPropertyOptional({ description: 'The name on the account it opens, as the provider says.' }) opensHolder?: string;
+  @ApiPropertyOptional({ description: 'The last four of that account’s number.' }) opensEnds?: string;
+  @ApiPropertyOptional({ enum: ['yes', 'no', 'unknown'], description: 'Whether it is the account two of our staff confirmed.' }) opensSame?: 'yes' | 'no' | 'unknown';
 }
 
 export class PaymentAccountView {
@@ -245,10 +290,18 @@ export class PaymentAccountView {
   @ApiProperty({ enum: ['phone', 'bank'], description: 'Where its hands are paid: their phone, or their bank account (the European Union).' }) paysTo: 'phone' | 'bank';
   @ApiProperty({ description: 'The hands’ payouts are test money: no key, a test key, or a live key not switched on yet.' }) payoutTest: boolean;
   @ApiPropertyOptional({ description: 'What the payout account holds, where its provider says.' }) payoutBalance?: number;
+  @ApiPropertyOptional({ description: '2027-01-01 — what the account of the key that waits to be switched on holds, as the provider answers that key now. Absent where none waits, or where the provider does not answer it.' }) waitingHolds?: number;
   @ApiPropertyOptional({ description: 'The last four characters of the key kept. Absent until one is entered.' }) keyEnds?: string;
   @ApiPropertyOptional({ description: 'The key kept is a test key.' }) keyTest?: boolean;
   @ApiPropertyOptional({ description: 'Who entered the key, by name, and when.' }) keyBy?: string;
   @ApiPropertyOptional() keyAt?: string;
+  @ApiPropertyOptional({ enum: ['partner', 'staff'], description: '2026-12-31 — put in by the partner’s own people, or by our staff.' }) keyFrom?: 'partner' | 'staff';
+  @ApiPropertyOptional({ description: 'Whoever reads this put the key in: somebody else switches it on.' }) keyMine?: boolean;
+  @ApiPropertyOptional({ description: 'The name on the account the key opens, as the provider says.' }) opensHolder?: string;
+  @ApiPropertyOptional({ description: 'The last four of that account’s number.' }) opensEnds?: string;
+  @ApiPropertyOptional({ enum: ['yes', 'no', 'unknown'], description: 'Whether it is the account two of our staff confirmed.' }) opensSame?: 'yes' | 'no' | 'unknown';
+  @ApiPropertyOptional({ type: PayoutKeyNextView }) next?: PayoutKeyNextView;
+  @ApiPropertyOptional({ description: 'Whether test money counts here: the sandbox, or a country open to its testers only. Where it does not, nobody is paid and nothing is taken in until the account works with real money.' }) testCounts?: boolean;
   @ApiPropertyOptional({ description: 'Who switched the live key on — never the person who entered it — and when.' }) liveBy?: string;
   @ApiPropertyOptional() liveAt?: string;
   @ApiPropertyOptional({ enum: HUB_PROVIDERS, description: '2026-11-26 — the provider the counters’ payments go through in the partner’s country, once connected (Mollie in the European Union). Absent where its country has none yet.' }) collectProvider?: HubProviderId;
@@ -265,6 +318,20 @@ export class PayoutKeyDto {
   @ApiProperty({ description: 'A test (sandbox) key: tried at once, on test money. A live key pays real money only once a second member of staff switches it on.' })
   @IsBoolean()
   test: boolean;
+}
+
+/** 2026-12-31 — the key at the payout provider, as the partner's own people see it: never the key itself, and never a name of our staff. */
+export class PartnerPayoutKeyView {
+  @ApiProperty({ description: 'Whether its country pays through a provider that asks a key of the partner.' }) asked: boolean;
+  @ApiPropertyOptional({ enum: HUB_PROVIDERS }) provider?: HubProviderId;
+  @ApiPropertyOptional({ enum: ['none', 'test', 'waits', 'live'], description: 'live: its shops and drivers are paid with it.' }) state?: 'none' | 'test' | 'waits' | 'live';
+  @ApiPropertyOptional() ends?: string;
+  @ApiPropertyOptional() at?: string;
+  @ApiPropertyOptional({ description: 'The colleague who put it in.' }) by?: string;
+  @ApiPropertyOptional({ description: 'Put in by SeeBuyGet staff.' }) byStaff?: boolean;
+  @ApiPropertyOptional({ description: 'The last four of the account it opens.' }) opensEnds?: string;
+  @ApiPropertyOptional({ description: 'A newer key that waits to be switched on: its last four.' }) nextEnds?: string;
+  @ApiPropertyOptional({ description: 'The public half of the pair our requests are signed with: the partner pastes it where its provider asks for a public key. No secret.' }) publicKey?: string;
 }
 
 /** 4e — what came in, went back and went out of the account, paid. */

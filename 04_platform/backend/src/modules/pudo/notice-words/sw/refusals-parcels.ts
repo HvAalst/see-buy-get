@@ -28,7 +28,7 @@ export const SW_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Hali ya kifurushi: {status}, iliyotarajiwa: On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': '{shopName} mtumaji hulipa taslimu: kipokee kama kifurushi cha taslimu',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} bado haiwezi kupokea malipo, taslimu wala kwa simu: hakuna kinachopokelewa hadi iweze',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Malipo kwa simu hayajawekwa kwenye seva hii: hakuna kinachopokelewa chini ya {partnerName} hadi yawekwe',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'Malipo ya {partnerName} bado hayafanyi kazi: hakuna kinachopokelewa hapa hadi yafanye kazi',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} haijaweka bado kifurushi kinagharimu kiasi gani: hakuna kinachopokelewa hadi iweke',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'Mtumaji hulipa kwa simu kwanza: omba malipo, kisha pokea kifurushi',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'Hakuna malipo ya {parcelId} yaliyoombwa kwenye kaunta hii: yaombe tena',

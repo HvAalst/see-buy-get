@@ -110,6 +110,23 @@ describe('staff notices: who is told', () => {
     expect(two.bell(ESTHER)[0]).toMatchObject({ tag: 'staff:second', link: '/?go=presence' });
   });
 
+  it('2026-12-31 — a partner’s account or payment key that waits opens its money step by step, in one tap; never for whoever did the first part', async () => {
+    const SARA = person('op-sara', 'Sara Lemma', ['money'], ['*']);
+    const OMAR = person('op-omar', 'Omar Said', ['money'], ['*']);
+    const first = { name: SARA.name, key: operatorKey(SARA.operatorId) };
+    const keys = { partnerAccounts: { staffWaiting: () => [] }, partnerKeys: { staffWaiting: () => [{ entityId: 'partner-bg-sofia', country: 'BG', at: '2026-12-04T09:00:00Z', first }] } };
+    const w = setUp([SARA, OMAR, AMINA]);
+    w.svc.useReads(keys);
+    await w.svc.sweep(T0);
+    expect(w.bell(OMAR)[0]).toMatchObject({ tag: 'staff:second', link: '/?go=companies&partnermoney=partner-bg-sofia', data: expect.objectContaining({ screen: 'companies', partnermoney: 'partner-bg-sofia' }) });
+    expect([w.bell(SARA), w.bell(AMINA)]).toEqual([[], []]);
+    // Its account, given and seen by nobody yet: for both of them, and the same way in.
+    const a = setUp([SARA, OMAR, AMINA]);
+    a.svc.useReads({ partnerAccounts: { staffWaiting: () => [{ entityId: 'partner-bg-sofia', country: 'BG', at: '2026-12-04T09:00:00Z' }] }, partnerKeys: { staffWaiting: () => [] } });
+    await a.svc.sweep(T0);
+    for (const p of [SARA, OMAR]) expect(a.bell(p)[0]).toMatchObject({ link: '/?go=companies&partnermoney=partner-bg-sofia' });
+  });
+
   it('2026-12-17 (q4 2) — a closed box waiting long opens its row of Awaiting disposal in one tap; two boxes, the screen', async () => {
     const boxes = (ids: string[]): NoticeReads['unclaimed'] => ({ awaitingDisposal: () => ids.map((parcelId) => ({ parcelId, box: { where: 'shop', waitingLong: true } })) });
     const one = setUp();

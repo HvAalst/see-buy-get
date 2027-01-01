@@ -13,6 +13,8 @@ import { NoCompanyOpen } from './NoCompanyOpen';
 import { PartnerOwedFold } from './PartnerOwedFold';
 import { PartnerStatementsFold } from './PartnerStatementsFold';
 import { PartnerChecksFold } from './PartnerChecksFold';
+import type { MoneyStep } from '../partnerMoneySteps';
+import { PartnerMoneyPanel } from './PartnerMoneySteps';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
 import { CarrierWeeksFold } from './CarrierWeeksFold';
 import { openCompanyOf } from '../companyView';
@@ -38,7 +40,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  */
 // 2026-12-17 (y6) — `askedTakeOuts`: the company whose take-outs a staff notice asked for (`?go=money&takeouts=`), marked when shown.
 // 2026-12-23 — `askedDetails`: the company whose missing invoice details one asked for (`?go=money&invoices=`), brought into sight.
-export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { state: TowerState; actions: TowerActions; askedTakeOuts?: SoughtTakeOuts | null; askedDetails?: SoughtDetails | null }) {
+export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPartnerMoney }: { state: TowerState; actions: TowerActions; askedTakeOuts?: SoughtTakeOuts | null; askedDetails?: SoughtDetails | null; /** 2027-01-01 — the steps for a partner's bank account and payment key, at one of them where one is asked for. */ onPartnerMoney?: (entityId: string, step?: MoneyStep) => void }) {
   const t = useT();
   const pricing = state.pricing;
   const books = state.books;
@@ -95,12 +97,14 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
           what companies of ours owe it week by week, the checks on it, and how it is paid. */}
       {company.kind === 'partner' && client ? (
         <>
+          {/* 2027-01-01 — its bank account, its key and our fee, step by step. */}
+          {isOperator && onPartnerMoney ? <PartnerMoneyPanel entityId={company.entityId} api={client.api} onGo={() => onPartnerMoney(company.entityId)} /> : null}
           {/* 2026-12-26 — one that sells trips where we only match: how its weeks stand, and our fee. */}
           {isOperator ? <CarrierWeeksFold entityId={company.entityId} api={client.api} by={state.who?.name} /> : null}
           <PartnerOwedFold entityId={company.entityId} load={(id) => client.api.partnerOwed(id)} />
           <PartnerStatementsFold entityId={company.entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} account={isOperator ? (id) => client.api.partnerBank(id) : undefined} />
           <PartnerChecksFold entityId={company.entityId} load={(id) => client.api.partnerChecks(id)} looked={(id, flagId, note) => client.api.partnerCheckLooked(id, flagId, note)} review={(id) => client.api.partnerReview(id)} />
-          <PartnerPaymentFold entityId={company.entityId} load={(id) => client.api.partnerPaymentAccount(id)} tryIt={(id, phone, amount) => client.api.tryPartnerPayment(id, phone, amount)} setFee={(id, pct) => client.api.setPartnerFee(id, pct)} loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)} setKey={(id, key, test) => client.api.setPartnerPayoutKey(id, key, test)} switchLive={(id) => client.api.switchPartnerPayoutLive(id)} />
+          <PartnerPaymentFold entityId={company.entityId} load={(id) => client.api.partnerPaymentAccount(id)} tryIt={(id, phone, amount) => client.api.tryPartnerPayment(id, phone, amount)} loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)} onSteps={isOperator && onPartnerMoney ? (step) => onPartnerMoney(company.entityId, step) : undefined} />
         </>
       ) : null}
 

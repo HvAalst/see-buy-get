@@ -4,6 +4,7 @@ import { Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/co
 import { GlosError } from '../../foundation/http/glos-error';
 import { randomBytes } from 'crypto';
 import { PartnerLedgerService } from './partner-ledger.service';
+import { testMoneyCounts } from './test-money';
 import { PaymentHubService, viewOf as hubViewOf } from '../../foundation/payment-hub/payment-hub.service';
 import type { HubPaymentView } from '../../foundation/payment-hub/hub.types';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -2732,13 +2733,18 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   private phonePriceAt(country: string): { to: string; price: number; currency: string; qr?: boolean } | undefined {
     const partner = this.hub ? this.partners?.partnerAt(country) : undefined;
-    if (!partner) return undefined;
+    if (!partner || !this.phoneMoneyCounts(partner.entityId, country)) return undefined;
     // The partner's OWN figure for a parcel — never the figure every company starts from, which is in nobody's money.
     const price = partner.amounts?.wholesale;
     if (typeof price !== 'number' || !(price > 0)) return undefined;
     // 2026-11-26 — asked by a QR code where the partner's own account takes payments by a page (Mollie, the European Union).
     const qr = this.hub?.collectsBy(partner.entityId) === 'qr';
     return { to: partner.name, price, currency: this.entities.amountsFor(partner.entityId).currency ?? partner.currency ?? NETWORK_CURRENCY, ...(qr ? { qr: true } : {}) };
+  }
+
+  /** 2026-12-31 — a payment into the partner's account is one: real money, or test money where only testers work (test-money.ts). */
+  private phoneMoneyCounts(partnerEntityId: string, country: string): boolean {
+    return testMoneyCounts(this.presence, country) || Boolean(this.hub?.real(partnerEntityId, 'in'));
   }
 
   /**
@@ -2755,7 +2761,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const partner = promise === 'theirs' ? this.partners?.partnerAt(country) : undefined;
     if (!partner) return undefined;
     // Where a partner contracts and pays, nothing is taken in unpaid — not even on a server without the payment hub.
-    if (!this.hub) throw refused('INVALID_STATE', said('refuse.parcel.paymentByPhoneIsNotSet', { partnerName: partner.name }));
+    if (!this.hub || !this.phoneMoneyCounts(partner.entityId, country)) throw refused('INVALID_STATE', said('refuse.parcel.paymentByPhoneIsNotSet', { partnerName: partner.name }));
     const due = this.phonePriceAt(country);
     if (!due) throw refused('INVALID_STATE', said('refuse.parcel.partnerNameHasNotSetWhatA', { partnerName: partner.name }));
     if (!input.paymentId) throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.theSenderPaysByPhoneFirst'));
@@ -2765,6 +2771,8 @@ export class ParcelService implements OnApplicationBootstrap {
     }
     if (p.state === 'asked') throw refused('SHIPMENT_NOT_PAID', p.byQr ? said('refuse.parcel.paymentStillOpenQr') : said('refuse.parcel.paymentStillWaitingPhone', { phoneEnds: p.phoneEnds }));
     if (p.state !== 'paid') throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.thePaymentDidNotGoThrough'));
+    // 2026-12-31 — paid in test money, and the country opened to everybody since: that was no payment.
+    if (p.test && !testMoneyCounts(this.presence, country)) throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.thePaymentDidNotGoThrough'));
     if (p.usedFor && p.usedFor !== input.parcelId) throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.thatPaymentWasForUsedFor', { usedFor: p.usedFor }));
     if (p.amount + 0.005 < due.price) throw refused('PRICE_CHANGED', said('refuse.parcel.thePaymentWasAmountAndA', { amount: p.amount, price: due.price }), { expected: p.amount, now: due.price });
     return { paymentId: p.paymentId, amount: p.amount, currency: p.currency, test: p.test, partnerEntityId: partner.entityId };
@@ -2781,6 +2789,8 @@ export class ParcelService implements OnApplicationBootstrap {
     const country = this.agents.countryOf(agent);
     // 2026-12-26 — nobody is asked to pay for a parcel its partner, on hold, takes no more: said as that.
     this.presence.refuseHeld(country);
+    const pays = this.presence.takeInPromise(country) === 'theirs' ? this.partners?.partnerAt(country) : undefined;
+    if (pays && !this.phoneMoneyCounts(pays.entityId, country)) throw refused('INVALID_STATE', said('refuse.parcel.paymentByPhoneIsNotSet', { partnerName: pays.name }));
     const due = this.presence.takeInPromise(country) === 'theirs' ? this.phonePriceAt(country) : undefined;
     const partner = due ? this.partners?.partnerAt(country) : undefined;
     if (!due || !partner || !this.hub) throw refused('FORBIDDEN', said('refuse.parcel.atShopNameTheSenderDoesNot', { shopName: agent.shopName }));

@@ -5,7 +5,7 @@ import { renderToString } from 'preact-render-to-string';
 import { t, translatedLocales } from '../../shared/i18n';
 import { PartnerPeopleBody, type PartnerMemberRow } from '../tower/screens/PartnerPeopleFold';
 import type { PartnerMoney, PartnerOwed, PartnerPayouts } from './api';
-import { MoneyBody } from './screens/MoneyScreen';
+import { MoneyBody, MoneyScreen } from './screens/MoneyScreen';
 import { openOnArrival } from './logic';
 import { OwedBody } from './screens/HomeScreen';
 import { HandsBody } from './screens/HandsScreen';
@@ -330,6 +330,15 @@ describe('its money (4e)', () => {
     expect(none).not.toContain('Your account holds');
     expect(none).not.toContain('class="cerr"');
     expect(renderToString(<MoneyBody money={null} failed={false} live="off" t={tt} />)).toContain('aria-busy="true"');
+  });
+
+  it('the payment key stands above every figure while none is in, and in its own place once one is', () => {
+    const at = (state: 'none' | 'test' | 'waits' | 'live') => {
+      const html = renderToString(<MoneyScreen state={{ money: money(), live: 'live', owedFailed: false, mollie: null, statements: null, partner: null, payoutKey: { asked: true, provider: 'revolut', state, ends: '0001' } } as never} actions={{ partnerClient: () => null } as never} />);
+      expect(html.match(/data-payout-key/g)).toHaveLength(1);
+      return html.indexOf('data-payout-key') < html.indexOf(t('partner.app.money.paidIn'));
+    };
+    expect([at('none'), at('test'), at('waits'), at('live')]).toEqual([true, true, false, false]);
   });
 });
 

@@ -29,6 +29,8 @@ const PLAIN: Record<string, string> = {
   GLOS: 'name', SBG: 'name', TWILIO: 'name', QNAP: 'name', B2: 'name', R2: 'name', GIT: 'example', FRT: 'code', KLM: 'example', FM: 'code', PX9M: 'example', COL: 'code', FLT: 'code', DID: 'code', SID: 'code', POST: 'code', OSRM: 'name', SHA256: 'name', VAPID: 'name',
   // 2026-11-01 — the messaging app's own name (Share SeeBuyGet), as it is written on the phone.
   VK: 'name',
+  // 2027-01-01 — a field on Revolut's page, named as it stands there: “IP allowlist”, to be left empty (the Partner app's payment key).
+  IP: 'a label of another page',
   // 2026-11-13 — a driving-licence category, as it is printed on the card (towing a trailer: BE).
   BE: 'licence',
   // 2026-11-23 — Romania's money beside an amount, and its system's own name as Romania writes it ("RO e-Transport").

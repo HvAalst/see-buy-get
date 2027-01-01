@@ -3,27 +3,24 @@ import type { Result } from '../../../lib/sbg';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
-import { tabAtTheTap } from '../../../shared/openPage';
-import { Icon, PastLink } from '../../../shared/ui';
+import { PastLink } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
-import { accountState, accountsHint, eventSaid, inFours, lineSaid, matchSaid, sameName, stateOfView, waitsForPartner, waitsForUs, type AccountChecked, type AccountRow, type AccountRows, type AccountStaffPage, type AccountStaffView, type StaffBank, type StaffLine } from '../partnerAccounts';
+import { accountState, accountsHint, eventSaid, inFours, lineSaid, matchSaid, sameName, stateOfView, waitsForPartner, waitsForUs, type AccountChecked, type AccountRow, type AccountRows, type AccountStaffPage, type StaffBank, type StaffLine } from '../partnerAccounts';
 import { Facts, Moments, Queue } from '../Queue';
 import { stamp, stampDay } from '../stamp';
 
 /**
- * 2026-12-29 — THE ACCOUNT A PARTNER KEEPS FOR SEEBUYGET MONEY (partnerAccounts.ts). On a partner's own page: the account that waits, its
- * whole number beside the letter and the registered name, and the two things to do before anybody says it is right; then its lines, those
- * nobody explained first. On the list of companies: every partner that has to have one, those that wait for us first.
+ * 2026-12-29 — THE ACCOUNT A PARTNER KEEPS FOR SEEBUYGET MONEY (partnerAccounts.ts). On a partner's own page: the account that waits and the
+ * one in use, then its lines, those nobody explained first. It is checked and confirmed in the steps above it (PartnerMoneySteps.tsx,
+ * 2027-01-01), and nowhere else: here it could be said to be right with its letter unopened. On the list of companies: every partner that has to have one, those that wait for us first.
  */
 export interface AccountApi {
   partnerAccounts: () => Promise<Result<unknown>>;
   partnerBank: (entityId: string) => Promise<Result<unknown>>;
-  decidePartnerAccount: (entityId: string, body: { accountId: string; right: boolean; reason?: string; by?: string }) => Promise<Result<unknown>>;
   askPartnerLine: (entityId: string, lineId: string, body: { question: string; by?: string }) => Promise<Result<unknown>>;
-  partnerBankLetter: (entityId: string, accountId: string) => Promise<Result<unknown>>;
 }
 
 /** A sum with its sign before it, whichever way the line reads. */
@@ -50,63 +47,12 @@ export function AccountFacts({ a, legalName, t }: { a: AccountChecked; legalName
           </>,
         ],
         [t('tower.pacc.given'), t('tower.sells.byAt', { by: a.givenBy, at: stamp(a.givenAt) })],
+        a.agreedBy && a.agreedAt ? [t('tower.pacc.agreed'), t('tower.pacc.agreedSaid', { by: a.agreedBy, at: stamp(a.agreedAt), ends: a.agreedEnds ?? '' })] : null,
         a.firstBy && !a.confirmedAt ? [t('tower.pacc.first'), t('tower.sells.byAt', { by: a.firstBy, at: a.firstAt ? stamp(a.firstAt) : '' })] : null,
         a.confirmedAt ? [t('tower.pacc.confirmed'), stamp(a.confirmedAt)] : null,
         a.alsoOf ? [t('tower.pacc.also'), <span class={ctag('warn')}>{t('tower.pacc.alsoOf', { name: a.alsoOf })}</span>] : null,
       ]}
     />
-  );
-}
-
-/** The account that waits: what to do first, then the one tap that says it is right — or why it is not, which the company reads. */
-export function AccountCheck({ view, busy, onLetter, onRight, onNotRight, t }: { view: AccountStaffView; busy: boolean; onLetter: (accountId: string) => void; onRight: () => void; onNotRight: (reason: string) => void; t: Translate }) {
-  const [reason, setReason] = useState<string | null>(null);
-  const a = view.waiting;
-  if (!a) return null;
-  return (
-    <div class="twr-pacc" data-check={a.accountId}>
-      <p class="chint">
-        <b>{t(view.current ? 'tower.pacc.checkOther' : 'tower.pacc.check')}</b>
-      </p>
-      <AccountFacts a={a} legalName={view.legalName} t={t} />
-      <ol class="twr-pacc__steps">
-        <li>{t('tower.pacc.step.letter')}</li>
-        <li>{t('tower.pacc.step.call')}</li>
-      </ol>
-      {a.firstMine ? <p class="chint">{t('tower.pacc.firstMine')}</p> : null}
-      <div class="twr-panelend">
-        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => onLetter(a.accountId)}>
-          <Icon name="paper" size={16} /> {t('tower.pacc.letter')}
-        </button>
-        {a.firstMine ? null : (
-          <button type="button" class="cbtn cbtn--primary" disabled={busy || reason !== null} onClick={onRight}>
-            {t(a.firstBy ? 'tower.pacc.confirm' : 'tower.pacc.right')}
-          </button>
-        )}
-        {reason === null ? (
-          <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setReason('')}>
-            {t('tower.pacc.notRight')}
-          </button>
-        ) : null}
-      </div>
-      {reason !== null ? (
-        <>
-          <label class="cfield" for={`pacc-why-${a.accountId}`}>
-            <span class="cfield__label">{t('tower.pacc.why')}</span>
-            <input id={`pacc-why-${a.accountId}`} class="cinput" maxLength={300} value={reason} onInput={(e) => setReason(e.currentTarget.value)} />
-            <span class="chint">{t('tower.pacc.whyHint')}</span>
-          </label>
-          <div class="twr-panelend">
-            <button type="button" class="cbtn cbtn--primary" disabled={busy || reason.trim().length < 5} onClick={() => onNotRight(reason.trim())}>
-              {t('tower.pacc.sendBack')}
-            </button>
-            <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setReason(null)}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </>
-      ) : null}
-    </div>
   );
 }
 
@@ -253,23 +199,10 @@ export function PartnerAccountPanel({ entityId, api, by }: { entityId: string; a
     setPage(r.data as AccountStaffPage);
     return true;
   };
-  const letter = async (accountId: string) => {
-    // The tab at the tap: one opened after waiting is blocked as a pop-up.
-    const tab = tabAtTheTap();
-    setProblem(null);
-    try {
-      const r = await api.partnerBankLetter(entityId, accountId);
-      if (r.error || !r.data) return setProblem(r.error ? refusalSentence(r.error) : t('tower.biz.fileGone'));
-      tab.show(r.data as Blob);
-    } finally {
-      tab.cancel();
-    }
-  };
   const v = page?.account;
   if (!v) return problem ? <p class="cerr">{problem}</p> : null;
   if (v.wanted === 'off' && !v.current && !v.waiting) return null;
   const state = accountState(stateOfView(v));
-  const decide = (right: boolean, reason?: string) => void act(api.decidePartnerAccount(entityId, { accountId: v.waiting!.accountId, right, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
   return (
     <section class="cons__panel twr-pacc" data-partner-account={entityId}>
       <div class="cons__panelhead">
@@ -282,7 +215,14 @@ export function PartnerAccountPanel({ entityId, api, by }: { entityId: string; a
           {problem}
         </p>
       ) : null}
-      <AccountCheck view={v} busy={busy} onLetter={(id) => void letter(id)} onRight={() => decide(true)} onNotRight={(reason) => decide(false, reason)} t={t} />
+      {v.waiting ? (
+        <>
+          <p class="chint">
+            <b>{t(v.current ? 'tower.pacc.checkOther' : 'tower.pacc.check')}</b>
+          </p>
+          <AccountFacts a={v.waiting} legalName={v.legalName} t={t} />
+        </>
+      ) : null}
       {v.current ? (
         <>
           {v.waiting ? (
@@ -305,7 +245,7 @@ export function PartnerAccountPanel({ entityId, api, by }: { entityId: string; a
 /** Every partner that has to have an account: what waits for us, then what stands open on them. A row opens the partner's own page. */
 export function PartnerAccountsBody({ rows, onCompany, t }: { rows: readonly AccountRow[]; onCompany: (entityId: string) => void; t: Translate }) {
   const place = (r: AccountRow) => countryNameIn(r.country, readerLocale() ?? 'en');
-  const said = (r: AccountRow) => [r.open ? t('tower.pacc.row.open', { n: r.open }) : '', r.notSeen ? t('tower.pacc.row.notSeen', { n: r.notSeen }) : '', r.fileDueSince ? t('tower.pacc.fileDue', { date: stampDay(r.fileDueSince) }) : ''].filter(Boolean).join(' ');
+  const said = (r: AccountRow) => [r.open ? t('tower.pacc.row.open', { n: r.open }) : '', r.notSeen ? t('tower.pacc.row.notSeen', { n: r.notSeen }) : '', r.keyWaits ? t('tower.pacc.row.key') : '', r.fileDueSince ? t('tower.pacc.fileDue', { date: stampDay(r.fileDueSince) }) : ''].filter(Boolean).join(' ');
   return (
     <>
       <p class="chint">{t('tower.pacc.listLede')}</p>

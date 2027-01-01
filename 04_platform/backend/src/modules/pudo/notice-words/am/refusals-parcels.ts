@@ -28,7 +28,7 @@ export const AM_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'ጥቅሉ {status} ነው፣ በመንገድ ላይ ያለ (On_Bus) መሆን ነበረበት',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'በ{shopName} ላኪው በጥሬ ገንዘብ ይከፍላል፦ እንደ በጥሬ ገንዘብ የተከፈለ ጥቅል ይቀበሉት',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} እስካሁን ምንም ክፍያ መቀበል አይችልም፣ በጥሬ ገንዘብም በስልክም፦ እስኪችል ድረስ ምንም አይቀበልም',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'በስልክ መክፈል በዚህ አገልጋይ ላይ አልተዘጋጀም፦ እስኪዘጋጅ ድረስ በ{partnerName} ስር ምንም አይቀበልም',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'የ{partnerName} ክፍያዎች ገና አይሠሩም፦ እስኪሠሩ ድረስ እዚህ ምንም አይቀበልም',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} የጥቅል ዋጋ ገና አላወጣም፦ እስኪያወጣ ድረስ ምንም አይቀበልም',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'ላኪው መጀመሪያ በስልክ ይከፍላል፦ ክፍያውን ይጠይቁ፣ ከዚያ ጥቅሉን ይቀበሉ',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'ለ{parcelId} በዚህ ካውንተር ክፍያ አልተጠየቀም፦ እንደገና ይጠይቁ',

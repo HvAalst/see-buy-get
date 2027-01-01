@@ -337,16 +337,20 @@ export class PartnerBankService implements OnApplicationBootstrap, OnModuleDestr
   /** The console's list: every partner that has to have an account, and those that gave one anyway; what needs somebody first. */
   rows(now: number = Date.now()): PartnerAccountRow[] {
     const rank: Record<AccountState, number> = { second: 0, first: 0, turned_down: 1, none: 1, confirmed: 2 };
-    const rows = this.accounts.partners().map((e): PartnerAccountRow => {
+    // 2026-12-31 — a payment key that waits is on the list too, whether or not its country asks an account.
+    const keys = new Set((this.hub?.staffWaiting?.() ?? []).map((w) => w.entityId));
+    const asked = this.accounts.partners();
+    const more = [...keys].filter((id) => !asked.some((e) => e.entityId === id)).flatMap((id) => this.entities.find(id) ?? []);
+    const rows = [...asked, ...more].map((e): PartnerAccountRow => {
       const state = this.accounts.stateOf(e.entityId);
       const current = this.accounts.currentOf(e.entityId);
       const files = this.filesOf(e.entityId, current?.accountId);
       const lines = current ? this.linesOf(e.entityId, current.accountId) : [];
       const span = spanOf(files);
       const due = this.dueSince(e.entityId, now);
-      return { entityId: e.entityId, name: e.name, country: e.jurisdiction ?? '', wanted: this.accounts.wantedOf(e), state, ...(current ? { bankName: current.bankName, ends: current.ends } : {}), ...(span ? { to: span.to } : {}), ...(files[0] ? { lastFileAt: files[0].at } : {}), ...(due ? { fileDueSince: due } : {}), open: lines.filter(isOpen).length, notSeen: current ? this.notSeen(e.entityId, lines, span).length : 0 };
+      return { entityId: e.entityId, name: e.name, country: e.jurisdiction ?? '', wanted: this.accounts.wantedOf(e), state, ...(current ? { bankName: current.bankName, ends: current.ends } : {}), ...(span ? { to: span.to } : {}), ...(files[0] ? { lastFileAt: files[0].at } : {}), ...(due ? { fileDueSince: due } : {}), open: lines.filter(isOpen).length, notSeen: current ? this.notSeen(e.entityId, lines, span).length : 0, ...(keys.has(e.entityId) ? { keyWaits: true } : {}) };
     });
-    const needs = (r: PartnerAccountRow) => rank[r.state] * 2 - (r.open || r.notSeen || r.fileDueSince ? 1 : 0);
+    const needs = (r: PartnerAccountRow) => (r.keyWaits ? 0 : rank[r.state]) * 2 - (r.open || r.notSeen || r.fileDueSince ? 1 : 0);
     return rows.sort((a, b) => needs(a) - needs(b) || a.name.localeCompare(b.name));
   }
 

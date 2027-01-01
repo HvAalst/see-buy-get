@@ -29,7 +29,7 @@ export const RU_REFUSALS_PARCELS: Partial<Record<keyof typeof EN_REFUSALS_PARCEL
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Посылка в статусе {status}, ожидалось: On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'В пункте {shopName} отправитель платит наличными: примите её как посылку за наличные',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': 'Пункт {shopName} пока не принимает оплату ни наличными, ни по телефону: ничего не принимают, пока не смогут',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Оплата по телефону на этом сервере не настроена: под {partnerName} ничего не принимают, пока её не настроят',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'Платежи партнёра {partnerName} пока не работают: до тех пор здесь ничего не принимают',
   'refuse.parcel.partnerNameHasNotSetWhatA': 'Партнёр {partnerName} ещё не указал, сколько стоит посылка: ничего не принимают, пока не будет указано',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'Отправитель сначала платит по телефону: запросите оплату, затем примите посылку',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'Оплату за {parcelId} у этой стойки не запрашивали: запросите её снова',

@@ -10,7 +10,7 @@ import { PersonService } from '../src/modules/pudo/person.service';
 /**
  * 2026-12-29 — A PARTNER'S OWN ACCOUNT FOR SEEBUYGET MONEY, over the wire (the owner: "a dedicated bank account so we can track on the
  * payments"; read only). Given by the partner with its bank's letter, checked by two of our staff who keep the money of its country and are
- * not its contact; then a file of the bank a week, each line said by the partner. What time does to it: partner-bank.spec.ts.
+ * not both its contacts (2027-01-01: two of us of whom one was its contact blocked each other for good); then a file of the bank a week, each line said by the partner. What time does to it: partner-bank.spec.ts.
  */
 describe('a partner’s account, over the wire', () => {
   let app: INestApplication;
@@ -25,6 +25,8 @@ describe('a partner’s account, over the wire', () => {
   let approves: Record<string, string>;
   let partnerId = '';
   let partner: Record<string, string>;
+  /** The number the one who gives the account signs in with: written under what they agree to. */
+  let theirs = '';
 
   const signIn = async (email: string, password: string) => bearer((await http().post(`${V}/operators/login`).send({ email, password }).expect(201)).body.token.access_token);
   const aStaff = async (name: string, roles: string[], countries: string[]): Promise<Staff> => {
@@ -36,7 +38,7 @@ describe('a partner’s account, over the wire', () => {
   };
   const ready = async () => (await http().get(`${V}/entities/${partnerId}/record`).set(staff.vera.token).expect(200)).body.readiness;
   const at = () => `${V}/entities/${partnerId}/partner-bank`;
-  const give = (more: Record<string, unknown> = {}) => http().post(`${V}/partner/me/bank/account`).set(partner).send({ bankName: 'Harbour Bank', holder: 'Kilima Parcels Limited', number: '0110 2233 4455 6677', letter: pdfDataUrl(`letter:${tag}:${Math.random()}`), agreed: true, ...more });
+  const give = (more: Record<string, unknown> = {}) => http().post(`${V}/partner/me/bank/account`).set(partner).send({ bankName: 'Harbour Bank', holder: 'Kilima Parcels Limited', number: '0110 2233 4455 6677', letter: pdfDataUrl(`letter:${tag}:${Math.random()}`), agreed: true, signedName: 'Chantal Wafula', signedPhone: theirs, terms: '2027-01-01', ...more });
   const file = (rows: string[], more: Record<string, unknown> = {}) => http().post(`${V}/partner/me/bank/files`).set(partner).send({ name: 'december.csv', file: Buffer.from(['Date,Description,Amount', ...rows].join('\n')).toString('base64'), ...more });
 
   beforeAll(async () => {
@@ -57,8 +59,9 @@ describe('a partner’s account, over the wire', () => {
     staff.vera = await aStaff('Vera', ['vetting'], ['KE']);
     staff.uma = await aStaff('Uma', ['money'], ['UG']);
     partnerId = app.get(EntityService).createCompany({ kind: 'partner', jurisdiction: 'KE', name: `Kilima Parcels ${tag}` }, 'Ada').entityId;
-    await http().put(`${V}/entities/${partnerId}/partner-contact`).set(asks).send({ leadId: staff.cora.id }).expect(200);
+    await http().put(`${V}/entities/${partnerId}/partner-contact`).set(asks).send({ leadId: staff.cora.id, otherIds: [staff.lee.id] }).expect(200);
     const phone = `+2547${Math.random().toString().slice(2, 10)}`;
+    theirs = phone;
     const owner = app.get(PersonService).ensurePerson(phone);
     const members = app.get(PartnerMemberService);
     members.accept(owner.personDid, members.invite(partnerId, { phone, name: 'Chantal' }, 'Ada').memberId);
@@ -85,7 +88,7 @@ describe('a partner’s account, over the wire', () => {
     await http().post(`${V}/partner/me/bank/account`).set(staff.mo.token).send({}).expect(403);
   });
 
-  it('is checked by the money role of its country: one, then a different one, and never its contact as the last', async () => {
+  it('is checked by the money role of its country: one, then a different one, and not two who both look after it', async () => {
     await http().get(at()).set(staff.vera.token).expect(403);
     await http().get(at()).set(staff.uma.token).expect(404);
     const seen = (await http().get(at()).set(staff.mo.token).expect(200)).body.account;
@@ -96,16 +99,18 @@ describe('a partner’s account, over the wire', () => {
     expect((await letter(staff.mo).expect(200)).headers['content-type']).toMatch(/pdf/);
     expect([(await letter(staff.vera)).status, (await letter(staff.uma)).status, (await letter(staff.mo, 'pa_none')).status]).toEqual([403, 404, 404]);
     const right = (who: Staff) => http().post(`${at()}/decision`).set(who.token).send({ accountId, right: true });
-    expect((await right(staff.mo).expect(200)).body.account.waiting).toMatchObject({ firstBy: staff.mo.name, firstMine: true });
-    expect((await right(staff.mo)).body.detail).toMatch(/a different member of staff confirms it/);
-    expect((await right(staff.cora)).status).toBe(403);
+    expect((await right(staff.cora).expect(200)).body.account.waiting).toMatchObject({ firstBy: staff.cora.name, firstMine: true });
+    expect((await right(staff.cora)).body.detail).toMatch(/a different member of staff confirms it/);
+    // Lee looks after it as Cora does, and reads so before pressing.
+    expect((await http().get(at()).set(staff.lee.token).expect(200)).body).toMatchObject({ readerIsContact: true, account: { waiting: { bothContacts: true } } });
+    expect((await right(staff.lee)).status).toBe(403);
     expect((await right(staff.uma)).status).toBe(404);
-    expect((await right(staff.lee).expect(200)).body.account).toMatchObject({ current: { number: NUMBER }, history: expect.arrayContaining([expect.objectContaining({ what: 'confirmed', by: staff.lee.name })]) });
+    expect((await right(staff.mo).expect(200)).body.account).toMatchObject({ current: { number: NUMBER }, history: expect.arrayContaining([expect.objectContaining({ what: 'confirmed', by: staff.mo.name })]) });
     expect((await ready()).items).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'partner_account', met: true })]));
     const bell = (await http().get(`${V}/notifications/inbox`).set(partner).expect(200)).body.items as Array<{ title: string; body: string }>;
     expect(bell.map((n) => n.title)).toContain('Your account for SeeBuyGet money is confirmed');
     // Which of our staff checked it is not the partner's to read.
-    expect(JSON.stringify([bell, (await http().get(`${V}/partner/me/bank`).set(partner).expect(200)).body])).not.toContain(staff.lee.name);
+    expect(JSON.stringify([bell, (await http().get(`${V}/partner/me/bank`).set(partner).expect(200)).body])).not.toContain(staff.mo.name);
   });
 
   it('a file is looked at, then kept; a line said by the partner, asked about by staff, and read by both', async () => {

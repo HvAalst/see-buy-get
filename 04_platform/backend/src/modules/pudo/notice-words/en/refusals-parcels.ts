@@ -30,7 +30,7 @@ export const EN_REFUSALS_PARCELS = {
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Parcel is {status}, expected On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'At {shopName} the sender pays in cash: take it in as a cash parcel',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} can take no payment yet, in cash or by phone: nothing is taken in until it can',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Payment by phone is not set up on this server: nothing is taken in under {partnerName} until it is',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'The payments of {partnerName} do not work yet: nothing is taken in here until they do',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} has not set what a parcel costs yet: nothing is taken in until it has',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'The sender pays by phone first: ask for the payment, then take the parcel in',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'No payment for {parcelId} was asked at this counter: ask for it again',

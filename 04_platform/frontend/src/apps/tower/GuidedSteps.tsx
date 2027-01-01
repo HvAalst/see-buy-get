@@ -93,6 +93,19 @@ export function StepFoot({ onBack, children }: { onBack?: () => void; children?:
   );
 }
 
+/** One of a few ways, each with what it is under its name; in a `twr-choices` with the role of a radio group. */
+export function Choice({ on, name, is, onPick }: { on: boolean; name: ComponentChildren; is: string; onPick: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} class={`twr-choice${on ? ' twr-choice--on' : ''}`} onClick={onPick}>
+      <span class="twr-choice__t">
+        {on ? <Icon name="check" size={18} /> : null}
+        {name}
+      </span>
+      <span>{is}</span>
+    </button>
+  );
+}
+
 /** What an act changes, said before it is pressed: always the same five questions, in the same order. */
 export type BeforeKey = 'what' | 'who' | 'when' | 'told' | 'undo';
 const BEFORE_WORDS: Record<BeforeKey, MessageKey> = { what: 'tower.steps.b.what', who: 'tower.steps.b.who', when: 'tower.steps.b.when', told: 'tower.steps.b.told', undo: 'tower.steps.b.undo' };
@@ -135,6 +148,15 @@ export const LOOKUPS = {
   unclaimed: ['tower.look.unclaimed', 'tower.look.unclaimed.1', 'tower.look.unclaimed.2'],
   testers: ['tower.look.testers', 'tower.look.testers.1', 'tower.look.testers.2'],
   secondCountry: ['tower.look.secondCountry', 'tower.look.secondCountry.1', 'tower.look.secondCountry.2'],
+  account: ['tower.look.account', 'tower.look.account.1', 'tower.look.account.2'],
+  letter: ['tower.look.letter', 'tower.look.letter.1', 'tower.look.letter.2'],
+  secondMoney: ['tower.look.secondMoney', 'tower.look.secondMoney.1', 'tower.look.secondMoney.2'],
+  key: ['tower.look.key', 'tower.look.key.1', 'tower.look.key.2', 'tower.look.key.3'],
+  testKey: ['tower.look.testKey', 'tower.look.testKey.1', 'tower.look.testKey.2'],
+  rate: ['tower.look.rate', 'tower.look.rate.1', 'tower.look.rate.2', 'tower.look.rate.3'],
+  rateLine: ['tower.look.rateLine', 'tower.look.rateLine.1', 'tower.look.rateLine.2'],
+  rateDay: ['tower.look.rateDay', 'tower.look.rateDay.1', 'tower.look.rateDay.2'],
+  rateSecond: ['tower.look.rateSecond', 'tower.look.rateSecond.1', 'tower.look.rateSecond.2'],
 } as const satisfies Record<string, readonly MessageKey[]>;
 export type LookupKey = keyof typeof LOOKUPS;
 

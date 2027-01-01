@@ -507,11 +507,37 @@ describe('crossing a border', () => {
         const real = held.hub;
         held.hub = undefined;
         try {
-          expect(() => parcels.accept(walkUp('PUD-UG-N1'))).toThrow(/Payment by phone is not set up on this server: nothing is taken in under Kampala Courier N/);
+          expect(() => parcels.accept(walkUp('PUD-UG-N1'))).toThrow(/The payments of Kampala Courier N do not work yet: nothing is taken in here until they do/);
           expect(() => parcels.get('PUD-UG-N1')).toThrow();
         } finally {
           held.hub = real;
         }
+      });
+
+      /* 2026-12-31 — test money is nobody's money: on a real server, in a country open to everybody, it takes nothing in. */
+      it('on a real server a payment in test money takes nothing in; where only testers work, it does', async () => {
+        const { ug, walkUp, partner } = await partnerCounter('Z');
+        const pay = await paid(ug.did, 'PUD-UG-Z1');
+        const before = process.env.GLOS_ENV;
+        const testing = jest.spyOn(presence, 'testing').mockReturnValue(false);
+        process.env.GLOS_ENV = 'production';
+        try {
+          expect(parcels.takeInTerms(ug.did).payByPhone).toBeUndefined();
+          await expect(parcels.askPhonePayment(ug.did, 'PUD-UG-Z2', '+256700111000')).rejects.toThrow(/The payments of Kampala Courier Z do not work yet/);
+          expect(() => parcels.accept(walkUp('PUD-UG-Z1', { paymentId: pay.paymentId }))).toThrow(/do not work yet/);
+          // Its account works with real money by now: what was paid in test money before is still no payment.
+          const real = jest.spyOn(hub, 'real').mockReturnValue(true);
+          expect(parcels.takeInTerms(ug.did).payByPhone).toMatchObject({ to: partner.name });
+          expect(() => parcels.accept(walkUp('PUD-UG-Z1', { paymentId: pay.paymentId }))).toThrow(/did not go through/);
+          real.mockRestore();
+          testing.mockReturnValue(true);
+          expect(parcels.takeInTerms(ug.did).payByPhone).toMatchObject({ to: partner.name });
+        } finally {
+          if (before === undefined) delete process.env.GLOS_ENV;
+          else process.env.GLOS_ENV = before;
+          testing.mockRestore();
+        }
+        expect(() => parcels.get('PUD-UG-Z1')).toThrow();
       });
 
       it('our own counter takes cash: a walk-up sent as anything else is refused before anything is kept', () => {

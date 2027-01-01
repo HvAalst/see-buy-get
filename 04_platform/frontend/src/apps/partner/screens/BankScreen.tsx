@@ -8,11 +8,13 @@ import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
 import { UPLOAD_LIMITS, uploadHint } from '../../../shared/upload';
-import { askedFirst, matchWord, meaningWord, suggested, waitsOf, type BankLineView, type LineMeaning, type PartnerAccountView, type PartnerBankPage, type PartnerBankView } from '../bank';
+import { countryOfNumber } from '../../../shared/phone/dial';
+import { accountBody, askedFirst, matchWord, meaningWord, suggested, waitsOf, type BankLineView, type GiveAccount, type Signed as SignedBy, type LineMeaning, type PartnerAccountView, type PartnerBankPage, type PartnerBankView } from '../bank';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
-import { ExplainSheet, FileSheet, GiveAccountSheet, HowToGetIt, Quoted, Signed } from './BankSheets';
+import { AgreeSheet, ExplainSheet, FileSheet, GiveAccountSheet, HowToGetIt, Quoted, SentSheet, Signed, signedAt } from './BankSheets';
 import { LiveTag } from './HomeScreen';
 import { ContactPanel } from './LookScreens';
+import { providerOf } from './PayoutKey';
 
 /**
  * 2026-12-29 — BANK (the owner: "a dedicated bank account so we can track on the payments"; read only). The account the partner keeps for
@@ -83,8 +85,9 @@ export function LineRow({ l, currency, busy, acts, t }: { l: BankLineView; curre
 }
 
 /** The account itself: what it is for, where its check stands, or which one is in use. */
-function AccountPanel({ account, busy, acts, t }: { account: PartnerAccountView; busy: boolean; acts: Pick<BankActs, 'onGive'>; t: Translate }) {
+function AccountPanel({ account, payAt, busy, acts, t }: { account: PartnerAccountView; /** Where its shops and drivers are paid from, by name: the account has to be there. */ payAt?: string; busy: boolean; acts: Pick<BankActs, 'onGive'>; t: Translate }) {
   const { current, waiting, turnedDown } = account;
+  const agreed = (a: NonNullable<PartnerAccountView['waiting']>) => (a.agreedBy && a.agreedAt ? <span class="crow__sub">{t('partner.app.bank.agreedBy', { name: a.agreedBy, at: signedAt(a.agreedAt) })}</span> : null);
   const give = (label: 'partner.app.bank.give' | 'partner.app.bank.giveAgain' | 'partner.app.bank.giveOther', primary: boolean) => (
     <button type="button" class={`cbtn ${primary ? 'cbtn--primary' : 'cbtn--ghost cbtn--sm'}`} disabled={busy} onClick={acts.onGive}>
       {t(label)}
@@ -101,6 +104,7 @@ function AccountPanel({ account, busy, acts, t }: { account: PartnerAccountView;
               <span class={ctag('ok')}>{t('partner.app.bank.state.confirmed')}</span>
             </span>
             <span class="crow__sub">{current.holder}</span>
+            {agreed(current)}
           </span>
         </div>
       ) : null}
@@ -113,6 +117,7 @@ function AccountPanel({ account, busy, acts, t }: { account: PartnerAccountView;
                 <span class={ctag('warn')}>{t('partner.app.bank.state.checking')}</span>
               </span>
               <span class="crow__sub">{waiting.holder}</span>
+              {agreed(waiting)}
             </span>
           </div>
           <p class="chint">{t(current ? 'partner.app.bank.checkingOther' : 'partner.app.bank.checking')}</p>
@@ -127,7 +132,7 @@ function AccountPanel({ account, busy, acts, t }: { account: PartnerAccountView;
         <>
           {account.wanted === 'optional' ? <p class="chint">{t('partner.app.bank.optional')}</p> : null}
           <ul class="pa-list">
-            <li>{t('partner.app.bank.rule.own', { currency: account.currency })}</li>
+            <li>{payAt ? t('partner.app.bank.rule.ownAt', { provider: payAt, currency: account.currency }) : t('partner.app.bank.rule.own', { currency: account.currency })}</li>
             <li>{t('partner.app.bank.rule.only')}</li>
             <li>{t('partner.app.bank.rule.read')}</li>
             <li>{t('partner.app.bank.rule.start')}</li>
@@ -198,13 +203,13 @@ function FilePanel({ bank, busy, acts, t }: { bank: PartnerBankView; busy: boole
 }
 
 /** The page's inside, from what the server said — pure, for the test. */
-export function BankBody({ page, live, busy, error, acts, contact, carrier, onBack, t }: { page: PartnerBankPage; live: PartnerState['live']; busy: boolean; error: SbgError | null; acts: BankActs; contact?: PartnerState['partner']; /** It came here from Money: this page is no tab of its own. */ carrier?: boolean; onBack?: () => void; t: Translate }) {
+export function BankBody({ page, payAt, live, busy, error, acts, contact, carrier, onBack, t }: { page: PartnerBankPage; payAt?: string; live: PartnerState['live']; busy: boolean; error: SbgError | null; acts: BankActs; contact?: PartnerState['partner']; /** It came here from Money: this page is no tab of its own. */ carrier?: boolean; onBack?: () => void; t: Translate }) {
   const { account, bank } = page;
   const groups = bank ? suggested(bank.open) : [];
   const yes = groups.reduce((n, g) => n + g.lineIds.length, 0);
   const row = (l: BankLineView) => <LineRow key={l.lineId} l={l} currency={bank!.currency} busy={busy} acts={acts} t={t} />;
   // Before there is an account nothing is above it; with one, what waits for the partner is.
-  const accountPanel = <AccountPanel account={account} busy={busy} acts={acts} t={t} />;
+  const accountPanel = <AccountPanel account={account} payAt={payAt} busy={busy} acts={acts} t={t} />;
   return (
     <>
       {carrier ? (
@@ -317,7 +322,7 @@ export function BankNote({ page, onGo, t }: { page: PartnerBankPage | null; onGo
   );
 }
 
-type Open = { kind: 'give' } | { kind: 'how' } | { kind: 'file'; file: File } | { kind: 'line'; l: BankLineView };
+type Open = { kind: 'give'; /** What was filled in, while what the company agrees to is read over it. */ agree?: GiveAccount } | { kind: 'sent' } | { kind: 'how' } | { kind: 'file'; file: File } | { kind: 'line'; l: BankLineView };
 
 export function BankScreen({ state, actions, carrier }: { state: PartnerState; actions: PartnerActions; carrier: boolean }) {
   const t = useT();
@@ -325,10 +330,12 @@ export function BankScreen({ state, actions, carrier }: { state: PartnerState; a
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SbgError | null>(null);
   const page = state.bank;
+  // 2027-01-01 — the payment key opens an account at the provider itself: said before one is opened somewhere else.
+  const payAt = state.payoutKey?.asked && page?.account.wanted !== 'optional' ? providerOf(state.payoutKey) : undefined;
   if (!page) return <p class="cons__empty" aria-busy="true" />;
   const client = actions.partnerClient();
   /** Something said, one request after the other; what the account shows then is read again once. */
-  const say = async (calls: Array<() => Promise<Result<PartnerBankPage>> | undefined>): Promise<boolean> => {
+  const refusedOf = async (calls: Array<() => Promise<Result<PartnerBankPage>> | undefined>): Promise<SbgError | null> => {
     setBusy(true);
     setError(null);
     let refused: SbgError | null = null;
@@ -342,7 +349,14 @@ export function BankScreen({ state, actions, carrier }: { state: PartnerState; a
     await actions.refresh();
     setBusy(false);
     setError(refused);
-    return !refused;
+    return refused;
+  };
+  const say = async (calls: Parameters<typeof refusedOf>[0]): Promise<boolean> => !(await refusedOf(calls));
+  /** Signed, and sent. Refused for what stands on the sheet under it (a number typed wrong), that sheet is the one to read it on. */
+  const agreed = async (form: GiveAccount, by: SignedBy) => {
+    const refused = await refusedOf([() => client?.giveAccount(accountBody(form, by))]);
+    if (!refused) setOpen({ kind: 'sent' });
+    else if (['bankName', 'holder', 'number', 'letter'].includes(String(refused.params?.field))) setOpen({ kind: 'give' });
   };
   const start = (o: Open | null) => {
     setError(null);
@@ -357,8 +371,18 @@ export function BankScreen({ state, actions, carrier }: { state: PartnerState; a
   };
   return (
     <>
-      <BankBody page={page} live={state.live} busy={busy} error={open ? null : error} acts={acts} contact={state.partner} carrier={carrier} onBack={() => actions.go('money')} t={t} />
-      <GiveAccountSheet open={open?.kind === 'give'} account={page.account} busy={busy} error={error} onClose={() => start(null)} onSend={(f) => void say([() => client?.giveAccount(f)]).then((ok) => ok && setOpen(null))} />
+      <BankBody page={page} payAt={payAt} live={state.live} busy={busy} error={open ? null : error} acts={acts} contact={state.partner} carrier={carrier} onBack={() => actions.go('money')} t={t} />
+      <GiveAccountSheet open={open?.kind === 'give'} account={page.account} payAt={payAt} busy={busy} error={error} onClose={() => start(null)} onNext={(agree) => start({ kind: 'give', agree })} />
+      <AgreeSheet
+        form={open?.kind === 'give' ? (open.agree ?? null) : null}
+        company={state.partner?.name ?? ''}
+        country={countryOfNumber(state.phone ?? '') ?? state.partner?.country}
+        busy={busy}
+        error={error}
+        onClose={() => setOpen({ kind: 'give' })}
+        onAgree={(by) => open?.kind === 'give' && open.agree && void agreed(open.agree, by)}
+      />
+      <SentSheet open={open?.kind === 'sent'} account={page.account} onClose={() => start(null)} />
       <FileSheet file={open?.kind === 'file' ? open.file : null} client={client} currency={page.bank?.currency ?? page.account.currency} onClose={() => start(null)} onKept={actions.refresh} />
       <ExplainSheet line={open?.kind === 'line' ? open.l : null} currency={page.bank?.currency ?? page.account.currency} busy={busy} error={error} onClose={() => start(null)} onSay={(l, as, note) => void say([() => client?.explainLines({ lineIds: [l.lineId], as, ...(note ? { note } : {}) })]).then((ok) => ok && setOpen(null))} />
       <HowToGetIt open={open?.kind === 'how'} onClose={() => start(null)} />

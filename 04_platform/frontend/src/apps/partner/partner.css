@@ -363,6 +363,93 @@
   margin: 0 0 10px;
 }
 
+/* 2027-01-01 — THE PROOF OF THE BANK, in a box of its own with a heavy edge: the one thing of the form that has to be fetched first. */
+.pa-proof {
+  margin: 4px 0 16px;
+  padding: 14px 16px;
+  border: 2px solid var(--navy);
+  border-inline-start-width: 8px;
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+  color: var(--tx);
+}
+.pa-proof__t {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pa-proof__t > svg {
+  flex: none;
+}
+.pa-proof p {
+  margin: 0 0 8px;
+}
+.pa-proof .pa-acts {
+  margin-bottom: 8px;
+}
+.pa-proof__in {
+  display: flex;
+  gap: 6px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pa-proof__in > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* 2027-01-01 — THE PAYMENT KEY, A STEP AT A TIME: which of how many, what it is, and one act a line under it. */
+.pa-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pa-step__n {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--navy);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.pa-list--acts {
+  display: grid;
+  row-gap: 6px;
+}
+/* A link in a line is underlined, not only coloured (as in .md, screens.css). */
+.pa-list a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+.pa-list--in {
+  margin: 4px 0 0;
+}
+.pa-pem {
+  margin-top: 6px;
+}
+.pa-pem__k {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pa-pem .cbtn {
+  margin-top: 6px;
+}
+
 /* 2026-12-29 — its contact at SeeBuyGet, on Home. */
 .pa-contact {
   display: flex;

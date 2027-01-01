@@ -32,10 +32,11 @@ export function stateOfView(v: Pick<AccountStaffView, 'waiting' | 'current' | 't
   return v.current ? 'confirmed' : v.turnedDown ? 'turned_down' : 'none';
 }
 
-/** One of us has something to do: an account to look at, or to confirm. */
-export const waitsForUs = (r: Pick<AccountRow, 'state'>): boolean => r.state === 'first' || r.state === 'second';
+const accountWaits = (r: Pick<AccountRow, 'state'>): boolean => r.state === 'first' || r.state === 'second';
+/** One of us has something to do: an account to look at or to confirm, or a payment key to switch on. */
+export const waitsForUs = (r: Pick<AccountRow, 'state' | 'keyWaits'>): boolean => accountWaits(r) || Boolean(r.keyWaits);
 /** The partner has: an account to give, a file to put in, a line to explain. */
-export const waitsForPartner = (r: AccountRow): boolean => !waitsForUs(r) && ((r.wanted === 'needed' && r.state !== 'confirmed') || r.open > 0 || r.notSeen > 0 || Boolean(r.fileDueSince));
+export const waitsForPartner = (r: AccountRow): boolean => !accountWaits(r) && ((r.wanted === 'needed' && r.state !== 'confirmed') || r.open > 0 || r.notSeen > 0 || Boolean(r.fileDueSince));
 
 /** The fold's line: what waits for us first, then what stands open on them. */
 export function accountsHint(rows: readonly AccountRow[], t: Translate): string {

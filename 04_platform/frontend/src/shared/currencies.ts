@@ -31,6 +31,15 @@ export function currenciesOf(rows: Array<{ code: string; name: string; currency:
   return [...by.values()].map((o) => ({ ...o, countries: o.countries.sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => a.code.localeCompare(b.code));
 }
 
+/** A currency's name in the reader's language — "Kenyan Shilling", "Keniaanse shilling" — or its code where the browser cannot say. */
+export function currencyNameIn(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale, 'en'], { type: 'currency' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /** "Kenya" or "Belgium, France, Germany and 1 more" — the countries a currency is recognised by, a long list shortened. */
 export function countriesLine(o: CurrencyOption, more: (n: number) => string): string {
   const shown = o.countries.slice(0, 3).map((c) => c.name).join(', ');

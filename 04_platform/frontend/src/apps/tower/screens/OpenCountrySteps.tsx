@@ -18,6 +18,8 @@ import type { ZoneSetup } from '../zones';
 import { CompanyStep } from './CountryCompanyStep';
 import type { DocEntry } from './DocumentsScreen';
 import { CountryTickList, Testers } from './PresenceScreen';
+import { CountryRateSteps } from './ExchangeRateSteps';
+import { PartnerMoneyPanel, PartnerMoneySteps } from './PartnerMoneySteps';
 import { ZonesAndPricesPanel, ZonesAndPricesSteps } from './ZonesAndPricesSteps';
 import { DoorPart, Fact, NotYet, OnFoot, signedUp, type CountryCtx } from './countryStepCtx';
 
@@ -58,6 +60,8 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
+  const [moneyOpen, setMoneyOpen] = useState(false);
+  const [rating, setRating] = useState(false);
 
   // The last one asked is the one that counts: another way or another partner may be chosen while the one before is still being read.
   const asked = useRef(0);
@@ -179,6 +183,36 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
     );
   }
 
+  // …and so have a partner's bank account and its payment key.
+  if (moneyOpen && company) {
+    return (
+      <PartnerMoneySteps
+        state={state}
+        actions={actions}
+        entityId={company.entityId}
+        onLeave={() => {
+          setMoneyOpen(false);
+          void load();
+        }}
+      />
+    );
+  }
+
+  // …and so has the exchange rate of its money, without which nothing there can be priced.
+  if (rating && f.entry) {
+    return (
+      <CountryRateSteps
+        state={state}
+        actions={actions}
+        currency={f.entry.currency}
+        onLeave={() => {
+          setRating(false);
+          void load();
+        }}
+      />
+    );
+  }
+
   const way = chosen ?? wayOf(f.row, f.proposal);
   const steps = countrySteps(f, way, left);
   const ctx: CountryCtx = {
@@ -194,6 +228,8 @@ export function OpenCountrySteps({ state, actions, code, onLeave }: { state: Tow
     pricing: read.pricing,
     onCompany: (view) => setRead((was) => (was ? { ...was, f: { ...was.f, company: view } } : was)),
     onPrices: () => setPricing(true),
+    onMoney: () => setMoneyOpen(true),
+    onRate: () => setRating(true),
     busy,
     run,
     reload: async () => void (await load()),
@@ -245,7 +281,7 @@ const WAY_WORDS: Record<CountryWay, { name: MessageKey; is: MessageKey; needs: M
 };
 
 /** The first step: what is known of the country, and how we work there. */
-function CountryPart({ f, way, setWay, country, people, interest, goTo, leaveTo }: CountryCtx) {
+function CountryPart({ f, way, setWay, country, people, interest, goTo, leaveTo, onRate }: CountryCtx) {
   const t = useT();
   const { entry, row } = f;
   const language = entry?.languages[0] ? languageNameOf(entry.languages[0]) : '';
@@ -259,7 +295,7 @@ function CountryPart({ f, way, setWay, country, people, interest, goTo, leaveTo 
         {people ? <Fact k={t('tower.oc.f.approve')}>{people.length ? people.slice(0, 6).join(', ') : t('tower.oc.f.approveNone')}</Fact> : null}
       </dl>
       {people && !people.length ? <NotYet said={t('tower.oc.nobody', { country })} go={t('tower.staff.title')} onGo={() => leaveTo('staff')} /> : null}
-      {entry && !entry.priceable ? <NotYet said={t('tower.oc.noRate', { currency: entry.currency })} go={t('tower.nav.fxrates')} onGo={() => leaveTo('fxrates')} /> : null}
+      {entry && !entry.priceable ? <NotYet said={t('tower.oc.noRate', { currency: entry.currency })} go={t('tower.nav.fxrates')} onGo={onRate} /> : null}
 
       <p>{t('tower.oc.way', { country })}</p>
       <div class="twr-choices" role="radiogroup" aria-label={t('tower.oc.way', { country })}>
@@ -336,13 +372,14 @@ function RulesPart({ f, way, country, reload, goTo, state, actions }: CountryCtx
 }
 
 /** Its zones and its price card, in the steps they have of their own, and what a hub is paid there. */
-function PricesPart({ f, way, pricing, onPrices, goTo, state, actions }: CountryCtx) {
+function PricesPart({ f, way, pricing, onPrices, onMoney, goTo, state, actions, api }: CountryCtx) {
   const t = useT();
   const foot = <OnFoot onBack={() => goTo('company')} onNext={() => goTo('test')} primary={way !== 'own' || f.priced} />;
   if (way !== 'own') {
     return (
       <>
         <p>{t(way === 'partner' ? 'tower.oc.pr.partner' : 'tower.oc.pr.match')}</p>
+        {way === 'partner' && f.company ? <PartnerMoneyPanel entityId={f.company.entity.entityId} api={api} onGo={onMoney} /> : null}
         {foot}
       </>
     );

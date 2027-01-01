@@ -3,11 +3,14 @@
  * English, word for word as each was thrown; the other languages beside it (../<lang>/refusals-payments.ts).
  */
 export const EN_REFUSALS_PAYMENTS = {
-  'refuse.paymentHub.noProvider': 'No payout provider is connected for {jurisdiction} yet: its hands are paid on test money',
+  'refuse.paymentHub.noProvider': 'No payment provider works with us in {jurisdiction} yet, so no key can be put in there',
+  'refuse.paymentHub.testOverLive': 'A live key is in use: a test key would only stop the payments. To stop them, take the live key away.',
+  'refuse.paymentHub.keyOfAnother': 'That key is the one of {name}: from here it would pay out of their account. Ask for the key of this company.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'That key is in use for another company. Make a new key in your own account.',
   'refuse.paymentHub.whoEntersKey': 'Say who enters the key: it is kept by name',
   'refuse.paymentHub.pasteWholeKey': 'Paste the whole key, with no spaces',
-  'refuse.paymentHub.keyNotOpenTest': 'That key did not open an account in {currency}: check it is a test (sandbox) key, made without request signing, for an account that holds {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'That key did not open an account in {currency}: check it is a live key, made without request signing, for an account that holds {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'That key did not open an account in {currency}: check it is a test (sandbox) key, made with the public key that the steps in the Partner app show, if Revolut asked for one, for an account that holds {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'That key did not open an account in {currency}: check it is a live key, made with the public key that the steps in the Partner app show, if Revolut asked for one, for an account that holds {currency}',
   'refuse.paymentHub.noKeyKept': 'No key is kept for this account yet',
   'refuse.paymentHub.keyIsTest': 'The key kept is a test key: it pays test money, and is never switched live',
   'refuse.paymentHub.switchedAlready': 'Switched on already, by {by}',

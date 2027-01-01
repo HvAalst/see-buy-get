@@ -74,7 +74,10 @@ describe('records kept locked (2026-12-31)', () => {
     const one = sealText('pudo-sellers', 'v1', '{"a":1}');
     expect(() => openText('pudo-sellers', 'v2', one)).toThrow(SealError);
     expect(() => openText('pudo-drivers', 'v1', one)).toThrow(SealError);
-    expect(() => openText('pudo-sellers', 'v1', one.replace(/^(\{"sealed":"1:.{20})./, (_, a: string) => `${a}${one[34] === 'A' ? 'B' : 'A'}`))).toThrow(SealError);
+    // 2027-01-01 — the character that stands there decides what it becomes: looking at the one beside it changed nothing once in 64 runs.
+    const changed = one.replace(/^(\{"sealed":"1:.{20})(.)/, (_, a: string, was: string) => `${a}${was === 'A' ? 'B' : 'A'}`);
+    expect(changed).not.toBe(one);
+    expect(() => openText('pudo-sellers', 'v1', changed)).toThrow(SealError);
     process.env.GLOS_VAULT_KEY = 'another key altogether, thirty-two characters and more';
     expect(() => openText('pudo-sellers', 'v1', one)).toThrow(/GLOS_VAULT_KEY/);
   });

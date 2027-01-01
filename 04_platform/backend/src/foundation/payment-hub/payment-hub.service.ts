@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { generateKeyPairSync, randomBytes } from 'crypto';
 import { EntityService } from '../entity/entity.service';
 import { EventBus } from '../events/event-bus.service';
 import { GlosEvent } from '../events/glos-events';
@@ -16,7 +16,7 @@ import { normaliseRegistration, sameCompany, type SameCompany } from './same-com
 import { MollieConnectService } from '../mollie/mollie-connect.service';
 import { qrSvgGroup } from '../label/qr';
 import { escapeHtml } from '../mail/mail.blocks';
-import { HUB_PROVIDERS, HUB_WHY, PROVIDER_ASKS_BY, PROVIDER_PAYS_TO, collectProviderFor, payeeKindIn, payoutProviderFor, type HubAccountRecord, type HubPayment, type HubPaymentView, type HubProvider, type HubProviderId, type HubWhy, type OpenedAccount, type PayeeAccount, type PaymentAccountView, type ProviderAnswer } from './hub.types';
+import { HUB_PROVIDERS, HUB_WHY, PROVIDER_ASKS_BY, PROVIDER_PAYS_TO, collectProviderFor, payeeKindIn, payoutProviderFor, type KeptKey, type PartnerPayoutKeyView, type HubAccountRecord, type HubPayment, type HubPaymentView, type HubProvider, type HubProviderId, type HubWhy, type OpenedAccount, type PayeeAccount, type PaymentAccountView, type ProviderAnswer } from './hub.types';
 
 /** Further providers, each an adapter (a test's own, or a real one once it is built for a chosen partner). */
 export const PAYMENT_HUB_PROVIDERS = 'PAYMENT_HUB_PROVIDERS';
@@ -125,7 +125,7 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     const rec = this.accounts.get(ownerEntityId);
     if (!chosen || rec?.provider !== chosen || !rec.keySealed || !this.providers.has(chosen)) return standIn;
     if (!rec.keyTest && !rec.liveBy) return standIn;
-    return { accountId: ownerEntityId, currency, keys: { apiKey: this.open(rec.keySealed) }, live: !rec.keyTest, provider: chosen };
+    return { accountId: ownerEntityId, currency, keys: this.keysOf(rec, rec), live: !rec.keyTest, provider: chosen };
   }
 
   /** The account a payment was made through, opened again to ask about it or give it back: its own provider, test or not. */
@@ -133,7 +133,7 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     const a = this.account(p.ownerEntityId);
     if (p.provider === 'stand-in') return a;
     const rec = this.accounts.get(p.ownerEntityId);
-    const keys: Record<string, string> = rec?.provider === p.provider && rec.keySealed ? { apiKey: this.open(rec.keySealed) } : {};
+    const keys: Record<string, string> = rec?.provider === p.provider && rec.keySealed ? this.keysOf(rec, rec) : {};
     return { accountId: p.ownerEntityId, currency: p.currency, keys, live: !p.test };
   }
 
@@ -141,33 +141,68 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
    * ROUTE PLAN PART 4 — THE PARTNER'S KEY AT ITS PAYOUT PROVIDER, entered by our staff by name. Refused where the partner's country
    * pays through no provider yet, and where the key does not open an account in the partner's money (asked of the provider first,
    * so a wrong key is said now, not at the day's payouts). Kept sealed. A new key is never live until switched on again.
+   *
+   * 2026-12-31 — put in by the partner's own people too, so no key travels by email or chat (`by.from`). While a live key is in use, another
+   * live one waits beside it and the old one pays on; a test key is refused then, as it would only stop the payments. A key kept for another
+   * partner already is refused: its shops and drivers would be paid from that partner's account. Which account it opens is asked and kept.
    */
-  async setKey(ownerEntityId: string, input: { key: string; test: boolean }, by: { name: string; key: string }, now: number = Date.now()): Promise<HubAccountRecord> {
+  async setKey(ownerEntityId: string, input: { key: string; test: boolean }, by: { name: string; key: string; from?: 'partner' | 'staff' }, now: number = Date.now()): Promise<HubAccountRecord> {
     const entity = this.entities.get(ownerEntityId);
     const provider = payoutProviderFor(entity.jurisdiction);
     if (!provider || !this.providers.has(provider)) throw refused('INVALID_STATE', said('refuse.paymentHub.noProvider', { jurisdiction: entity.jurisdiction }));
     if (!by?.name?.trim()) throw refused('FIELD_REQUIRED', said('refuse.paymentHub.whoEntersKey'));
     const key = (input.key ?? '').trim();
     if (!/^\S{16,400}$/.test(key)) throw refused('VALIDATION_FAILED', said('refuse.paymentHub.pasteWholeKey'), { field: 'key' });
-    const currency = this.account(ownerEntityId).currency;
-    const held = await this.providers.get(provider)?.balance({ accountId: ownerEntityId, currency, keys: { apiKey: key }, live: !input.test }, now).catch(() => undefined);
-    if (!held) throw refused('VALIDATION_FAILED', said(input.test ? 'refuse.paymentHub.keyNotOpenTest' : 'refuse.paymentHub.keyNotOpenLive', { currency }), { field: 'key' });
     const before = this.accounts.get(ownerEntityId) ?? { ownerEntityId };
-    const rec: HubAccountRecord = {
-      ...before,
-      provider,
+    if (input.test && before.liveBy) throw refused('INVALID_STATE', said('refuse.paymentHub.testOverLive'), { field: 'key' });
+    const theirs = this.keptBy(key, ownerEntityId);
+    if (theirs) throw refused('CONFLICT', by.from === 'partner' ? said('refuse.paymentHub.keyOfAnotherCompany') : said('refuse.paymentHub.keyOfAnother', { name: this.nameOf(theirs) }), { field: 'key' });
+    const currency = this.account(ownerEntityId).currency;
+    const asked = this.providers.get(provider)!;
+    let opened: OpenedAccount = { accountId: ownerEntityId, currency, keys: { apiKey: key }, live: !input.test };
+    let held = await asked.balance(opened, now).catch(() => undefined);
+    // 2027-01-01 — a key that was made with our public key answers only to requests signed with its other half: asked once more, signed.
+    let signed = false;
+    if (!held && asked.signs && before.signSealed) {
+      const again: OpenedAccount = { ...opened, keys: { apiKey: key, signWith: this.open(before.signSealed) } };
+      held = await asked.balance(again, now).catch(() => undefined);
+      if (held) [opened, signed] = [again, true];
+    }
+    if (!held) throw refused('VALIDATION_FAILED', said(input.test ? 'refuse.paymentHub.keyNotOpenTest' : 'refuse.paymentHub.keyNotOpenLive', { currency }), { field: 'key' });
+    const opens = await asked.opens?.(opened).catch(() => undefined);
+    const kept: KeptKey = {
       keySealed: this.seal(key),
       keyEnds: key.slice(-4),
       keyTest: Boolean(input.test),
       keyBy: by.name.trim(),
       keyByKey: by.key,
+      keyFrom: by.from ?? 'staff',
       keyAt: new Date(now).toISOString(),
+      ...(signed ? { keySigned: true } : {}),
+      ...(opens?.holder ? { opensHolder: opens.holder } : {}),
+      ...(opens?.numbers.length ? { opensSealed: this.seal(JSON.stringify(opens.numbers)) } : {}),
     };
-    delete rec.liveBy;
-    delete rec.liveAt;
+    // Read again: the record may have changed while the provider was asked.
+    const at = this.accounts.get(ownerEntityId) ?? before;
+    const rec: HubAccountRecord = at.liveBy && at.keySealed ? { ...at, next: kept } : { ...withoutKey(at), provider, ...kept };
     this.accounts.set(ownerEntityId, rec);
-    this.logger.log(`a ${rec.keyTest ? 'test' : 'live'} payout key was kept for ${ownerEntityId} by ${rec.keyBy}`);
+    this.logger.log(`a ${kept.keyTest ? 'test' : 'live'} payout key was kept for ${ownerEntityId} by ${kept.keyBy}${rec.next ? ', beside the one in use' : ''}`);
     return rec;
+  }
+
+  /**
+   * 2026-12-31 — THE KEY TAKEN AWAY, by the partner itself or by one of our staff alone, at once: the safe direction, for a key somebody may
+   * have seen. Whatever waits to be paid then waits, and nothing is lost. `onlyNext`: the one that waits, the one in use pays on.
+   */
+  removeKey(ownerEntityId: string, by: string, onlyNext = false): HubAccountRecord {
+    this.entities.get(ownerEntityId);
+    const rec = this.accounts.get(ownerEntityId);
+    if (!rec?.keySealed || (onlyNext && !rec.next)) throw refused('INVALID_STATE', said('refuse.paymentHub.noKeyKept'));
+    const { next: _waits, ...inUse } = rec;
+    const left: HubAccountRecord = onlyNext ? inUse : withoutKey(rec);
+    this.accounts.set(ownerEntityId, left);
+    this.logger.log(`the ${onlyNext ? 'waiting ' : ''}payout key of ${ownerEntityId} was taken away by ${by}`);
+    return left;
   }
 
   /** The live key switched on — by a second member of staff, never the one who entered it: from now on the hands' payouts are real money. */
@@ -176,18 +211,82 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     const rec = this.accounts.get(ownerEntityId);
     if (!rec?.keySealed) throw refused('INVALID_STATE', said('refuse.paymentHub.noKeyKept'));
     if (rec.keyTest) throw refused('INVALID_STATE', said('refuse.paymentHub.keyIsTest'));
-    if (rec.liveBy) throw refused('INVALID_STATE', said('refuse.paymentHub.switchedAlready', { by: rec.liveBy }));
+    // 2026-12-31 — another key waits beside the one in use: that one is switched on, and takes its place.
+    const waits: Partial<KeptKey> = rec.next ?? rec;
+    if (rec.liveBy && !rec.next) throw refused('INVALID_STATE', said('refuse.paymentHub.switchedAlready', { by: rec.liveBy }));
     const who = by?.name?.trim() ?? '';
     if (!who) throw refused('FIELD_REQUIRED', said('refuse.paymentHub.whoSwitchesOn'));
-    if (by.key === rec.keyByKey || who.toLowerCase() === (rec.keyBy ?? '').toLowerCase()) throw refused('FORBIDDEN', said('refuse.paymentHub.secondPersonSwitches'));
-    const next: HubAccountRecord = { ...rec, liveBy: who, liveAt: new Date(now).toISOString() };
+    if (by.key === waits.keyByKey || who.toLowerCase() === (waits.keyBy ?? '').toLowerCase()) throw refused('FORBIDDEN', said('refuse.paymentHub.secondPersonSwitches'));
+    const next: HubAccountRecord = { ...(rec.next ? { ...withoutKey(rec), provider: rec.provider, ...rec.next } : rec), liveBy: who, liveAt: new Date(now).toISOString() };
     this.accounts.set(ownerEntityId, next);
     this.logger.log(`the payout key for ${ownerEntityId} was switched live by ${who}`);
     return next;
   }
 
-  /** The account as staff read it: its provider, test money or not, its money, and what it holds where the provider says. */
-  async accountView(ownerEntityId: string, now: number = Date.now()): Promise<PaymentAccountView> {
+  /** 2026-12-31 — the live keys that wait for somebody to switch them on: told to whoever keeps the money of that country (staff-notice.sources.ts). */
+  staffWaiting(): Array<{ entityId: string; country: string; at: string; first: { name: string; key?: string } }> {
+    return [...this.accounts.values()].flatMap((rec) => {
+      const waits: Partial<KeptKey> | undefined = rec.next ?? (rec.keySealed && !rec.keyTest && !rec.liveBy ? rec : undefined);
+      if (!waits?.keyAt) return [];
+      let country: string | undefined;
+      try {
+        country = this.entities.get(rec.ownerEntityId).jurisdiction;
+      } catch {
+        return [];
+      }
+      return [{ entityId: rec.ownerEntityId, country: country ?? '', at: waits.keyAt, first: { name: waits.keyBy ?? '', ...(waits.keyByKey ? { key: waits.keyByKey } : {}) } }];
+    });
+  }
+
+  /** 2026-12-31 — the key as the partner's own people see it: never the key, and never a name of our staff. */
+  keyViewFor(ownerEntityId: string): PartnerPayoutKeyView {
+    const provider = payoutProviderFor(this.entities.get(ownerEntityId).jurisdiction);
+    if (!provider || !this.providers.has(provider)) return { asked: false };
+    const publicKey = this.publicKeyOf(ownerEntityId, provider);
+    const rec = this.accounts.get(ownerEntityId);
+    if (!rec?.keySealed || rec.provider !== provider) return { asked: true, provider, state: 'none', ...(publicKey ? { publicKey } : {}) };
+    const opensEnds = this.numbersOf(rec)[0]?.slice(-4);
+    return {
+      asked: true,
+      provider,
+      state: rec.keyTest ? 'test' : rec.liveBy ? 'live' : 'waits',
+      ends: rec.keyEnds,
+      at: rec.keyAt,
+      ...(rec.keyFrom === 'partner' ? { by: rec.keyBy } : { byStaff: true }),
+      ...(opensEnds ? { opensEnds } : {}),
+      ...(rec.next ? { nextEnds: rec.next.keyEnds } : {}),
+      ...(publicKey ? { publicKey } : {}),
+    };
+  }
+
+  /**
+   * 2027-01-01 — the public half of the pair a partner's requests are signed with, made the first time it is asked for. One pair a partner,
+   * kept when a key is taken away: a key that somebody saw says nothing about it, and the next key can be made with the same one.
+   */
+  private publicKeyOf(ownerEntityId: string, provider: HubProviderId): string | undefined {
+    if (!this.providers.get(provider)?.signs) return undefined;
+    const rec = this.accounts.get(ownerEntityId) ?? { ownerEntityId };
+    if (rec.signPublic && rec.signSealed) return rec.signPublic;
+    const pair = generateKeyPairSync('ed25519', { publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
+    this.accounts.set(ownerEntityId, { ...rec, signPublic: pair.publicKey.trim(), signSealed: this.seal(pair.privateKey) });
+    return pair.publicKey.trim();
+  }
+
+  /** A key opened for one call, with our half of the pair where its provider takes only signed requests with it. */
+  private keysOf(rec: HubAccountRecord, k: Partial<KeptKey>): Record<string, string> {
+    return { apiKey: this.open(k.keySealed!), ...(k.keySigned && rec.signSealed ? { signWith: this.open(rec.signSealed) } : {}) };
+  }
+
+  /** Whether real money moves for this company: in (its counters' payments) or out (its shops and drivers). */
+  real(ownerEntityId: string, use: 'in' | 'out'): boolean {
+    return this.account(ownerEntityId, use).live;
+  }
+
+  /**
+   * The account as staff read it: its provider, test money or not, its money, and what it holds where the provider says. `seen`: who reads,
+   * and the number of the account two of our staff confirmed, to say whether the key opens that one.
+   */
+  async accountView(ownerEntityId: string, now: number = Date.now(), seen: { reader?: string; confirmed?: string } = {}): Promise<PaymentAccountView> {
     const a = this.account(ownerEntityId);
     const held = await this.provider(a.provider).balance(a, now).catch(() => undefined);
     const rec = this.accounts.get(ownerEntityId);
@@ -196,12 +295,20 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     const outHeld = out.provider === a.provider ? held : await this.provider(out.provider).balance(out, now).catch(() => undefined);
     const payoutProvider = payoutProviderFor(country);
     const key = rec?.keySealed && rec.provider === payoutProvider ? rec : undefined;
+    // 2027-01-01 — a key that waits is asked about by itself. Until it is switched on the company's payouts are the stand-in's, or the older
+    // key's, and whoever switches it on was told what those hold.
+    const waits = key ? (key.next ?? (!key.keyTest && !key.liveBy ? key : undefined)) : undefined;
+    const waitingHeld = waits?.keySealed && payoutProvider && this.providers.has(payoutProvider) ? await this.provider(payoutProvider).balance({ accountId: ownerEntityId, currency: a.currency, keys: this.keysOf(key!, waits), live: true }, now).catch(() => undefined) : undefined;
     return {
       ...(payoutProvider ? { payoutProvider } : {}),
+      ...(waitingHeld ? { waitingHolds: waitingHeld.amount } : {}),
       paysTo: payeeKindIn(country),
       payoutTest: !out.live,
       ...(outHeld ? { payoutBalance: outHeld.amount } : {}),
-      ...(key ? { keyEnds: key.keyEnds, keyTest: Boolean(key.keyTest), keyBy: key.keyBy, keyAt: key.keyAt, ...(key.liveBy ? { liveBy: key.liveBy, liveAt: key.liveAt } : {}) } : {}),
+      ...(key ? { keyEnds: key.keyEnds, keyTest: Boolean(key.keyTest), keyBy: key.keyBy, keyAt: key.keyAt, ...(key.liveBy ? { liveBy: key.liveBy, liveAt: key.liveAt } : {}), ...(key.keyFrom ? { keyFrom: key.keyFrom } : {}), ...(seen.reader && key.keyByKey === seen.reader ? { keyMine: true } : {}), ...this.opensOf(key, seen.confirmed) } : {}),
+      ...(key?.next
+        ? { next: { ends: key.next.keyEnds, by: key.next.keyBy, at: key.next.keyAt, ...(key.next.keyFrom ? { from: key.next.keyFrom } : {}), ...(seen.reader && key.next.keyByKey === seen.reader ? { mine: true } : {}), ...this.opensOf(key.next, seen.confirmed) } }
+        : {}),
       ...this.collectOf(ownerEntityId, country),
       provider: a.provider,
       test: !a.live,
@@ -568,7 +675,7 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     const provider = collectProviderFor(country);
     if (!provider || !this.providers.has(provider)) return {};
     const c = this.mollie?.connection(ownerEntityId);
-    if (!c) return { collectProvider: provider, collect: { connected: false } };
+    if (!c) return { collectProvider: provider, collect: { connected: false, ...(this.mollie?.partnerView(ownerEntityId, country).available ? {} : { off: true }) } };
     const expected = this.entities.get(ownerEntityId).record?.registrationNumber;
     return {
       collectProvider: provider,
@@ -618,6 +725,40 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     return this.waiting;
   }
 
+  /** Which account a key opens, beside the one our staff confirmed. */
+  private opensOf(key: Partial<KeptKey>, confirmed?: string): { opensHolder?: string; opensEnds?: string; opensSame: 'yes' | 'no' | 'unknown' } {
+    const numbers = this.numbersOf(key);
+    const same = !numbers.length || !confirmed ? 'unknown' : numbers.includes(confirmed.replace(/\s/g, '').toUpperCase()) ? 'yes' : 'no';
+    return { ...(key.opensHolder ? { opensHolder: key.opensHolder } : {}), ...(numbers.length ? { opensEnds: numbers[0].slice(-4) } : {}), opensSame: same };
+  }
+
+  private numbersOf(key: Partial<KeptKey>): string[] {
+    if (!key.opensSealed) return [];
+    try {
+      return JSON.parse(this.open(key.opensSealed)) as string[];
+    } catch {
+      return [];
+    }
+  }
+
+  /** The other company that has this very key, if any. */
+  private keptBy(key: string, ownerEntityId: string): string | undefined {
+    const ends = key.slice(-4);
+    for (const rec of this.accounts.values()) {
+      if (rec.ownerEntityId === ownerEntityId) continue;
+      if ([rec, rec.next].some((k) => k?.keySealed && k.keyEnds === ends && this.open(k.keySealed) === key)) return rec.ownerEntityId;
+    }
+    return undefined;
+  }
+
+  private nameOf(entityId: string): string {
+    try {
+      return this.entities.get(entityId).name;
+    } catch {
+      return entityId;
+    }
+  }
+
   /** A key kept sealed: encrypted with the vault's key where the server has one (every server but a bare test). */
   private seal(secret: string): string {
     return this.crypt ? `enc:${this.crypt.encrypt(secret)}` : secret;
@@ -632,6 +773,11 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
     if (!p) throw refused('INVALID_STATE', said('refuse.paymentHub.notReady', { id }));
     return p;
   }
+}
+
+/** A company's settings without any key: our fee stays, and the pair its next key is made with. */
+function withoutKey(rec: HubAccountRecord): HubAccountRecord {
+  return { ownerEntityId: rec.ownerEntityId, ...(rec.feePct != null ? { feePct: rec.feePct } : {}), ...(rec.feeSetBy ? { feeSetBy: rec.feeSetBy } : {}), ...(rec.feeSetAt ? { feeSetAt: rec.feeSetAt } : {}), ...(rec.signPublic ? { signPublic: rec.signPublic, signSealed: rec.signSealed } : {}) };
 }
 
 export function viewOf(p: HubPayment): HubPaymentView {

@@ -107,17 +107,14 @@ describe('what the console works out', () => {
   });
 });
 
+/* 2027-01-01 — it is checked and confirmed in the steps (partner-money-taps.test.tsx), with its letter opened first: here it is only read. */
 describe('an account that waits for one of us', () => {
-  it('stands with its whole number, the registered name beside it and the two things to do; one tap says it is right', async () => {
-    const a = api({ account: view({ waiting: checked() }) });
-    await draw(<PartnerAccountPanel entityId="addis" api={a as never} by="Ada O." />);
-    for (const said of ['Awash Bank', '0132 0455 1122 4400', '(ETB)', t('tower.pacc.holder.same'), 'Liya M.', t('tower.pacc.step.letter'), t('tower.pacc.step.call'), t('tower.pacc.state.first')]) expect(host.textContent).toContain(said);
-    await tap(button(t('tower.pacc.right')));
-    await flush();
-    expect(a.decidePartnerAccount.mock.calls).toEqual([['addis', { accountId: 'pba_1', right: true, by: 'Ada O.' }]]);
-    // The page as it stands after it.
-    expect(host.textContent).toContain(t('tower.pacc.state.confirmed'));
-    expect(button(t('tower.pacc.right'))).toBeUndefined();
+  it('stands with its whole number and the registered name beside it, and can be said to be right nowhere on this page', async () => {
+    await draw(<PartnerAccountPanel entityId="addis" api={api({ account: view({ waiting: checked() }) }) as never} by="Ada O." />);
+    for (const said of ['Awash Bank', '0132 0455 1122 4400', '(ETB)', t('tower.pacc.holder.same'), 'Liya M.', t('tower.pacc.state.first')]) expect(host.textContent).toContain(said);
+    // Nobody signed this one (given before somebody had to): no line that says so.
+    expect(host.textContent).not.toContain(t('tower.pacc.agreed'));
+    for (const words of [t('tower.pacc.right'), t('tower.pacc.confirm'), t('tower.pacc.notRight')]) expect(button(words), words).toBeUndefined();
   });
 
   it('another name on it, or a number somebody else gave too, is said in words', async () => {
@@ -126,50 +123,13 @@ describe('an account that waits for one of us', () => {
     expect(host.textContent).toContain('Nile Couriers gave this number too');
   });
 
-  it('whoever said so first cannot confirm, and is told who can; a different one can', async () => {
-    await draw(<PartnerAccountPanel entityId="addis" api={api({ account: view({ waiting: checked({ firstBy: 'Ada O.', firstAt: '2026-12-21T09:00:00Z', firstMine: true }) }) }) as never} />);
-    expect(host.textContent).toContain(t('tower.pacc.firstMine'));
-    expect(button(t('tower.pacc.confirm'))).toBeUndefined();
-    expect(button(t('tower.pacc.right'))).toBeUndefined();
-    render(null, host);
-    await draw(<PartnerAccountPanel entityId="addis" api={api({ account: view({ waiting: checked({ firstBy: 'Ruth N.', firstAt: '2026-12-21T09:00:00Z' }) }) }) as never} />);
-    expect(button(t('tower.pacc.confirm'))).toBeDefined();
-  });
-
-  it('"not right" goes with a reason, which the partner reads', async () => {
-    const a = api({ account: view({ waiting: checked() }) });
-    await draw(<PartnerAccountPanel entityId="addis" api={a as never} />);
-    await tap(button(t('tower.pacc.notRight')));
-    // While a reason is written nobody says "right" by a slip.
-    expect(button(t('tower.pacc.right'))!.disabled).toBe(true);
-    expect(button(t('tower.pacc.sendBack'))!.disabled).toBe(true);
-    await type(host.querySelector('#pacc-why-pba_1'), 'The name on the letter is another.');
-    await tap(button(t('tower.pacc.sendBack')));
-    await flush();
-    expect(a.decidePartnerAccount.mock.calls).toEqual([['addis', { accountId: 'pba_1', right: false, reason: 'The name on the letter is another.' }]]);
-  });
-
-  it('the letter opens in a tab of its own; a refusal is said and leaves no empty tab', async () => {
-    const a = api({ account: view({ waiting: checked() }) });
-    await draw(<PartnerAccountPanel entityId="addis" api={a as never} />);
-    await tap(button(t('tower.pacc.letter')));
-    await flush();
-    expect(a.partnerBankLetter).toHaveBeenCalledWith('addis', 'pba_1');
-    expect(shown).toHaveLength(1);
-    expect(shown[0].href).toMatch(/^blob:/);
-    render(null, host);
-    const refused = api({ account: view({ waiting: checked() }) }, { partnerBankLetter: async () => ({ error: { code: 'NOT_FOUND', status: 404, title: 'x', detail: 'The letter is gone.', retryable: false } }) });
-    await draw(<PartnerAccountPanel entityId="addis" api={refused as never} />);
-    await tap(button(t('tower.pacc.letter')));
-    await flush();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain('The letter is gone.');
-    expect(shown[1].closed).toBe(true);
-  });
-
   it('a new account beside the one in use: both are shown, and which is which', async () => {
-    await draw(<PartnerAccountPanel entityId="addis" api={api({ account: view({ waiting: checked({ accountId: 'pba_2', number: '999988887777' }), current: checked({ confirmedAt: '2026-12-01T09:00:00Z' }) }) }) as never} />);
+    await draw(<PartnerAccountPanel entityId="addis" api={api({ account: view({ waiting: checked({ accountId: 'pba_2', number: '999988887777', agreedBy: 'Liya Mekonnen', agreedAt: '2026-12-20T09:00:00Z', agreedEnds: '200' }), current: checked({ confirmedAt: '2026-12-01T09:00:00Z' }) }) }) as never} />);
     expect(host.textContent).toContain(t('tower.pacc.checkOther'));
     expect(host.textContent).toContain(t('tower.pacc.inUse'));
+    // Who agreed for the company, and the end of the number they sign in with: whoever calls knows who to ask for.
+    expect(host.textContent).toContain(t('tower.pacc.agreed'));
+    expect(host.textContent).toContain('with the number ending in 200');
     expect([...host.querySelectorAll('[data-account]')].map((e) => e.getAttribute('data-account'))).toEqual(['pba_2', 'pba_1']);
   });
 });

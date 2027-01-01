@@ -1,4 +1,5 @@
-import { REVOLUT_LIVE, REVOLUT_SANDBOX, RevolutProvider } from './revolut.provider';
+import { createPublicKey, generateKeyPairSync, verify } from 'crypto';
+import { REVOLUT_LIVE, REVOLUT_SANDBOX, RevolutProvider, signedWith } from './revolut.provider';
 import type { OpenedAccount } from './hub.types';
 
 /*
@@ -110,5 +111,69 @@ describe('Revolut Business behind the payment hub', () => {
     expect(await revolut.refund(TEST, { ourRef: 'x', amount: 1, currency: 'EUR', description: 'x', paidRef: 'y' })).toEqual({ state: 'failed', why: 'not_offered' });
     const wrongKey = aRevolut({ 'GET /accounts': { status: 401, body: { message: 'unauthorized' } } });
     expect(await wrongKey.revolut.balance(TEST)).toBeUndefined();
+  });
+
+  it('says which account a key opens: its numbers and the name on it, asked of the euro account; nothing where Revolut does not say', async () => {
+    const { revolut, calls } = aRevolut({ 'GET /accounts': ACCOUNTS, 'GET /accounts/acc-eur/bank-details': { status: 200, body: [{ iban: 'LT12 1000 0111 0100 1000', beneficiary: 'Sofia Partner OOD' }, { account_no: '12345678', beneficiary: 'Sofia Partner OOD' }] } });
+    expect(await revolut.opens(LIVE)).toEqual({ numbers: ['LT121000011101001000', '12345678'], holder: 'Sofia Partner OOD' });
+    expect(calls.at(-1)?.url).toBe(`${REVOLUT_LIVE}/accounts/acc-eur/bank-details`);
+    expect(await aRevolut({ 'GET /accounts': ACCOUNTS }).revolut.opens(LIVE)).toBeUndefined();
+    expect(await aRevolut({ 'GET /accounts': { status: 401 } }).revolut.opens(LIVE)).toBeUndefined();
+  });
+
+  describe('2027-01-01 — a key that was made with a public key: every request with it is signed', () => {
+    const pair = generateKeyPairSync('ed25519', { publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
+    const good = (said: string, signature: string) => verify(null, Buffer.from(said), createPublicKey(pair.publicKey), Buffer.from(signature, 'base64'));
+
+    it('signs the moment, the method, the path from /api on, what stands after the “?” as it is sent, and the body: as in Revolut’s own examples', () => {
+      const at = 1783616701644;
+      for (const [method, url, body, said] of [
+        ['GET', 'https://b2b.revolut.com/api/1.0/team-members', undefined, '1783616701644GET/api/1.0/team-members'],
+        ['GET', 'https://b2b.revolut.com/api/1.0/team-members?limit=10', undefined, '1783616701644GET/api/1.0/team-memberslimit=10'],
+        ['POST', 'https://b2b.revolut.com/api/1.0/accounting-categories', '{"code":"123","name":"Office supplies"}', '1783616701644POST/api/1.0/accounting-categories{"code":"123","name":"Office supplies"}'],
+        // What is encoded in the address is signed encoded.
+        ['GET', 'https://b2b.revolut.com/api/1.0/transactions?request_id=po-1&from=2026-12-20T08%3A00%3A00.000Z', undefined, '1783616701644GET/api/1.0/transactionsrequest_id=po-1&from=2026-12-20T08%3A00%3A00.000Z'],
+      ] as const) {
+        const h = signedWith(pair.privateKey, method, url, body, at);
+        expect(h['Revolut-Api-Timestamp']).toBe('1783616701644');
+        expect(good(said, h['Revolut-Api-Signature'])).toBe(true);
+      }
+    });
+
+    it('a payout carries a signature of exactly what is sent; a key without one is never signed, as Revolut refuses that', async () => {
+      const answers = { 'GET /accounts': ACCOUNTS, 'POST /counterparty': COUNTERPARTY, 'POST /pay': { status: 200, body: { id: 'tx-1', state: 'completed' } } };
+      const signed = aRevolut(answers);
+      const account = { ...LIVE, keys: { ...LIVE.keys, signWith: pair.privateKey } };
+      expect((await signed.revolut.payout(account, { ourRef: 'po-signed', amount: 12.5, currency: 'EUR', description: 'EX-1', payeeAccount: PAYEE } as never)).state).toBe('paid');
+      expect(signed.calls.length).toBeGreaterThanOrEqual(3);
+      for (const c of signed.calls) {
+        const u = new URL(c.url);
+        expect(good(`${c.headers['Revolut-Api-Timestamp']}${c.method}${u.pathname}${u.search.slice(1)}${c.body ? JSON.stringify(c.body) : ''}`, c.headers['Revolut-Api-Signature'])).toBe(true);
+      }
+      const plain = aRevolut(answers);
+      await plain.revolut.payout(LIVE, { ourRef: 'po-plain', amount: 12.5, currency: 'EUR', description: 'EX-1', payeeAccount: PAYEE } as never);
+      expect(plain.calls.some((c) => Object.keys(c.headers).some((h) => h.startsWith('Revolut-Api')))).toBe(false);
+    });
+  });
+
+  describe('2026-12-31 — a practice key, to try the steps with', () => {
+    const before = process.env.GLOS_ENV;
+    afterEach(() => void (before === undefined ? delete process.env.GLOS_ENV : (process.env.GLOS_ENV = before)));
+    const PRACTICE: OpenedAccount = { ...LIVE, keys: { apiKey: 'practice-BG18RZBB91550123456789' } };
+
+    it('is answered on this computer without asking Revolut anything, and opens the account it names', async () => {
+      const { revolut, calls } = aRevolut({});
+      expect(await revolut.balance(PRACTICE)).toEqual({ amount: 1000, currency: 'EUR' });
+      expect(await revolut.opens(PRACTICE)).toMatchObject({ numbers: ['BG18RZBB91550123456789'] });
+      expect(await revolut.payout(PRACTICE, { ourRef: 'hub_1', amount: 10, currency: 'EUR', payeeAccount: PAYEE, description: 'x' }, T0)).toMatchObject({ state: 'paid' });
+      expect(calls).toEqual([]);
+    });
+
+    it('is no key on a real server: Revolut is asked, and says no', async () => {
+      process.env.GLOS_ENV = 'production';
+      const { revolut, calls } = aRevolut({ 'GET /accounts': { status: 401 } });
+      expect(await revolut.balance(PRACTICE)).toBeUndefined();
+      expect(calls).toHaveLength(1);
+    });
   });
 });

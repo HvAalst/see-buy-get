@@ -1,11 +1,14 @@
 import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 export const NL_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'Er is nog geen uitbetalingspartij gekoppeld voor {jurisdiction}: de balies daar werken met testgeld',
+  'refuse.paymentHub.noProvider': 'In {jurisdiction} werkt nog geen betaalpartij met ons, dus daar kan geen sleutel worden ingevoerd',
+  'refuse.paymentHub.testOverLive': 'Er is een echte sleutel in gebruik: een testsleutel zou de betalingen alleen stoppen. Wil je ze stoppen, haal dan de echte sleutel weg.',
+  'refuse.paymentHub.keyOfAnother': 'Die sleutel is van {name}: hiermee zou er van hun rekening worden betaald. Vraag om de sleutel van dit bedrijf.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'Die sleutel is al in gebruik voor een ander bedrijf. Maak een nieuwe sleutel in je eigen account.',
   'refuse.paymentHub.whoEntersKey': 'Geef aan wie de sleutel invoert: dat wordt op naam bewaard',
   'refuse.paymentHub.pasteWholeKey': 'Plak de hele sleutel, zonder spaties',
-  'refuse.paymentHub.keyNotOpenTest': 'Die sleutel opende geen account in {currency}: controleer of het een testsleutel (sandbox) is, gemaakt zonder ondertekening van verzoeken, voor een account met {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'Die sleutel opende geen account in {currency}: controleer of het een live sleutel is, gemaakt zonder ondertekening van verzoeken, voor een account met {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'Die sleutel opende geen account in {currency}: controleer of het een testsleutel (sandbox) is, gemaakt met de publieke sleutel uit de stappen in de Partner-app als Revolut daarom vroeg, voor een account met {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'Die sleutel opende geen account in {currency}: controleer of het een live sleutel is, gemaakt met de publieke sleutel uit de stappen in de Partner-app als Revolut daarom vroeg, voor een account met {currency}',
   'refuse.paymentHub.noKeyKept': 'Voor dit account is nog geen sleutel bewaard',
   'refuse.paymentHub.keyIsTest': 'De bewaarde sleutel is een testsleutel: hij betaalt testgeld en wordt nooit live gezet',
   'refuse.paymentHub.switchedAlready': 'Al aangezet, door {by}',

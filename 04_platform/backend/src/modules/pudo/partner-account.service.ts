@@ -30,8 +30,11 @@ interface KeptAccount {
   documentId: string;
   givenBy: string;
   givenAt: string;
-  /** The company said yes to what the account is for, and that we read its lines, when it gave it. */
-  agreedAt: string;
+  /**
+   * The company said yes to what the account is for, and that we read its lines, when it gave it. 2027-01-01 — signed, not ticked: the name as
+   * it was written, the person who was signed in, the end of the number they sign in with and wrote again, and which wording they read.
+   */
+  agreed: { at: string; name: string; key: string; phoneEnds: string; terms: string };
   first?: Signed;
   second?: Signed;
   turnedDown?: Signed & { reason: string };
@@ -54,8 +57,8 @@ export const PARTNER_ACCOUNT_ITEM = 'partner_account';
  *
  * Common practice where a company works under another's name: one account for that work and nothing else, opened by the partner at its own
  * bank in its own name, which the other may read and never pay from. The partner gives it in its own app with a letter of its bank and its
- * yes; one of our staff says that number, name and letter agree, a different one confirms — and never the partner's own contact, as with
- * its approval. A partner that stands in for us does not start before that. A new account goes the same way, and until it is confirmed the
+ * yes; one of our staff says that number, name and letter agree, a different one confirms — and of the two, one at least is not its contact
+ * (2026-12-31: whoever of the two came first, so two of us never block each other). A partner that stands in for us does not start before that. A new account goes the same way, and until it is confirmed the
  * old one stays the one in use: a changed bank account is how payments are stolen, so its people are told of every change.
  */
 @Injectable()
@@ -160,7 +163,7 @@ export class PartnerAccountService {
   /* ---------------------------------------------------------------------------------- the partner -- */
 
   /** The company gives its account, with its bank's letter and its yes. One given before and not decided on yet makes room. */
-  give(entityId: string, input: { bankName: string; holder: string; number: string; letter: string; agreed: boolean }, by: { name: string; key: string }, now: number = Date.now()): PartnerAccountView {
+  give(entityId: string, input: { bankName: string; holder: string; number: string; letter: string; agreed: boolean; signedName: string; signedPhone: string; terms: string }, by: { name: string; key: string }, now: number = Date.now()): PartnerAccountView {
     const entity = this.partner(entityId);
     if (this.wantedOf(entity) === 'off') throw refused('INVALID_STATE', said('refuse.partnerBank.notAskedHere'));
     if (!input.agreed) throw refused('FIELD_REQUIRED', said('refuse.partnerBank.sayYesFirst'), { field: 'agreed' });
@@ -168,6 +171,9 @@ export class PartnerAccountService {
     const holder = input.holder?.trim();
     if (!bankName) throw refused('FIELD_REQUIRED', said('refuse.partnerBank.whichBank'), { field: 'bankName' });
     if (!holder) throw refused('FIELD_REQUIRED', said('refuse.partnerBank.whoseName'), { field: 'holder' });
+    const signedName = input.signedName?.replace(/\s+/g, ' ').trim() ?? '';
+    if (!/\p{L}.*\p{L}/u.test(signedName)) throw refused('FIELD_REQUIRED', said('refuse.partnerBank.whoAgrees'), { field: 'signedName' });
+    if (this.members && !this.members.signsInWith(by.key, input.signedPhone)) throw refused('VALIDATION_FAILED', said('refuse.partnerBank.notYourNumber'), { field: 'signedPhone' });
     const number = accountOf(input.number ?? '');
     if (!numberReads(number)) throw refused('VALIDATION_FAILED', said('refuse.partnerBank.numberReadsWrong'), { field: 'number' });
     const current = this.inUse(entityId);
@@ -178,7 +184,7 @@ export class PartnerAccountService {
     // The paper first: a file that is no paper refuses here, before anything is kept.
     const paper = this.documents.upload({ entityId, kind: 'bank_confirmation', title: `${bankName} …${ends}`, dataUrl: input.letter, relatesTo: same ? `…${ends}/${same + 1}` : `…${ends}`, by: by.name, byKey: by.key }, now);
     const at = new Date(now).toISOString();
-    const given: KeptAccount = { accountId: `pa_${randomBytes(8).toString('hex')}`, bankName, holder, numberSealed: this.seal(number), ends, currency: this.currencyOf(entity), documentId: paper.documentId, givenBy: by.name, givenAt: at, agreedAt: at };
+    const given: KeptAccount = { accountId: `pa_${randomBytes(8).toString('hex')}`, bankName, holder, numberSealed: this.seal(number), ends, currency: this.currencyOf(entity), documentId: paper.documentId, givenBy: by.name, givenAt: at, agreed: { at, name: signedName, key: by.key, phoneEnds: input.signedPhone.replace(/\D/g, '').slice(-3), terms: input.terms } };
     this.books.set(entityId, { entityId, accounts: [...before.map((a) => (isWaiting(a) ? { ...a, withdrawnAt: at } : a)), given] });
     // Somebody of the company gave ANOTHER account: everybody of the company hears it, before it is used.
     if (current) this.members?.tellAccount(entityId, { what: 'given', bank: bankName, ends, by: by.name, at });
@@ -208,7 +214,8 @@ export class PartnerAccountService {
       return this.staffView(entityId, staff);
     }
     if (sameSigner(a.first, staff)) throw refused('FORBIDDEN', said('refuse.partnerBank.anotherConfirms'));
-    this.contacts?.refuseContact(entityId, staff.key);
+    // Somebody who is not its contact looked at it first: then its contact may be the second.
+    if (this.contacts?.isContact(entityId, a.first.key)) this.contacts.refuseContact(entityId, staff.key);
     if (paper.status === 'awaiting_verification') this.documents.verify(entityId, a.documentId, staff.name, now, staff.key);
     else if (paper.status !== 'verified') throw refused('INVALID_STATE', said('refuse.partnerBank.letterDoesNotCount'));
     const before = this.inUse(entityId);
@@ -239,7 +246,7 @@ export class PartnerAccountService {
     const number = this.open(a.numberSealed);
     const also = [...this.books.values()].find((b) => b.entityId !== entityId && b.accounts.some((x) => x.ends === a.ends && !x.turnedDown && !x.withdrawnAt && !x.replacedAt && this.open(x.numberSealed) === number));
     const alsoOf = also ? this.entities.find(also.entityId)?.name : undefined;
-    return { ...shown(a), number, documentId: a.documentId, ...(a.first ? { firstBy: a.first.name, firstAt: a.first.at, ...(sameSigner(a.first, reader) ? { firstMine: true } : {}) } : {}), ...(alsoOf ? { alsoOf } : {}) };
+    return { ...shown(a), number, documentId: a.documentId, ...(a.agreed ? { agreedEnds: a.agreed.phoneEnds } : {}), ...(a.first ? { firstBy: a.first.name, firstAt: a.first.at, ...(sameSigner(a.first, reader) ? { firstMine: true } : this.contacts?.isContact(entityId, a.first.key) && this.contacts.isContact(entityId, reader.key) ? { bothContacts: true } : {}) } : {}), ...(alsoOf ? { alsoOf } : {}) };
   }
 
   private keep(entityId: string, next: KeptAccount): void {
@@ -261,7 +268,7 @@ export class PartnerAccountService {
 }
 
 const isWaiting = (a: KeptAccount): boolean => !a.second && !a.turnedDown && !a.withdrawnAt;
-const shown = (a: KeptAccount): PartnerAccountShown => ({ accountId: a.accountId, bankName: a.bankName, holder: a.holder, ends: a.ends, currency: a.currency, givenAt: a.givenAt, givenBy: a.givenBy, ...(a.second ? { confirmedAt: a.second.at } : {}) });
+const shown = (a: KeptAccount): PartnerAccountShown => ({ accountId: a.accountId, bankName: a.bankName, holder: a.holder, ends: a.ends, currency: a.currency, givenAt: a.givenAt, givenBy: a.givenBy, ...(a.second ? { confirmedAt: a.second.at } : {}), ...(a.agreed ? { agreedBy: a.agreed.name, agreedAt: a.agreed.at } : {}) });
 /** A number of a country that writes its accounts as an IBAN is checked as one; elsewhere a bank's own number, with at least five signs. */
 function numberReads(n: string): boolean {
   if (n.length < 5 || n.length > 34 || !/\d{3}/.test(n)) return false;

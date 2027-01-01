@@ -7,7 +7,7 @@ import type { components } from '../../lib/sbg/schema';
 import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
 import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPayWayInput, CarrierPrices, CarrierPricesInput } from './carrier';
-import type { BankColumns, BankFileRead, GiveAccount, LineMeaning, PartnerBankPage } from './bank';
+import type { BankColumns, BankFileRead, GiveAccountBody, LineMeaning, PartnerBankPage } from './bank';
 import type { MailFirst, PartnerMailPage } from './mail';
 import { createSeededClient, makeConfig, publicRequest, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 
@@ -160,7 +160,7 @@ export interface PartnerPayouts {
   waitingAmount: number;
   shortAmount: number;
   paidAmount: number;
-  rows: Array<{ payoutId: string; payeeId: string; payeeKind: PartnerOwedRow['payeeKind']; amount: number; currency: string; steps: number; state: 'waiting' | 'paid'; why?: 'no_number' | 'number_new' | 'balance' | 'refused' | 'unreachable' | 'no_bank' | 'bank_new'; day: string; paidAt?: string }>;
+  rows: Array<{ payoutId: string; payeeId: string; payeeKind: PartnerOwedRow['payeeKind']; amount: number; currency: string; steps: number; state: 'waiting' | 'paid'; why?: 'no_number' | 'number_new' | 'balance' | 'refused' | 'unreachable' | 'no_bank' | 'bank_new' | 'no_key'; day: string; paidAt?: string }>;
 }
 
 /** 2026-11-21 — the partner's money (4e): paid in, given back, paid out, waiting, what the account holds, our fee it owes. */
@@ -205,11 +205,14 @@ export interface PartnerMollie {
   connectedByStaff?: boolean;
 }
 
+/** 2027-01-01 — the key its shops and drivers are paid with: where it stands, never the key itself (backend PartnerPayoutKeyView). */
+export type PayoutKey = components['schemas']['PartnerPayoutKeyView'];
+
 export interface PartnerClient {
   client: SeededAppClient;
   /** 2026-12-29 — its own account for SeeBuyGet money (bank.ts): read, given, a file of its bank, and what lines are. */
   bank(): Promise<Result<PartnerBankPage>>;
-  giveAccount(body: GiveAccount): Promise<Result<PartnerBankPage>>;
+  giveAccount(body: GiveAccountBody): Promise<Result<PartnerBankPage>>;
   bankFile(body: { name: string; file: string; columns?: BankColumns; keep?: boolean }): Promise<Result<BankFileRead>>;
   explainLines(body: { lineIds: string[]; as: LineMeaning; note?: string }): Promise<Result<PartnerBankPage>>;
   /** 2026-12-29 — the email of its country (mail.ts): read, answered, ended, passed to our staff, and written first to somebody it pays. */
@@ -222,6 +225,10 @@ export interface PartnerClient {
   mollie(): Promise<Result<PartnerMollie>>;
   connectMollie(): Promise<Result<{ url?: string; connected?: PartnerMollie['connected'] }>>;
   disconnectMollie(): Promise<Result<PartnerMollie>>;
+  /** 2027-01-01 — its payment key: read, put in (a live one; our staff switch it on), taken away; `onlyNext`: only the newer one that waits. */
+  payoutKey(): Promise<Result<PayoutKey>>;
+  putPayoutKey(key: string): Promise<Result<PayoutKey>>;
+  takePayoutKey(onlyNext: boolean): Promise<Result<PayoutKey>>;
   me(): Promise<Result<PartnerMe>>;
   owed(): Promise<Result<PartnerOwed>>;
   payouts(): Promise<Result<PartnerPayouts>>;
@@ -275,6 +282,9 @@ export function createPartnerClient(): PartnerClient {
     mollie: () => call((c) => c.GET('/v1/sbg/partner/me/mollie', {}) as never),
     connectMollie: () => call((c) => c.POST('/v1/sbg/partner/me/mollie/connect', {}) as never),
     disconnectMollie: () => call((c) => c.DELETE('/v1/sbg/partner/me/mollie', {}) as never),
+    payoutKey: () => call((c) => c.GET('/v1/sbg/partner/me/payout-key', {}) as never),
+    putPayoutKey: (key) => call((c) => c.POST('/v1/sbg/partner/me/payout-key', { body: { key, test: false } }) as never),
+    takePayoutKey: (onlyNext) => call((c) => c.DELETE('/v1/sbg/partner/me/payout-key', { params: { query: onlyNext ? { next: '1' } : {} } }) as never),
   };
 }
 

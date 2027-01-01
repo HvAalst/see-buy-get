@@ -22,6 +22,7 @@ import { PartnerStatementService, PartnerStatementsView } from './partner-statem
 import { statementShown } from './load-shown';
 import { payeeNameOf } from './payee-name';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
+import { PartnerPayoutKeyView, PayoutKeyDto } from '../../foundation/payment-hub/hub.types';
 
 /** 4e — one sender's payment into the partner's account: for which parcel, how much, where it stands — never the phone. */
 export class PartnerMoneyIn {
@@ -39,8 +40,8 @@ export class PartnerMoneyIn {
  */
 export class PartnerMoneyView {
   @ApiProperty() currency: string;
-  @ApiPropertyOptional({ description: 'What the account holds, where its provider says.' }) balance?: number;
-  @ApiProperty() test: boolean;
+  @ApiPropertyOptional({ description: 'What the account holds, where its provider says: the one its shops and drivers are paid from once that is real money, else the one senders pay into.' }) balance?: number;
+  @ApiProperty({ description: 'Nothing but test money moves here: neither what senders pay, nor what its shops and drivers are paid.' }) test: boolean;
   @ApiProperty() paidIn: number;
   @ApiProperty() givenBack: number;
   @ApiProperty() paidOut: number;
@@ -122,6 +123,42 @@ export class PartnerAppController {
     const { entity, member } = this.members.requireMember(actor);
     if (!this.mollie) throw refused('INVALID_STATE', said('refuse.partnerAppDoor.mollieIsNotSetUp'));
     return this.mollie.disconnectPartner(entity.entityId, entity.jurisdiction, member.name);
+  }
+
+  /* ------------------------------------------- the key its shops and drivers are paid with (2026-12-31) -- */
+
+  /** Where its country pays through a provider that asks a key: whether one is in, and whether it is switched on. Never the key. */
+  @Roles('partner')
+  @Get('partner/me/payout-key')
+  @ToLookAlong()
+  myKey(@Actor() actor: IntrospectionResult): PartnerPayoutKeyView {
+    return this.hub?.keyViewFor(this.members.requireReader(actor).entity.entityId) ?? { asked: false };
+  }
+
+  /** The key put in by the partner itself, so that it never travels by email or chat. One of our staff switches it on. */
+  @Roles('partner')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60 * 60)
+  @Post('partner/me/payout-key')
+  async putKey(@Body() dto: PayoutKeyDto, @Actor() actor: IntrospectionResult): Promise<PartnerPayoutKeyView> {
+    const { entity, member } = this.members.requireMember(actor);
+    if (!this.hub) throw refused('INVALID_STATE', said('refuse.paymentHub.noProvider', { jurisdiction: entity.jurisdiction }));
+    const kept = await this.hub.setKey(entity.entityId, dto, { name: member.name, key: actor.personDid as string, from: 'partner' });
+    const put = kept.next ?? kept;
+    this.members.tellKey(entity.entityId, { what: 'given', ends: put.keyEnds ?? '', test: put.keyTest, by: member.name, at: put.keyAt ?? new Date().toISOString() });
+    return this.hub.keyViewFor(entity.entityId);
+  }
+
+  /** Taken away, at once: nobody is paid with it any more. `?next=1`: only the one that waits, the one in use pays on. */
+  @Roles('partner')
+  @Delete('partner/me/payout-key')
+  takeKey(@Actor() actor: IntrospectionResult, @Query('next') next?: string): PartnerPayoutKeyView {
+    const { entity, member } = this.members.requireMember(actor);
+    if (!this.hub) throw refused('INVALID_STATE', said('refuse.paymentHub.noKeyKept'));
+    const was = this.hub.keyViewFor(entity.entityId);
+    this.hub.removeKey(entity.entityId, member.name, next === '1');
+    this.members.tellKey(entity.entityId, { what: 'taken', ends: (next === '1' ? was.nextEnds : was.ends) ?? '', by: member.name, at: new Date().toISOString() });
+    return this.hub.keyViewFor(entity.entityId);
   }
 
   /**
@@ -240,6 +277,11 @@ export class PartnerAppController {
       .reverse()
       .slice(0, 100)
       .map((p) => ({ reference: p.reference, amount: p.amount, currency: p.currency, state: p.state, at: p.settledAt ?? p.askedAt, ...(back.has(p.paymentId) ? { givenBack: true } : {}) }));
+    // 2027-01-01 — once its payment key is switched on, its own account pays out real money: this said "Test money, your account holds 0" of
+    // the stand-in, right above "your key pays them each day, keep enough money in the account".
+    // Only where it is said to be real: a missing answer is never real money.
+    const paysReal = account?.payoutTest === false;
+    const holds = paysReal ? account?.payoutBalance : account?.balance;
     const names: Record<string, string> = {};
     for (const r of out.rows) {
       if (names[r.payeeId]) continue;
@@ -248,8 +290,8 @@ export class PartnerAppController {
     }
     return {
       currency: account?.currency ?? out.currency,
-      ...(account?.balance != null ? { balance: account.balance } : {}),
-      test: account?.test ?? true,
+      ...(holds != null ? { balance: holds } : {}),
+      test: (account?.test ?? true) && !paysReal,
       ...totals,
       waiting: out.waiting,
       waitingAmount: out.waitingAmount,

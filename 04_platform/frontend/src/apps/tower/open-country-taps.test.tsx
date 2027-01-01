@@ -208,9 +208,14 @@ describe('opening a country, step by step', () => {
     await settle();
     expect(here()).toBe(t('tower.oc.rules'));
     await step('tower.oc.test');
+    // 2027-01-01 — its rate is asked for right here, in the steps of its own, and left again to this country, where it was.
     await tap(withText(host, '.twr-notyet button', t('tower.nav.fxrates')));
-    expect(onLeave).toHaveBeenCalledTimes(1);
-    expect(actions.go).toHaveBeenCalledWith('fxrates');
+    await settle();
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.fx.title', { currency: 'GHS' }));
+    expect(onLeave).not.toHaveBeenCalled();
+    await tap(button(t('tower.steps.leave')));
+    await settle();
+    expect(here()).toBe(t('tower.oc.test'));
   });
 
   it('testers only: asked for once somebody is on the list; not approved any more when the last one was taken off since', async () => {

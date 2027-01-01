@@ -626,6 +626,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** 2026-11-25 (route plan part 4) — the partner's key at its payout provider, by name; and its live key switched on by a second person. */
     setPartnerPayoutKey: (entityId: string, key: string, test: boolean) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/payment-account/key', { params: { path: { entityId } }, body: { key, test } })),
+    /** 2026-12-31 — the key taken away, by one of us alone; `next`: only the newer one that waits, the one in use pays on. */
+    takePartnerPayoutKey: (entityId: string, next?: boolean) =>
+      sbg.request((c) => c.DELETE('/v1/sbg/entities/{entityId}/payment-account/key', { params: { path: { entityId }, query: next ? { next: '1' } : {} } } as never)),
     switchPartnerPayoutLive: (entityId: string) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/payment-account/live', { params: { path: { entityId } } })),
 
     saveCompanyRecord: (entityId: string, body: Record<string, unknown>) =>
@@ -1433,8 +1436,10 @@ export function createOperatorApi(sbg: SbgClient) {
      * comes from and what waits; one asked for by hand, approved by a different member of staff or declined, and back to the daily one.
      */
     exchangeRates: () => sbg.request((c) => c.GET('/v1/sbg/fx', {})),
-    askExchangeRate: (currency: string, body: { perBase: number; reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand', { params: { path: { currency } }, body })),
-    approveExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/approve', { params: { path: { currency } }, body })),
+    /** 2027-01-01 — the figure as its source writes it, where that stands, and the last day it is used (left out: until staff go back). */
+    askExchangeRate: (currency: string, body: { quoted: { one: string; is: number; in: string }; source?: string; link?: string; until?: string; reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand', { params: { path: { currency } }, body })),
+    /** `askedAt`: when the one that was looked at was asked for, so that no other is approved in its place. */
+    approveExchangeRate: (currency: string, body: { askedAt?: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/approve', { params: { path: { currency } }, body })),
     declineExchangeRate: (currency: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/decline', { params: { path: { currency } }, body })),
     dailyExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/daily', { params: { path: { currency } }, body })),
     /**

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { dayShort } from '../../../shared/carrierPay';
 import type { LiveState } from '../../../shared/live';
@@ -12,6 +13,7 @@ import { Icon } from '../../../shared/ui';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
 import type { SbgError } from '../../../lib/sbg';
 import { FeePanel } from './FeePanel';
+import { PayoutKeySection, wantsKey } from './PayoutKey';
 import { KIND, LiveTag, when } from './HomeScreen';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 
@@ -33,10 +35,11 @@ const WAIT: Record<NonNullable<PartnerMoney['payouts'][number]['why']>, MessageK
   balance: 'partner.app.money.wait.balance',
   refused: 'partner.app.money.wait.refused',
   unreachable: 'partner.app.money.wait.unreachable',
+  no_key: 'partner.app.money.wait.no_key',
 };
 
 /** The screen's inside, from what the server said — pure, for the test. */
-export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | null; failed: boolean; live: LiveState; t: Translate }) {
+export function MoneyBody({ money, failed, live, first, t }: { money: PartnerMoney | null; failed: boolean; live: LiveState; /** What the partner still has to do here: above every figure. */ first?: ComponentChildren; t: Translate }) {
   const ins = (money?.ins ?? []).slice(0, 50);
   const payouts = (money?.payouts ?? []).slice(0, 50);
   const insOpen = ins.filter((p) => p.state === 'asked');
@@ -95,6 +98,7 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
         <LiveTag live={live} t={t} />
         {money?.test ? <span class="ctag ctag--warn">{t('partner.app.money.test')}</span> : null}
       </p>
+      {first}
       {failed ? <p class="cerr">{t('partner.app.failed')}</p> : null}
       {!money ? (
         <p class="cons__empty" aria-busy="true" />
@@ -199,7 +203,7 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
  * 2026-11-26 — PAYMENTS AT YOUR COUNTERS (the weakness after route plan part 4b, fixed as recommended): in a country of the European
  * Union, senders pay at the partner's shops from a QR code, into the partner's own Mollie account. Connected here, by the partner's
  * own people — they sign in to Mollie themselves, and nobody types a key. Until it is connected, and while Mollie still checks it,
- * the counters take test money. Not shown where the counters' payments go another way.
+ * the counters take no real payment. Not shown where the counters' payments go another way.
  */
 export function CounterPaymentsSection({ view, back, busy, error, onConnect, onDisconnect, t }: { view: PartnerMollie | null; back: MollieBack | null; busy: boolean; error: SbgError | null; onConnect: () => void; onDisconnect: () => void; t: Translate }) {
   if (!view || (!view.available && view.why === 'country')) return null;
@@ -275,10 +279,14 @@ export function MoneyScreen({ state, actions, carrier = false }: { state: Partne
         <SelfBilledInvoices sbg={actions.partnerClient()?.client.sbg ?? null} kind="partner" id={state.partner?.entityId} look="console" />
       </>
     );
+  // 2027-01-01 — while no key is in, it is the one thing to do here, and it stood under the fold (the owner: "it could be temporarily up").
+  const keyFirst = wantsKey(state.payoutKey);
+  const key = <PayoutKeySection state={state} actions={actions} />;
   return (
     <>
-      <MoneyBody money={state.money} failed={state.owedFailed} live={state.live} t={t} />
+      <MoneyBody money={state.money} failed={state.owedFailed} live={state.live} first={keyFirst ? key : null} t={t} />
       <CounterPaymentsSection view={state.mollie} back={state.mollieBack} busy={state.mollieBusy} error={state.mollieError} onConnect={() => void actions.connectMollie()} onDisconnect={() => void actions.disconnectMollie()} t={t} />
+      {keyFirst ? null : key}
       <StatementsSection view={state.statements} t={t} />
       {/* 2026-12-22 — the invoices we make for the partner each month for its weekly statements (self-billing). */}
       <SelfBilledInvoices sbg={actions.partnerClient()?.client.sbg ?? null} kind="partner" id={state.partner?.entityId} look="console" />

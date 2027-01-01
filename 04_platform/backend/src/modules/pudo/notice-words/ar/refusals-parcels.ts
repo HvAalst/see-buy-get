@@ -29,7 +29,7 @@ export const AR_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'حالة الطرد {status}، والمتوقع On_Bus',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'في {shopName} يدفع المرسِل نقدًا: اقبل الطرد كطرد مدفوع نقدًا',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': 'لا يستطيع {shopName} استلام أي دفعة بعد، لا نقدًا ولا عبر الهاتف: لن يُقبل أي طرد حتى يصبح ذلك ممكنًا',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'الدفع عبر الهاتف غير مُعدّ على هذا الخادم: لن يُقبل أي طرد لدى {partnerName} حتى يُعدّ',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'مدفوعات {partnerName} لا تعمل بعد: لن يُقبل هنا أي طرد حتى تعمل',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} لم يحدد بعد سعر الطرد: لن يُقبل أي طرد حتى يحدده',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'يدفع المرسِل عبر الهاتف أولًا: اطلب الدفعة، ثم اقبل الطرد',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'لم تُطلب أي دفعة للطرد {parcelId} عند هذا الكاونتر: اطلبها مرة أخرى',

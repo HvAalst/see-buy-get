@@ -9,7 +9,8 @@ export type DailySource = 'central_banks' | 'market';
 
 export interface RateChange {
   at: string;
-  kind: 'hand' | 'declined' | 'withdrawn' | 'daily';
+  /** `ended`: the last day of a rate by hand was over, and the daily one took over by itself. */
+  kind: 'hand' | 'declined' | 'withdrawn' | 'daily' | 'ended';
   by: string;
   askedBy?: string;
   from?: number;
@@ -17,9 +18,22 @@ export interface RateChange {
   reason?: string;
 }
 
+/** 2027-01-01 — what a rate by hand carries: as its source writes it (one `one` is so many `in`), where that stands, and its last day. */
+export interface ByHand {
+  quoted?: { one: string; is: number; in: string };
+  source?: string;
+  link?: string;
+  until?: string;
+}
+export type RateProposal = { perBase: number; reason: string; by: string; at: string; mine: boolean; movePct?: number } & ByHand;
+
 export interface RateView {
   currency: string;
+  /** Ours that pay with it, and every country that does: a rate for it counts in all of them. */
   countries: string[];
+  paysIn: string[];
+  /** Who else keeps its money and can be the second person, by name. Absent where the server does not know. */
+  seconds?: string[];
   perBase?: number;
   from?: DailySource | 'hand' | 'start';
   day?: string;
@@ -28,13 +42,16 @@ export interface RateView {
   daily?: { perBase: number; day: string; from: DailySource };
   apartPct?: number;
   held?: { perBase: number; day: string; from: DailySource; why: 'differs' | 'unchecked'; other?: number; since: string };
-  hand?: { askedBy: string; approvedBy: string; at: string; reason: string };
-  proposal?: { perBase: number; reason: string; by: string; at: string; mine: boolean; movePct?: number };
+  /** `over`: its last day has passed, and the daily rate could not take over. */
+  hand?: { askedBy: string; approvedBy: string; at: string; reason: string; over?: boolean; drifted?: boolean } & ByHand;
+  proposal?: RateProposal;
   changes: RateChange[];
 }
 
 export interface RateList {
   base: string;
+  /** How many euros one US dollar buys: what the euro's line of a bank's list is counted through. */
+  euro?: number;
   feed: { on: boolean; lastAt?: string; silent: DailySource[] };
   items: RateView[];
 }
@@ -51,9 +68,19 @@ export const BANKS_CREDIT = { name: 'Frankfurter', href: 'https://frankfurter.de
 /** A rate as it is read: six figures, whether it is 4,334.92 shillings or 0.934821 of a euro. */
 export const rateShown = (n: number): string => formatNumber(n, { maximumSignificantDigits: 6 });
 
-/** A rate as typed, with a comma or a point for the decimals; null where it is no number above zero. "1.300,5" is no number: it is asked again, never guessed. */
+/** Thousands kept apart by a space, a comma or a point, where nothing else can be meant: 1,734.39 or 1.734,39 or 1 734 or 1,734,390. */
+const GROUPED = /^\d{1,3}(?:([ .,])\d{3})(?:\1\d{3})*([.,]\d+)?$/;
+
+/**
+ * A rate as typed, with a comma or a point for the decimals; null where it is no number above zero. 2027-01-01 — it is copied the way a bank
+ * writes it, so thousands may be kept apart. "1,734" alone is one and three quarters: what it comes to is said beside it, and a comma a
+ * thousand times out of place is asked about.
+ */
 export function rateTyped(text: string): number | null {
-  const s = text.trim().replace(',', '.');
+  let s = text.trim().replace(/[\s’']/g, ' ');
+  const [, apart, decimals] = GROUPED.exec(s) ?? [];
+  if (apart && decimals?.[0] !== apart && (decimals || apart === ' ' || s.split(apart).length > 2)) s = s.slice(0, s.length - (decimals?.length ?? 0)).split(apart).join('') + (decimals ?? '');
+  s = s.replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -81,7 +108,7 @@ export const FROM_TAG: Record<NonNullable<RateView['from']>, MessageKey> = {
 };
 
 /** Does anything about it wait on a person: those are read first. */
-export const wantsLooking = (v: RateView): boolean => Boolean(v.proposal || v.held || v.old);
+export const wantsLooking = (v: RateView): boolean => Boolean(v.proposal || v.held || v.old || v.hand?.over || v.hand?.drifted);
 
 /** Where the rate comes from, and of which day. */
 export function sourceLine(v: RateView, t: T): string | null {
@@ -106,6 +133,8 @@ export function troubleLine(v: RateView, t: T): string | null {
     return v.held.why === 'differs' && v.held.other !== undefined ? t('tower.fxrates.heldDiffers', { rate, other: rateShown(v.held.other) }) : t('tower.fxrates.heldUnchecked', { rate });
   }
   if (v.old && v.at) return t('tower.fxrates.oldLine', { when: stamp(v.at) });
+  if (v.hand?.over) return t('tower.fx.back.over', { day: stampDay(v.hand.until ?? '') });
+  if (v.hand?.drifted) return t('tower.fx.back.drifted');
   return null;
 }
 
@@ -115,7 +144,7 @@ export function changeLine(c: RateChange, t: T): string {
   const to = c.to === undefined ? '' : rateShown(c.to);
   const vars = { when, to, name: c.by, askedBy: c.askedBy ?? '', reason: c.reason ?? '' };
   if (c.kind === 'hand') return c.from === undefined ? t('tower.fxrates.change.handNew', vars) : t('tower.fxrates.change.hand', { ...vars, from: rateShown(c.from) });
-  if (c.kind === 'daily') return t('tower.fxrates.change.daily', { ...vars, from: c.from === undefined ? '' : rateShown(c.from) });
+  if (c.kind === 'daily' || c.kind === 'ended') return t(c.kind === 'ended' ? 'tower.fx.change.ended' : 'tower.fxrates.change.daily', { ...vars, from: c.from === undefined ? '' : rateShown(c.from) });
   return t(c.kind === 'declined' ? 'tower.fxrates.change.declined' : 'tower.fxrates.change.withdrawn', vars);
 }
 
@@ -126,6 +155,9 @@ export function feedLines(feed: RateList['feed'], t: T): { line: string; silent:
   const silent = feed.silent.length > 1 ? 'tower.fxrates.silent.both' : feed.silent[0] === 'market' ? 'tower.fxrates.silent.market' : feed.silent[0] ? 'tower.fxrates.silent.centralBanks' : null;
   return { line, silent: silent ? t(silent) : null };
 }
+
+/** Under a rate by hand: the last day it is used, or that it has none. */
+export const untilLine = (v: RateView, t: T): string | null => (v.from !== 'hand' || !v.hand || v.hand.over ? null : v.hand.until ? t('tower.fx.row.until', { day: stampDay(v.hand.until) }) : t('tower.fx.row.open'));
 
 /** The element id of a currency's row: what a notice's link brings into sight. */
 export const rateRowId = (currency: string): string => `rate-${currency}`;

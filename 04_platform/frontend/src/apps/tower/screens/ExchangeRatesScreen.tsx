@@ -1,48 +1,35 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
-import { useCurrencies } from '../../../shared/currencies';
+import { useLocale, useT } from '../../../shared/i18n';
+import { currencyNameIn } from '../../../shared/currencies';
+import { countryNameIn } from '../../../shared/documents/documents';
 import { useBringIntoSight } from '../../../shared/soughtBox';
-import { Icon, Listing, Sheet, refusalSentence } from '../../../shared/ui';
-import {
-  BANKS_CREDIT,
-  FAR_PCT,
-  FROM_TAG,
-  MARKET_CREDIT,
-  besideLine,
-  changeLine,
-  feedLines,
-  moveLine,
-  moveOf,
-  rateRowId,
-  rateShown,
-  rateTyped,
-  sourceLine,
-  troubleLine,
-  wantsLooking,
-  type RateList,
-  type RateView,
-} from '../exchangeRates';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
+import { handWants, type RateStep } from '../exchangeRateSteps';
+import { BANKS_CREDIT, FROM_TAG, MARKET_CREDIT, besideLine, feedLines, moveLine, rateRowId, rateShown, sourceLine, troubleLine, untilLine, wantsLooking, type RateList, type RateView } from '../exchangeRates';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
 import { Queue } from '../Queue';
+import { ExchangeRateSteps, begunRate } from './ExchangeRateSteps';
 
 /**
  * 2026-12-24 — EXCHANGE RATES (the owner: "If exchange is automated then build it"; backend exchange-rates.service.ts). The rates every price
  * between two currencies stands on are read by themselves twice a day; this is where staff who keep the money see them, for the money of the
  * countries they work in and no other. What waits on a person stands first: a rate a colleague asked for, a figure that was read and not
  * used, one nobody confirms any more. A rate may be set by hand, by two people, and the daily one taken up again by one.
- * `asked`: the currency a staff notice opened (`?go=fxrates&rate=KES`), brought into sight and marked in words.
+ * `asked`: the currency a staff notice opened (`?go=fxrates&rate=KES`), or the steps of a country that has no rate yet.
+ *
+ * 2027-01-01 — what is DONE with a rate is done step by step (ExchangeRateSteps.tsx), one currency at a time; this page says how each stands,
+ * and its one button says what waits there. Before, a colleague's figure was approved from its row, with nothing said of what it changed; and
+ * seven columns put that button past the edge of a laptop's screen, so what has to be read in full, the changes too, is in the steps.
  */
 export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: { currency: string; seq: number } | null }) {
   const t = useT();
   const client = actions.client();
-  const names = useCurrencies(client?.api ?? null);
+  const locale = useLocale();
   const [list, setList] = useState<RateList | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [setting, setSetting] = useState<RateView | null>(null);
-  const [saying, setSaying] = useState<{ view: RateView; reason: string } | null>(null);
+  const [open, setOpen] = useState<{ currency: string; step?: RateStep; seq: number } | null>(null);
   const by = state.who?.name ? { by: state.who.name } : {};
 
   useEffect(() => {
@@ -60,8 +47,13 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
     // The country picked at the top narrows the list the server gives.
   }, [client, state.picked, asked?.seq]);
 
-  const nameOf = (code: string) => names.find((n) => n.code === code)?.name;
-  const countryOf = (currency: string, code: string) => names.find((n) => n.code === currency)?.countries.find((c) => c.code === code)?.name ?? code;
+  // A notice, or a country that waits for its rate, opens that currency's steps at what waits.
+  useEffect(() => {
+    if (asked) setOpen((was) => ({ currency: asked.currency, seq: (was?.seq ?? 0) + 1 }));
+  }, [asked?.seq]);
+
+  const nameOf = (code: string) => currencyNameIn(code, locale);
+  const countryOf = (code: string) => countryNameIn(code, locale);
   const items = list?.items ?? [];
   // What waits on a person first; otherwise as the server gives them.
   const ours = [...items.filter((v) => v.countries.length > 0)].sort((a, b) => Number(wantsLooking(b)) - Number(wantsLooking(a)));
@@ -69,35 +61,36 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
   const sought = asked?.currency;
   useBringIntoSight(sought ? rateRowId(sought) : undefined, asked?.seq, items.some((v) => v.currency === sought));
 
-  /** What an act answers with is the row as it now stands; a refusal is said, and the list read again where somebody else got there first. */
-  const act = async (call: Promise<{ data?: unknown; error?: unknown }>): Promise<boolean> => {
-    setBusy(true);
-    const r = await call;
-    setBusy(false);
-    if (r.error) {
-      setFailed(refusalSentence(r.error as never));
-      const again = await client?.api.exchangeRates();
-      if (again && !again.error) setList(again.data as unknown as RateList);
-      return false;
-    }
-    setFailed(null);
-    const next = r.data as RateView;
-    setList((was) => (was ? { ...was, items: was.items.map((v) => (v.currency === next.currency ? next : v)) } : was));
-    return true;
+  const openSteps = (currency: string, step?: RateStep) => setOpen((was) => ({ currency, step, seq: (was?.seq ?? 0) + 1 }));
+  const reload = async () => {
+    const again = await client?.api.exchangeRates();
+    if (again && !again.error) setList(again.data as unknown as RateList);
   };
+  const view = open && items.find((v) => v.currency === open.currency);
+  if (client && list && open && view) {
+    return (
+      <ExchangeRateSteps
+        key={`${open.currency}:${open.seq}`}
+        v={view}
+        list={list}
+        openAt={open.step}
+        api={client.api}
+        by={by}
+        onRow={(next) => setList((was) => (was ? { ...was, items: was.items.map((v) => (v.currency === next.currency ? next : v)) } : was))}
+        reload={reload}
+        onLeave={() => setOpen(null)}
+      />
+    );
+  }
 
   const table = (shown: RateView[]) => (
     <RateTable
       rows={shown}
       nameOf={nameOf}
-      whereOf={(v) => v.countries.map((c) => countryOf(v.currency, c))}
+      whereOf={(v) => v.countries.map(countryOf)}
       sought={sought}
-      busy={busy}
-      canApprove={Boolean(state.who?.name?.trim())}
-      onApprove={(v) => client && void act(client.api.approveExchangeRate(v.currency, by))}
-      onDecline={(v) => setSaying({ view: v, reason: '' })}
-      onSet={(v) => setSetting(v)}
-      onDaily={(v) => client && void act(client.api.dailyExchangeRate(v.currency, by))}
+      isBegun={(currency) => begunRate(currency, state.who?.name)}
+      onSteps={openSteps}
     />
   );
   const feed = list ? feedLines(list.feed, t) : null;
@@ -126,7 +119,7 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
               </p>
             ) : null}
             {ours.length ? (
-              <Listing rows={ours} words={(v) => [v.currency, nameOf(v.currency) ?? '', ...v.countries.map((c) => countryOf(v.currency, c))]}>
+              <Listing rows={ours} words={(v) => [v.currency, nameOf(v.currency), ...v.countries.map(countryOf)]}>
                 {table}
               </Listing>
             ) : (
@@ -135,7 +128,7 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
           </section>
           {others.length ? (
             <ConsoleFold title={t('tower.fxrates.others', { n: others.length })} hint={t('tower.fxrates.othersLede')} defaultOpen={others.some((v) => v.currency === sought)}>
-              <Listing rows={others} words={(v) => [v.currency, nameOf(v.currency) ?? '', ...(names.find((n) => n.code === v.currency)?.countries ?? []).map((c) => c.name)]}>
+              <Listing rows={others} words={(v) => [v.currency, nameOf(v.currency), ...v.paysIn.map(countryOf)]}>
                 {table}
               </Listing>
             </ConsoleFold>
@@ -156,50 +149,12 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
           </section>
         </>
       ) : null}
-      {setting && client ? (
-        <SetByHand
-          view={setting}
-          busy={busy}
-          onClose={() => setSetting(null)}
-          onSend={async (perBase, reason) => {
-            setBusy(true);
-            const r = await client.api.askExchangeRate(setting.currency, { perBase, reason, ...by });
-            setBusy(false);
-            if (r.error) return refusalSentence(r.error);
-            const next = r.data as unknown as RateView;
-            setFailed(null);
-            setList((was) => (was ? { ...was, items: was.items.map((v) => (v.currency === next.currency ? next : v)) } : was));
-            setSetting(null);
-            return null;
-          }}
-        />
-      ) : null}
-      {saying && client ? (
-        <Sheet open onClose={() => setSaying(null)} title={t(saying.view.proposal?.mine ? 'tower.fxrates.takeBackTitle' : 'tower.fxrates.declineTitle', { currency: saying.view.currency })}>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.figures.why')}</span>
-            <input class="cinput" maxLength={500} value={saying.reason} onInput={(e) => setSaying({ ...saying, reason: e.currentTarget.value })} />
-          </label>
-          <button
-            type="button"
-            class="cbtn cbtn--primary"
-            disabled={busy || saying.reason.trim().length < 5}
-            onClick={async () => {
-              const s = saying;
-              setSaying(null);
-              await act(client.api.declineExchangeRate(s.view.currency, { reason: s.reason.trim(), ...by }));
-            }}
-          >
-            {t(saying.view.proposal?.mine ? 'tower.fxrates.takeBack' : 'tower.fxrates.decline')}
-          </button>
-        </Sheet>
-      ) : null}
     </>
   );
 }
 
-/** The currencies, one a row: its rate, where it comes from, what is wrong with it if anything is, and what a colleague asked for. */
-function RateTable({ rows, nameOf, whereOf, sought, busy, canApprove, onApprove, onDecline, onSet, onDaily }: { rows: RateView[]; nameOf: (code: string) => string | undefined; whereOf: (v: RateView) => string[]; sought?: string; busy: boolean; canApprove: boolean; onApprove: (v: RateView) => void; onDecline: (v: RateView) => void; onSet: (v: RateView) => void; onDaily: (v: RateView) => void }) {
+/** The currencies, one a row: its rate, where it comes from, what is wrong with it if anything is, what a colleague asked for, and the way in. */
+function RateTable({ rows, nameOf, whereOf, sought, isBegun, onSteps }: { rows: RateView[]; nameOf: (code: string) => string; whereOf: (v: RateView) => string[]; sought?: string; isBegun: (currency: string) => boolean; onSteps: (currency: string, step?: RateStep) => void }) {
   const t = useT();
   return (
     <Queue
@@ -221,129 +176,47 @@ function RateTable({ rows, nameOf, whereOf, sought, busy, canApprove, onApprove,
             </>
           ),
         },
-        { head: t('tower.col.name'), lead: true, cell: (v) => { const name = nameOf(v.currency); return name && name !== v.currency ? `${v.currency} — ${name}` : v.currency; } },
-        { head: t('tower.fxrates.col.rate'), num: true, cell: (v) => <strong class="twr-fxrate">{v.perBase === undefined ? t('tower.fxrates.noRate') : t('tower.fxrates.line', { rate: rateShown(v.perBase), currency: v.currency })}</strong> },
-        { head: t('tower.col.country'), words: true, cell: (v) => whereOf(v).join(', ') },
+        { head: t('tower.col.name'), lead: true, cell: (v) => { const name = nameOf(v.currency); return name !== v.currency ? `${v.currency} — ${name}` : v.currency; }, sub: (v) => whereOf(v).join(', ') },
+        { head: t('tower.fxrates.col.rate'), num: true, cell: (v) => <strong class="twr-fxrate">{v.perBase === undefined ? t('tower.fxrates.noRate') : <bdi>{`${rateShown(v.perBase)} ${v.currency}`}</bdi>}</strong> },
         {
           head: t('tower.col.details'),
           words: true,
           cell: (v) => sourceLine(v, t),
           sub: (v) => {
-            const beside = besideLine(v, t);
+            const beside = [untilLine(v, t), besideLine(v, t)].filter(Boolean).join(' ');
             const trouble = troubleLine(v, t);
-            return beside || trouble ? (
+            const p = v.proposal;
+            const move = p ? moveLine(p.movePct, t) : null;
+            return beside || trouble || p ? (
               <>
                 {beside}
                 {trouble ? <span class="twr-fxwarn">{trouble}</span> : null}
+                {p ? (
+                  <p>
+                    {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: stamp(p.at), reason: p.reason })}
+                    {move ? ` · ${move}` : ''}
+                  </p>
+                ) : null}
               </>
             ) : null;
           },
         },
         {
-          head: t('tower.col.waiting'),
-          words: true,
-          cell: (v) => {
-            const p = v.proposal;
-            if (!p) return null;
-            const move = moveLine(p.movePct, t);
-            return (
-              <>
-                <span>
-                  {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: stamp(p.at), reason: p.reason })}
-                  {move ? ` · ${move}` : ''}
-                </span>
-                {p.mine ? <span class="chint">{t('tower.fxrates.mineWaits')}</span> : canApprove ? null : <span class="chint">{t('tower.presence.needName')}</span>}
-              </>
-            );
-          },
-          sub: (v) =>
-            v.changes.length ? (
-              <details>
-                <summary class="chint">{t('tower.fxrates.changes', { n: v.changes.length })}</summary>
-                <ul class="twr-checklist">
-                  {v.changes.map((c) => (
-                    <li key={`${c.at}:${c.kind}`} class="ctbl__sub">
-                      {changeLine(c, t)}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null,
-        },
-        {
           head: t('tower.col.act'),
           cell: (v) => {
-            const p = v.proposal;
-            return p ? (
-              <span class="twr-fxacts">
-                {p.mine ? null : (
-                  <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !canApprove} onClick={() => onApprove(v)}>
-                    {t('tower.fxrates.approve')}
-                  </button>
-                )}
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onDecline(v)}>
-                  {t(p.mine ? 'tower.fxrates.takeBack' : 'tower.fxrates.decline')}
-                </button>
-              </span>
-            ) : (
-              <span class="twr-fxacts">
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onSet(v)}>
-                  {t('tower.fxrates.set')}
-                </button>
-                {v.from === 'hand' ? (
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onDaily(v)}>
-                    {t('tower.fxrates.daily')}
-                  </button>
-                ) : null}
-              </span>
+            const theirs = Boolean(v.proposal && !v.proposal.mine);
+            const wrong = !v.proposal && Boolean(v.held || v.old || handWants(v));
+            const begun = !v.proposal && isBegun(v.currency);
+            // One button a row, that says what waits there; a rate in order is set by hand from it, or given back to the daily one.
+            const said = theirs ? 'tower.fx.row.decide' : v.proposal ? 'tower.fx.row.see' : begun ? 'tower.zp.goOn' : wrong ? 'tower.fx.row.look' : v.from === 'hand' ? 'tower.fxrates.daily' : 'tower.fxrates.set';
+            return (
+              <button type="button" class={`cbtn ${theirs || wrong ? 'cbtn--primary' : 'cbtn--ghost'} cbtn--sm`} onClick={() => onSteps(v.currency, said === 'tower.fxrates.set' ? 'figure' : undefined)}>
+                {t(said)}
+              </button>
             );
           },
         },
       ]}
     />
-  );
-}
-
-/** The form for a rate by hand: the number with how far it lies from the one in use as it is typed, and why. Sent, it waits for a second person. */
-function SetByHand({ view, busy, onClose, onSend }: { view: RateView; busy: boolean; onClose: () => void; onSend: (perBase: number, reason: string) => Promise<string | null> }) {
-  const t = useT();
-  const [text, setText] = useState('');
-  const [reason, setReason] = useState('');
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const typed = rateTyped(text);
-  const inUse = view.perBase ?? view.daily?.perBase;
-  const pct = typed === null ? undefined : moveOf(typed, inUse);
-  const move = moveLine(pct, t);
-  return (
-    <Sheet open onClose={onClose} title={t('tower.fxrates.setTitle', { currency: view.currency })}>
-      <p class="chint">{t('tower.fxrates.setLede')}</p>
-      {view.perBase === undefined ? null : <p>{t('tower.fxrates.inUse', { rate: rateShown(view.perBase), currency: view.currency })}</p>}
-      <label class="cfield">
-        <span class="cfield__label">{t('tower.fxrates.f.rate', { currency: view.currency })}</span>
-        <input class="cinput" inputMode="decimal" autoComplete="off" maxLength={16} value={text} onInput={(e) => setText(e.currentTarget.value)} />
-      </label>
-      {text.trim() && typed === null ? (
-        <p class="cerr" role="alert">
-          {t('tower.fxrates.f.notNumber')}
-        </p>
-      ) : move ? (
-        <p class={Math.abs(pct!) >= FAR_PCT ? 'twr-fxwarn' : 'chint'} role="status">
-          {move}
-          {Math.abs(pct!) >= FAR_PCT ? `. ${t('tower.fxrates.f.far')}` : ''}
-        </p>
-      ) : null}
-      <label class="cfield">
-        <span class="cfield__label">{t('tower.fxrates.f.why')}</span>
-        <input class="cinput" maxLength={500} value={reason} onInput={(e) => setReason(e.currentTarget.value)} />
-      </label>
-      {refusal ? (
-        <p class="cerr" role="alert">
-          {refusal}
-        </p>
-      ) : null}
-      <button type="button" class="cbtn cbtn--primary" disabled={busy || typed === null || reason.trim().length < 5} onClick={async () => setRefusal(await onSend(typed!, reason.trim()))}>
-        {t('tower.fxrates.ask')}
-      </button>
-    </Sheet>
   );
 }

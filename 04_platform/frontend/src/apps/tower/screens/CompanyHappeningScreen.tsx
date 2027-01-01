@@ -15,6 +15,7 @@ import type { Screen, TowerActions, TowerState } from '../useTowerApp';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { PartnerAccountPanel } from './PartnerAccounts';
 import { PartnerCarePanel } from './PartnerCare';
+import { PartnerMoneyPanel } from './PartnerMoneySteps';
 
 /** How many of a company's last changes this page shows; the rest are on its record. */
 export const CHANGES_SHOWN = 8;
@@ -29,7 +30,7 @@ export const CHANGES_SHOWN = 8;
  *
  * `reaches`: the pages of this company this person is offered. A line whose page they cannot open is not said to them.
  */
-export function CompanyHappeningScreen({ state, actions, reaches }: { state: TowerState; actions: TowerActions; reaches: (page: Screen) => boolean }) {
+export function CompanyHappeningScreen({ state, actions, reaches, onPartnerMoney }: { state: TowerState; actions: TowerActions; reaches: (page: Screen) => boolean; /** 2027-01-01 — the steps for a partner's bank account and payment key. */ onPartnerMoney?: (entityId: string) => void }) {
   const t = useT();
   const company = openCompanyOf(state);
   const entityId = company?.entityId ?? null;
@@ -68,7 +69,10 @@ export function CompanyHappeningScreen({ state, actions, reaches }: { state: Tow
 
   if (!company) return <NoCompanyOpen state={state} actions={actions} />;
 
-  const lines = waitingFor(waitingAt({ view, admins: state.admins, takeOuts, books: state.books, payouts: state.payouts, staff }, t), reaches);
+  // A partner's people sign in to the Partner app, not as administrators here: who of them can is said by the panel that looks after it. Before,
+  // this page said "Nobody can sign in yet" right above "Signed in to the Partner app: Done".
+  const admins = company.kind === 'partner' ? null : state.admins;
+  const lines = waitingFor(waitingAt({ view, admins, takeOuts, books: state.books, payouts: state.payouts, staff }, t), reaches);
   const books = state.books;
   const open = (page: Screen) => void actions.enterCompany(company.entityId, page);
   const pageName = (page: Screen) => t(SCREEN_META[page].labelKey);
@@ -134,7 +138,9 @@ export function CompanyHappeningScreen({ state, actions, reaches }: { state: Tow
 
       {/* 2026-12-29 — a partner: who of us looks after it, its app as it sees it, and where it stands. Staff only. */}
       {staff && client && company.kind === 'partner' ? <PartnerCarePanel entityId={company.entityId} api={client.api} by={state.who?.name} currency={company.currency ?? undefined} /> : null}
-      {/* …and the account it keeps for our money: what waits for one of us opens here from the bell. */}
+      {/* 2027-01-01 — its bank account and its payment key, step by step: whose turn it is, and the way in. */}
+      {staff && keepsMoney && client && company.kind === 'partner' && onPartnerMoney ? <PartnerMoneyPanel entityId={company.entityId} api={client.api} onGo={() => onPartnerMoney(company.entityId)} /> : null}
+      {/* …and the account it keeps for our money: what it is, and its lines. */}
       {staff && keepsMoney && client && company.kind === 'partner' ? <PartnerAccountPanel entityId={company.entityId} api={client.api} by={state.who?.name} /> : null}
 
       <section class="cons__panel">
@@ -148,7 +154,7 @@ export function CompanyHappeningScreen({ state, actions, reaches }: { state: Tow
           {company.kind === 'group' ? null : <Fact label={t('tower.col.state')} value={t(company.status === 'draft' ? 'tower.company.status.draft' : 'tower.company.status.active')} />}
           {view?.keeper ? <Fact label={t('tower.happening.is.keeper')} value={t(view.keeper === 'staff' ? 'common.seeBuyGetStaff' : 'tower.happening.keeper.company')} /> : null}
           {/* The logins are administration's to read: somebody else is shown no count, and never "nobody". */}
-          {state.admins ? <Fact label={pageName('copeople')} value={adminsHint(state.admins, t)} /> : null}
+          {admins ? <Fact label={pageName('copeople')} value={adminsHint(admins, t)} /> : null}
         </div>
       </section>
 

@@ -27,6 +27,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-17 (y6) — `takeouts`: a night's look that brought shops' take-outs in line with their payouts (a crash, or a watcher that broke).
 // Told on its own, once, to the country’s money staff, opening that company’s take-outs on Money in one tap; never reminded.
 // 2026-12-24 — `rates`: an exchange rate to look at (a daily one held back, one nobody confirmed for two days, one set by hand that drifted).
+// 2027-01-01 — `rateanswered`: the rate they asked for by hand is in use, or was not used. On its own, once, to whoever asked.
 // 2026-12-23 — `detailsasked`, `detailslast`: whoever we pay was reminded that its invoice details are not complete, and, two days before
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
 // 2026-12-27 — `apphealth`: something in our apps goes less well than it did, in a release or since two days. On its own, once.
@@ -40,7 +41,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
 // once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
 // 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'rateanswered', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -110,6 +111,8 @@ export interface WaitingItem {
    * opens (`?go=disposal&box=<parcel>`): the address's name for it is the screen's (OPENS_PARAM).
    */
   opens?: string;
+  /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one: a partner's money, step by step. */
+  as?: 'partnermoney';
 }
 
 /**

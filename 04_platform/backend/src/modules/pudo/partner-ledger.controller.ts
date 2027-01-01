@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Post, Query } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import { actingTenant, auditActor } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -14,7 +14,10 @@ import { MdpService } from './mdp.service';
 import { MyPartnerOwed, PartnerLedgerService } from './partner-ledger.service';
 import { PartnerPayoutService, PartnerPayoutsView } from './partner-payout.service';
 import { PartnerChecksService, PartnerChecksView, PartnerFlagLookedDto, PartnerFlagRow, PartnerReviewRow } from './partner-checks.service';
-import { PartnerOwedForPartner } from './partner-member.service';
+import { PartnerOwedForPartner, PartnerMemberService } from './partner-member.service';
+import { PartnerAccountService } from './partner-account.service';
+import { PresenceService } from '../../foundation/presence/presence.service';
+import { testMoneyCounts } from './test-money';
 import { PartnerStatementPaidDto, PartnerStatementService, PartnerStatementView, PartnerStatementsView } from './partner-statement.service';
 import { PayoutNumberService } from './payout-number.service';
 import { refused } from './notice-words/refuse';
@@ -39,6 +42,10 @@ export class PartnerLedgerController {
     private readonly statements: PartnerStatementService,
     private readonly weeks: CarrierSettleService,
     private readonly numbers: PayoutNumberService,
+    // 2026-12-31 — its confirmed account, beside the one a key opens; its people, told of a key; and where test money counts.
+    @Optional() private readonly accounts?: PartnerAccountService,
+    @Optional() private readonly members?: PartnerMemberService,
+    @Optional() private readonly presence?: PresenceService,
   ) {}
 
   /** 2026-11-24 — what companies of ours owe a partner, week by week, Sunday to Saturday (route plan part 4), for our staff. */
@@ -98,9 +105,9 @@ export class PartnerLedgerController {
    */
   @Roles('operator')
   @Get('entities/:entityId/payment-account')
-  async paymentAccount(@Param('entityId') entityId: string): Promise<PaymentAccountRead> {
+  async paymentAccount(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): Promise<PaymentAccountRead> {
     this.requirePartner(entityId);
-    return { account: await this.hub.accountView(entityId), totals: this.hub.totalsOf(entityId), payments: this.hub.paymentsOf(entityId) };
+    return { account: await this.accountFor(entityId, actor), totals: this.hub.totalsOf(entityId), payments: this.hub.paymentsOf(entityId) };
   }
 
   /** A try of the account: a payment prompt to a phone, on test money, by name — the whole loop seen working before any parcel. */
@@ -121,7 +128,7 @@ export class PartnerLedgerController {
   async setFee(@Param('entityId') entityId: string, @Body() dto: PartnerFeeDto, @Actor() actor: IntrospectionResult): Promise<PaymentAccountView> {
     this.requirePartner(entityId);
     this.hub.setFee(entityId, dto.pct, auditActor(actor));
-    return this.hub.accountView(entityId);
+    return this.accountFor(entityId, actor);
   }
 
   /**
@@ -133,8 +140,21 @@ export class PartnerLedgerController {
   @Post('entities/:entityId/payment-account/key')
   async setPayoutKey(@Param('entityId') entityId: string, @Body() dto: PayoutKeyDto, @Actor() actor: IntrospectionResult): Promise<PaymentAccountView> {
     this.requirePartner(entityId);
-    await this.hub.setKey(entityId, dto, staffOf(actor));
-    return this.hub.accountView(entityId);
+    const kept = await this.hub.setKey(entityId, dto, staffOf(actor));
+    const put = kept.next ?? kept;
+    this.members?.tellKey(entityId, { what: 'given', ends: put.keyEnds ?? '', test: put.keyTest, at: put.keyAt ?? new Date().toISOString() });
+    return this.accountFor(entityId, actor);
+  }
+
+  /** 2026-12-31 — the key taken away, at once and by one of us alone: for a key somebody may have seen. `?next=1`: only the one that waits. */
+  @Roles('operator')
+  @Delete('entities/:entityId/payment-account/key')
+  async takeKeyAway(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult, @Query('next') next?: string): Promise<PaymentAccountView> {
+    this.requirePartner(entityId);
+    const was = this.hub.keyViewFor(entityId);
+    this.hub.removeKey(entityId, auditActor(actor), next === '1');
+    this.members?.tellKey(entityId, { what: 'taken', ends: (next === '1' ? was.nextEnds : was.ends) ?? '', at: new Date().toISOString() });
+    return this.accountFor(entityId, actor);
   }
 
   /** The live key switched on, by a second member of staff — never the one who entered it: the hands' payouts are real money from now. */
@@ -142,8 +162,15 @@ export class PartnerLedgerController {
   @Post('entities/:entityId/payment-account/live')
   async switchLive(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): Promise<PaymentAccountView> {
     this.requirePartner(entityId);
-    this.hub.switchLive(entityId, staffOf(actor));
-    return this.hub.accountView(entityId);
+    const live = this.hub.switchLive(entityId, staffOf(actor));
+    this.members?.tellKey(entityId, { what: 'live', ends: live.keyEnds ?? '', at: live.liveAt ?? new Date().toISOString() });
+    return this.accountFor(entityId, actor);
+  }
+
+  /** The account as whoever reads it sees it: whether the key is theirs, whether it opens the confirmed account, and whether test money counts. */
+  private async accountFor(entityId: string, actor: IntrospectionResult): Promise<PaymentAccountView> {
+    const view = await this.hub.accountView(entityId, Date.now(), { reader: actor?.actorName ? actor.revocationKey : undefined, confirmed: this.accounts?.currentOf(entityId)?.number });
+    return { ...view, testCounts: testMoneyCounts(this.presence, this.entities.get(entityId).jurisdiction) };
   }
 
   /** 4c — a partner's payouts to its hands, for our staff: what waits and why, what was paid. */

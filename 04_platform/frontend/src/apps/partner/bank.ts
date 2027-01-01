@@ -20,8 +20,22 @@ export interface GiveAccount {
   holder: string;
   number: string;
   letter: string;
-  agreed: boolean;
 }
+
+/**
+ * 2027-01-01 — AGREED BY SOMEBODY, NOT BY A TICK (the owner: "the Dutch tax authority is asking to write your name and phone number and
+ * that you have truthfully read them and it is timestamped"). Who agrees writes their name and the number they sign in with, and says that
+ * they read it; the server keeps both with its own time, and the day of the wording they read.
+ */
+export interface Signed {
+  name: string;
+  phone: string;
+  read: boolean;
+}
+/** The day of the wording somebody agrees to (partner.app.bank.agree.1 to .4): another wording is another day, and bank.test.tsx holds the two together. */
+export const ACCOUNT_TERMS = '2027-01-01';
+export type GiveAccountBody = components['schemas']['GivePartnerAccountDto'];
+export const accountBody = (f: GiveAccount, s: Signed): GiveAccountBody => ({ ...f, agreed: s.read, signedName: s.name.trim(), signedPhone: s.phone.trim(), terms: ACCOUNT_TERMS });
 
 /** What a line of the account can be: money that came in, and money that went out. */
 export const MEANINGS_IN: readonly LineMeaning[] = ['provider', 'cash', 'seebuyget', 'own', 'wrong', 'other'];
@@ -61,8 +75,14 @@ export function giveMissing(f: GiveAccount): MessageKey | null {
   if (f.bankName.trim().length < 2) return 'partner.app.bank.give.needBank';
   if (f.holder.trim().length < 2) return 'partner.app.bank.give.needHolder';
   if (f.number.replace(/[^A-Za-z0-9]/g, '').length < 5) return 'partner.app.bank.give.needNumber';
-  if (!f.letter) return 'partner.app.bank.give.needLetter';
-  return f.agreed ? null : 'partner.app.bank.give.needYes';
+  return f.letter ? null : 'partner.app.bank.give.needLetter';
+}
+
+/** What the agreeing still needs, first to last — or null when "I agree" can be pressed. */
+export function signMissing(s: Signed): MessageKey | null {
+  if (s.name.trim().length < 2) return 'partner.app.bank.agree.needName';
+  if (s.phone.replace(/\D/g, '').length < 8) return 'partner.app.bank.agree.needPhone';
+  return s.read ? null : 'partner.app.bank.agree.needRead';
 }
 
 /** What people choose by mistake: a PDF, a photograph, a letter. Anything else goes to the server, as banks give their files odd types. */

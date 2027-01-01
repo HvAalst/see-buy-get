@@ -91,6 +91,21 @@ describe('a partner’s contact at SeeBuyGet', () => {
     expect(w.contacts.withoutOne().map((p) => p.entityId)).toEqual(['nile', 'lake']);
   });
 
+  it('2027-01-01 — says who else keeps the money of its country, before the first part is done, and which of them look after it', () => {
+    const w = aWorld();
+    const others = (key?: string) => w.contacts.otherKeepersOf('nile', key);
+    // Mo alone keeps the money of Uganda: with them the first, nobody is left to be the second.
+    expect(others('operator:vera').map((p) => p.name)).toContain('Mo');
+    expect(others('operator:mo').map((p) => p.name)).not.toContain('Mo');
+    // Somebody who keeps it in Kenya, or who only answers questions here, is not said to be able to.
+    expect(others('operator:mo').map((p) => p.name)).not.toEqual(expect.arrayContaining(['Kim']));
+    expect(others('operator:mo').map((p) => p.name)).not.toEqual(expect.arrayContaining(['Sam']));
+    w.staff.push(person('lee', ['money'], ['*']));
+    expect(others('operator:mo')).toEqual(expect.arrayContaining([{ name: 'Lee' }]));
+    w.contacts.set('nile', { leadId: 'mo' }, 'Ada', NOW);
+    expect(others('operator:lee')).toEqual(expect.arrayContaining([{ name: 'Mo', contact: true }]));
+  });
+
   it('a request taken on: the one chosen with it, else whoever takes it on where they work there, else nobody', () => {
     const w = aWorld();
     expect(w.contacts.forRequest('UG', { leadId: 'vera', otherIds: ['sam'] }, actor('ada'))).toEqual({ leadId: 'vera', otherIds: ['sam'] });
@@ -171,6 +186,8 @@ describe('looking along in a partner’s app', () => {
         'GET partner/me/mollie',
         'GET partner/me/money',
         'GET partner/me/owed',
+        // 2027-01-01 — where its payment key stands, never the key: whoever helps the company sees what it sees.
+        'GET partner/me/payout-key',
         'GET partner/me/payouts',
         'GET partner/me/permit',
         'GET partner/me/prices',

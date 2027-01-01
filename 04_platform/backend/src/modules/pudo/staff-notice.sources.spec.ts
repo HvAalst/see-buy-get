@@ -63,6 +63,8 @@ const EVERY: Required<NoticeReads> = {
   partnersStuck: { stuck: none },
   // 2026-12-29 — a partner's account to check, and what stands open on one.
   partnerAccounts: { staffWaiting: none },
+  // 2026-12-31 — a partner's payment key waiting to be switched on.
+  partnerKeys: { staffWaiting: none },
   partnerMail: { late: none },
   partnerLines: { contactWaiting: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
@@ -145,8 +147,13 @@ describe('staff notice sources', () => {
       fxRates: {
         staffWaiting: () => [{ currency: 'KES', at: '2026-12-24T08:00:00.000Z', first }],
         toLookAt: () => [{ currency: 'EUR', why: 'held' }],
+        answers: () => [{ currency: 'KES', at: '2026-12-24T09:00:00.000Z', used: false, staffId: 'hana' }],
       },
     };
+    // 2027-01-01 — and what became of it, to whoever asked alone.
+    const told = staffNoticeSources(reads).find((x) => x.key === 'fxRatesAnswered')!;
+    expect([told.group, told.screen]).toEqual(['rateanswered', 'fxrates']);
+    expect(told.read(0)).toEqual([{ id: 'fxanswer:KES:2026-12-24T09:00:00.000Z', currency: 'KES', opens: 'KES', onlyFor: ['hana'], alone: true, says: 'declined' }]);
     const [second, look] = ['fxRatesSecond', 'fxRates'].map((key) => staffNoticeSources(reads).find((x) => x.key === key)!);
     expect([second.route, second.at, second.decidedAt, second.group, second.screen]).toEqual(['GET sbg/fx', 'items', 'POST sbg/fx/:currency/hand/approve', 'second', 'fxrates']);
     expect(second.read(0)).toEqual([{ id: 'fxrate:KES:2026-12-24T08:00:00.000Z', currency: 'KES', opens: 'KES', notFor: [first] }]);

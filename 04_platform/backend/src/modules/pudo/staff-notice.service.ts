@@ -18,6 +18,7 @@ import { PartnerApplicationService } from './partner-application.service';
 import { PartnerContactService } from './partner-contact.service';
 import { PartnerStandingService } from './partner-standing.service';
 import { PartnerAccountService } from './partner-account.service';
+import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PartnerBankService } from './partner-bank.service';
 import { PartnerHoldService } from './partner-hold.service';
 import { CountryChecklistService } from './country-checklist.service';
@@ -312,6 +313,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() partnerBank?: PartnerBankService,
     // 2026-12-31 — a country's price card waiting for a second person.
     @Optional() priceCards?: PriceCardService,
+    // 2026-12-31 — a partner's payment key waiting to be switched on by a second person.
+    @Optional() paymentHub?: PaymentHubService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -398,6 +401,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       partnerApplications: partnerApplications ? { staffWaiting: () => partnerApplications.staffWaiting() } : undefined,
       partnerContacts: partnerContacts ? { chosen: (now: number) => partnerContacts.chosen(now), withoutOne: () => partnerContacts.withoutOne() } : undefined,
       partnerAccounts: partnerAccounts ? { staffWaiting: () => partnerAccounts.staffWaiting() } : undefined,
+      partnerKeys: paymentHub ? { staffWaiting: () => paymentHub.staffWaiting() } : undefined,
       partnerMail: support && partnerContacts ? { late: (now: number) => support.late(now).map((m) => ({ ...m, contacts: partnerContacts.idsOf(m.entityId) })) } : undefined,
       partnerLines: partnerBank ? { contactWaiting: (now: number) => partnerBank.contactWaiting(now) } : undefined,
       partnersStuck: partnerStandings ? { stuck: (now: number) => partnerStandings.stuck(now) } : undefined,
@@ -450,7 +454,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
       const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.onlyFor ? { onlyFor: row.onlyFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}), ...(row.says ? { says: row.says } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.onlyFor ? { onlyFor: row.onlyFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.as ? { as: row.as } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}), ...(row.says ? { says: row.says } : {}) });
       }
     }
     return out;
@@ -549,7 +553,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const known = new Set(st.urgentIds![group] ?? []);
       const fresh = theirs.filter((i) => !known.has(i.id));
       if (fresh.length && !quiet) {
-        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length, ...(group === 'untaken' ? { hours: ESCALATE_AFTER_H.high } : {}) }), this.urgentBody(group, theirs), firstScreen(fresh), undefined, oneRowOf(theirs));
+        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length, ...(group === 'untaken' ? { hours: ESCALATE_AFTER_H.high } : {}) }), this.urgentBody(group, theirs), firstScreen(fresh), undefined, oneRowOf(theirs), asOf(theirs));
         for (const i of fresh) {
           const s = this.items.get(i.id);
           if (s && !s.toldAt) this.items.set(i.id, { ...s, toldAt: iso(now) });
@@ -608,7 +612,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
         // Of one hub alone, it opens that hub's card, as its own notice does.
         const one = !fold.length && reminders.length === 1 ? reminders[0] : undefined;
         // 2026-12-17 (q4 2) — and of one row alone (a box waiting a week at its shop), it opens that row, as its first notice did.
-        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: all.length }), body, one?.screen ?? firstScreen(all), one?.hub, one ? undefined : oneRowOf(all));
+        await this.tell(key, staffTag('morning'), said('staffNotice.morning.title', { count: all.length }), body, one?.screen ?? firstScreen(all), one?.hub, one ? undefined : oneRowOf(all), one ? undefined : asOf(all));
         for (const r of reminders) ownAt[r.id] = iso(now);
         st.morningDay = clock.day;
         st.routineAt = iso(now);
@@ -636,7 +640,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     const due = !st.routineAt || now - Date.parse(st.routineAt) >= ROUTINE_EVERY_MIN * 60_000;
     if (open) st.routineIds = routine.map((i) => i.id);
     else if (!morning && fresh.length && due && !quiet) {
-      await this.tell(key, staffTag('routine'), said('staffNotice.routine.title', { count: routine.length }), said('staffNotice.waiting.body', { where: whereOf(routine) }), firstScreen(fresh), undefined, oneRowOf(routine));
+      await this.tell(key, staffTag('routine'), said('staffNotice.routine.title', { count: routine.length }), said('staffNotice.waiting.body', { where: whereOf(routine) }), firstScreen(fresh), undefined, oneRowOf(routine), asOf(routine));
       st.routineAt = iso(now);
       st.routineIds = routine.map((i) => i.id);
       told += 1;
@@ -677,6 +681,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     if (i.group === 'copies') {
       const [title, text] = COPY_WORDS[i.says ?? ''] ?? COPY_WORDS.missed;
       return this.tell(key, ownTag(i), said(title), said(text), i.screen);
+    }
+    // 2027-01-01 — the exchange rate they asked for: in use, or not used. Who decided, and why, is on the page it opens.
+    if (i.group === 'rateanswered') {
+      const [title, text] = i.says === 'used' ? (['staffNotice.rateUsed.title', 'staffNotice.rateUsed.body'] as const) : (['staffNotice.rateDeclined.title', 'staffNotice.rateDeclined.body'] as const);
+      return this.tell(key, ownTag(i), said(title, { currency: i.opens ?? '' }), said(text), i.screen, undefined, i.opens);
     }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
@@ -735,7 +744,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const where = whereOf(theirs);
       const countries = countriesSaid(theirs);
       const body = countries ? said('staffNotice.escalated.bodyIn', { where, countries }) : said('staffNotice.escalated.body', { where });
-      await this.tell(operatorKey(p.operatorId), staffTag('escalated'), said('staffNotice.escalated.title', { count: theirs.length, minutes: ESCALATE_AFTER_MIN }), body, firstScreen(theirs), undefined, oneRowOf(theirs));
+      await this.tell(operatorKey(p.operatorId), staffTag('escalated'), said('staffNotice.escalated.title', { count: theirs.length, minutes: ESCALATE_AFTER_MIN }), body, firstScreen(theirs), undefined, oneRowOf(theirs), asOf(theirs));
       const since = theirs.map((i) => this.items.get(i.id)?.toldAt ?? this.items.get(i.id)?.seenAt ?? iso(now)).sort()[0];
       void this.mail?.send('staff-waiting', { address: p.email, name: p.name }, { what: body, next: said('staffNotice.escalated.next'), when: since, minutes: ESCALATE_AFTER_MIN }, now).catch((err: Error) => this.logger.warn(`the urgent email to ${p.operatorId} was not sent: ${err.message}`));
     }
@@ -753,7 +762,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices'): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney'): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
     // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
     // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.
@@ -881,6 +890,11 @@ function oneRowOf(items: readonly WaitingItem[]): string | undefined {
   const rows = new Set(items.map((i) => (i.opens ? `${i.screen} ${i.opens}` : '')));
   const [only] = [...rows];
   return rows.size === 1 && only ? items[0].opens : undefined;
+}
+
+/** 2026-12-31 — …and what the address calls that one row, where every one of them says the same (WaitingItem.as). */
+function asOf(items: readonly WaitingItem[]): WaitingItem['as'] {
+  return items.every((i) => i.as === items[0]?.as) ? items[0]?.as : undefined;
 }
 
 /** The countries things touch, by name, where they are known — every country's things name none. */

@@ -290,6 +290,7 @@ describe('the payment hub', () => {
    */
   describe('a partner in the European Union, paying its hands by bank (route plan part 4)', () => {
     const BG = { entityId: 'partner-bg-sofia', name: 'Sofia Partner OOD', kind: 'partner', jurisdiction: 'BG', currency: 'EUR', status: 'active' };
+    const VARNA = { ...BG, entityId: 'partner-bg-varna', name: 'Varna Partner OOD' };
     const ANN = { name: 'Staff Ann', key: 'rk-ann' };
     const BEN = { name: 'Staff Ben', key: 'rk-ben' };
     const IBAN = { account: 'BG80BNBG96611020345678', holder: 'Ivan Petrov' };
@@ -301,6 +302,7 @@ describe('the payment hub', () => {
       const stays = new Set<string>();
       const fakeRevolut: HubProvider = {
         id: 'revolut',
+        signs: true,
         collect: async () => ({ state: 'failed', why: 'not_offered' }),
         refund: async () => ({ state: 'failed', why: 'not_offered' }),
         status: async (a, ref) => {
@@ -311,12 +313,15 @@ describe('the payment hub', () => {
           sent.push({ account, req });
           return { state: req.description === 'later' ? 'asked' : 'paid', providerRef: `tx-${sent.length}` };
         },
-        balance: async (account) => (String(account.keys.apiKey ?? '').startsWith('good') ? { amount: account.live ? 900 : 500, currency: 'EUR' } : undefined),
+        // A key made with a public key opens only to a request that is signed; any other only to one that is not.
+        balance: async (account) => (String(account.keys.apiKey ?? '').startsWith('good') && Boolean(account.keys.signWith) === String(account.keys.apiKey).includes('signed') ? { amount: account.live ? 900 : 500, currency: 'EUR' } : undefined),
+        opens: async (account) => (String(account.keys.apiKey).includes('silent') ? undefined : { numbers: ['BG18RZBB91550123456789'], holder: 'Sofia Partner OOD' }),
       };
       const entities = {
         get: (id: string) => {
           if (id === BG.entityId) return BG;
           if (id === PARTNER.entityId) return PARTNER;
+          if (id === VARNA.entityId) return VARNA;
           throw new Error(`no ${id}`);
         },
         amountsFor: () => ({}),
@@ -339,8 +344,8 @@ describe('the payment hub', () => {
 
     it('a key is refused where the country pays through no provider, and where it does not open an account in the partner’s money', async () => {
       const { hub } = aBgHub();
-      await expect(hub.setKey(PARTNER.entityId, { key: 'good-key-0123456789', test: true }, ANN, T0)).rejects.toThrow(/No payout provider is connected for ET/);
-      await expect(hub.setKey(BG.entityId, { key: 'wrong-key-0123456789', test: true }, ANN, T0)).rejects.toThrow(/did not open an account in EUR: check it is a test \(sandbox\) key, made without request signing/);
+      await expect(hub.setKey(PARTNER.entityId, { key: 'good-key-0123456789', test: true }, ANN, T0)).rejects.toThrow(/No payment provider works with us in ET yet/);
+      await expect(hub.setKey(BG.entityId, { key: 'wrong-key-0123456789', test: true }, ANN, T0)).rejects.toThrow(/did not open an account in EUR: check it is a test \(sandbox\) key, made with the public key that the steps in the Partner app show/);
       await expect(hub.setKey(BG.entityId, { key: 'good key with spaces', test: true }, ANN, T0)).rejects.toThrow(/whole key, with no spaces/);
       expect((await hub.accountView(BG.entityId, T0)).keyEnds).toBeUndefined();
     });
@@ -386,11 +391,11 @@ it('a transfer still on its way is asked about every half minute at first, then 
       expect(hub.get(out.paymentId)?.state).toBe('paid');
     });
 
-    it('a live key pays nothing real until a second person switches it on; a new key is switched on again', async () => {
+    it('a live key pays nothing real until a second person switches it on', async () => {
       const { hub, sent, looked } = aBgHub();
       await hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, T0);
       expect(hub.account(BG.entityId, 'out').provider).toBe('stand-in');
-      expect(await hub.accountView(BG.entityId, T0)).toMatchObject({ payoutTest: true, keyTest: false, keyBy: 'Staff Ann' });
+      expect(await hub.accountView(BG.entityId, T0)).toMatchObject({ payoutTest: true, keyTest: false, keyBy: 'Staff Ann', waitingHolds: 900 });
       expect(() => hub.switchLive(BG.entityId, ANN, T0)).toThrow(/second person/);
       // The same sign-in under another name is refused: it is the sign-in that counts, not the name typed.
       expect(() => hub.switchLive(BG.entityId, { name: 'Somebody Else', key: 'rk-ann' }, T0)).toThrow(/second person/);
@@ -399,15 +404,108 @@ it('a transfer still on its way is asked about every half minute at first, then 
       hub.switchLive(BG.entityId, BEN, T0 + 1000);
       expect(() => hub.switchLive(BG.entityId, { name: 'Staff Cy', key: 'rk-cy' }, T0)).toThrow(/already, by Staff Ben/);
       expect(await hub.accountView(BG.entityId, T0)).toMatchObject({ payoutTest: false, payoutBalance: 900, liveBy: 'Staff Ben', liveAt: new Date(T0 + 1000).toISOString() });
+      // Switched on: none waits, so nothing is said of one.
+      expect((await hub.accountView(BG.entityId, T0)).waitingHolds).toBeUndefined();
       const out = await hub.payout(BG.entityId, { reference: 'pp_bg5', amount: 10, payeeAccount: IBAN, description: 'later' }, T0);
       expect(out).toMatchObject({ provider: 'revolut', test: false, state: 'asked' });
       expect(sent[0].account.live).toBe(true);
+      // 2026-12-31 — a new key waits beside it, and the one in use pays on until somebody else switches the new one on.
       await hub.setKey(BG.entityId, { key: 'good-live-key-new-0123456789', test: false }, BEN, T0 + 2000);
-      expect(hub.account(BG.entityId, 'out').provider).toBe('stand-in');
-      expect((await hub.accountView(BG.entityId, T0)).liveBy).toBeUndefined();
+      expect(hub.account(BG.entityId, 'out')).toMatchObject({ provider: 'revolut', live: true, keys: { apiKey: 'good-live-key-0123456789' } });
+      expect(await hub.accountView(BG.entityId, T0, { reader: 'rk-ben' })).toMatchObject({ liveBy: 'Staff Ben', payoutTest: false, waitingHolds: 900, next: { by: 'Staff Ben', mine: true, from: 'staff' } });
+      expect(hub.staffWaiting()).toEqual([{ entityId: BG.entityId, country: 'BG', at: new Date(T0 + 2000).toISOString(), first: { name: 'Staff Ben', key: 'rk-ben' } }]);
+      expect(() => hub.switchLive(BG.entityId, BEN, T0 + 3000)).toThrow(/second person/);
+      hub.switchLive(BG.entityId, ANN, T0 + 3000);
+      expect(hub.staffWaiting()).toEqual([]);
+      expect(await hub.accountView(BG.entityId, T0)).toMatchObject({ keyBy: 'Staff Ben', liveBy: 'Staff Ann', payoutTest: false });
+      expect((await hub.accountView(BG.entityId, T0)).next).toBeUndefined();
       // A payout made through Revolut is asked about through Revolut, by the test-or-live it was made with.
       expect((await hub.settle(out.paymentId, T0)).state).toBe('paid');
       expect(looked.at(-1)).toMatchObject({ live: true, keys: { apiKey: 'good-live-key-new-0123456789' } });
+    });
+
+    /* 2026-12-31 — PUT IN BY THE PARTNER ITSELF, so that no key travels by email; what a key opens; and the ways it could stop the payments. */
+    it('its own people put the key in: one of our staff switches it on, and they never read a name of ours or the key', async () => {
+      const { hub } = aBgHub();
+      const publicKey = expect.stringMatching(/^-----BEGIN PUBLIC KEY-----\n[\w+/=]+\n-----END PUBLIC KEY-----$/);
+      expect(hub.keyViewFor(BG.entityId)).toEqual({ asked: true, provider: 'revolut', state: 'none', publicKey });
+      expect(hub.keyViewFor(PARTNER.entityId)).toEqual({ asked: false });
+      await hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, { name: 'Maria Ilieva', key: 'did:person:maria', from: 'partner' }, T0);
+      expect(hub.keyViewFor(BG.entityId)).toEqual({ asked: true, provider: 'revolut', state: 'waits', ends: '6789', at: new Date(T0).toISOString(), by: 'Maria Ilieva', opensEnds: '6789', publicKey });
+      expect(hub.staffWaiting()[0].first).toEqual({ name: 'Maria Ilieva', key: 'did:person:maria' });
+      hub.switchLive(BG.entityId, ANN, T0);
+      await hub.setKey(BG.entityId, { key: 'good-live-key-by-staff-4321', test: false }, BEN, T0);
+      const seen = hub.keyViewFor(BG.entityId);
+      expect(seen).toMatchObject({ state: 'live', nextEnds: '4321', by: 'Maria Ilieva' });
+      expect(JSON.stringify(seen)).not.toMatch(/Staff|good-live/);
+    });
+
+    it('says which account a key opens, and whether it is the one two of us confirmed', async () => {
+      const { hub } = aBgHub();
+      await hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, T0);
+      expect(await hub.accountView(BG.entityId, T0, { reader: 'rk-ann', confirmed: 'BG18 RZBB 9155 0123 4567 89' })).toMatchObject({ keyMine: true, opensHolder: 'Sofia Partner OOD', opensEnds: '6789', opensSame: 'yes' });
+      expect(await hub.accountView(BG.entityId, T0, { reader: 'rk-ben', confirmed: 'BG80BNBG96611020345678' })).toMatchObject({ opensSame: 'no' });
+      expect((await hub.accountView(BG.entityId, T0, { reader: 'rk-ben' })).keyMine).toBeUndefined();
+      expect((await hub.accountView(BG.entityId, T0)).opensSame).toBe('unknown');
+      // The number is kept sealed, and no view carries it whole.
+      expect(JSON.stringify(await hub.accountView(BG.entityId, T0, { confirmed: 'BG18RZBB91550123456789' }))).not.toContain('91550123456789');
+      // A provider that does not say: the key still counts.
+      await hub.setKey(BG.entityId, { key: 'good-silent-key-0123456789', test: false }, ANN, T0);
+      expect(await hub.accountView(BG.entityId, T0, { confirmed: 'BG18RZBB91550123456789' })).toMatchObject({ opensSame: 'unknown' });
+    });
+
+    /* 2027-01-01 — whether a key's requests are signed follows from the rights it gets: the partner only pastes our public key where it is asked. */
+    it('a key made with our public key is used signed, from its first look to the payout; the private half is in no view and stays when a key goes', async () => {
+      const { hub, sent, looked } = aBgHub();
+      const key = { key: 'good-signed-key-0123456789', test: false };
+      // Nobody of the partner has opened the steps yet, so no public key of ours can be in it.
+      await expect(hub.setKey(BG.entityId, key, ANN, T0)).rejects.toThrow(/did not open an account/);
+      const { publicKey } = hub.keyViewFor(BG.entityId);
+      expect(hub.keyViewFor(BG.entityId).publicKey).toBe(publicKey);
+      expect(hub.keyViewFor(VARNA.entityId).publicKey).not.toBe(publicKey);
+      await hub.setKey(BG.entityId, key, { name: 'Maria Ilieva', key: 'did:person:maria', from: 'partner' }, T0);
+      expect((await hub.accountView(BG.entityId, T0)).waitingHolds).toBe(900);
+      hub.switchLive(BG.entityId, BEN, T0);
+      const out = await hub.payout(BG.entityId, { reference: 'po-signed', amount: 10, description: 'later', payeeAccount: { account: 'BG80BNBG96611020345678', holder: 'Ivan Petrov', person: true } }, T0);
+      expect(sent.at(-1)!.account.keys.signWith).toContain('PRIVATE KEY');
+      await hub.settle(out.paymentId, T0);
+      expect(looked.at(-1)!.keys.signWith).toContain('PRIVATE KEY');
+      expect(JSON.stringify([hub.keyViewFor(BG.entityId), await hub.accountView(BG.entityId, T0)])).not.toContain('PRIVATE');
+      // A newer key that is not signed waits beside it, and each goes its own way.
+      await hub.setKey(BG.entityId, { key: 'good-live-key-new-0123456789', test: false }, ANN, T0);
+      expect(hub.account(BG.entityId, 'out').keys.signWith).toBeDefined();
+      hub.switchLive(BG.entityId, BEN, T0);
+      expect(hub.account(BG.entityId, 'out').keys).toEqual({ apiKey: 'good-live-key-new-0123456789' });
+      hub.removeKey(BG.entityId, 'Staff Ann');
+      expect(hub.keyViewFor(BG.entityId)).toEqual({ asked: true, provider: 'revolut', state: 'none', publicKey });
+    });
+
+    it('a key of another partner is refused, and so is a test key while a live one pays', async () => {
+      const { hub } = aBgHub();
+      await hub.setKey(VARNA.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, T0);
+      await expect(hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, T0)).rejects.toThrow(/the one of Varna Partner OOD/);
+      await expect(hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, { name: 'Maria', key: 'did:person:maria', from: 'partner' }, T0)).rejects.toThrow(/in use for another company/);
+      expect((await hub.accountView(BG.entityId, T0)).keyEnds).toBeUndefined();
+      hub.switchLive(VARNA.entityId, BEN, T0);
+      await expect(hub.setKey(VARNA.entityId, { key: 'good-test-key-0123456789', test: true }, ANN, T0)).rejects.toThrow(/only stop the payments/);
+      expect(hub.real(VARNA.entityId, 'out')).toBe(true);
+    });
+
+    it('is taken away at once by one alone, our fee stays; the one that waits can be taken away without the one in use', async () => {
+      const { hub } = aBgHub();
+      expect(() => hub.removeKey(BG.entityId, 'Staff Ann')).toThrow(/No key is kept/);
+      hub.setFee(BG.entityId, 2, 'Staff Ann');
+      await hub.setKey(BG.entityId, { key: 'good-live-key-0123456789', test: false }, ANN, T0);
+      expect(() => hub.removeKey(BG.entityId, 'Staff Ann', true)).toThrow(/No key is kept/);
+      hub.switchLive(BG.entityId, BEN, T0);
+      await hub.setKey(BG.entityId, { key: 'good-live-key-new-0123456789', test: false }, ANN, T0);
+      hub.removeKey(BG.entityId, 'Staff Ann', true);
+      expect(await hub.accountView(BG.entityId, T0)).toMatchObject({ liveBy: 'Staff Ben', payoutTest: false });
+      expect(hub.staffWaiting()).toEqual([]);
+      hub.removeKey(BG.entityId, 'Staff Ann');
+      expect(hub.real(BG.entityId, 'out')).toBe(false);
+      const left = await hub.accountView(BG.entityId, T0);
+      expect([left.keyEnds, left.liveBy, left.feePct]).toEqual([undefined, undefined, 2]);
     });
   });
 });

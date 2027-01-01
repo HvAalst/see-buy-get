@@ -2,11 +2,14 @@ import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
 
 /** العربية — version 1 of en/refusals-payments.ts (2026-12-22), key for key. Generated from translations/ar: edit there, not here. */
 export const AR_REFUSALS_PAYMENTS: Record<keyof typeof EN_REFUSALS_PAYMENTS, string> = {
-  'refuse.paymentHub.noProvider': 'لا يوجد مزوّد صرف مستحقات متصل في {jurisdiction} بعد: تُصرف مستحقات العاملين فيها بأموال تجريبية',
+  'refuse.paymentHub.noProvider': 'لا يوجد بعد مزوّد دفع يعمل معنا في {jurisdiction}، لذلك لا يمكن إدخال مفتاح هناك',
+  'refuse.paymentHub.testOverLive': 'هناك مفتاح حقيقي قيد الاستخدام: مفتاح التجربة لن يفعل سوى إيقاف المدفوعات. لإيقافها، أزل المفتاح الحقيقي.',
+  'refuse.paymentHub.keyOfAnother': 'هذا المفتاح يخص {name}: كان سيدفع من حسابهم. اطلب مفتاح هذه الشركة.',
+  'refuse.paymentHub.keyOfAnotherCompany': 'هذا المفتاح مستخدم لشركة أخرى. أنشئ مفتاحًا جديدًا في حسابك أنت.',
   'refuse.paymentHub.whoEntersKey': 'اذكر من يُدخل المفتاح: يُحفظ باسمه',
   'refuse.paymentHub.pasteWholeKey': 'الصق المفتاح كاملًا، بلا مسافات',
-  'refuse.paymentHub.keyNotOpenTest': 'لم يفتح هذا المفتاح حسابًا بعملة {currency}: تأكد من أنه مفتاح تجريبي (بيئة تجريبية)، أُنشئ دون توقيع الطلبات، لحساب يحمل {currency}',
-  'refuse.paymentHub.keyNotOpenLive': 'لم يفتح هذا المفتاح حسابًا بعملة {currency}: تأكد من أنه مفتاح فعلي، أُنشئ دون توقيع الطلبات، لحساب يحمل {currency}',
+  'refuse.paymentHub.keyNotOpenTest': 'لم يفتح هذا المفتاح حسابًا بعملة {currency}: تأكد من أنه مفتاح تجريبي (بيئة تجريبية)، أُنشئ بالمفتاح العام الظاهر في خطوات تطبيق Partner إن طلبه Revolut، لحساب يحمل {currency}',
+  'refuse.paymentHub.keyNotOpenLive': 'لم يفتح هذا المفتاح حسابًا بعملة {currency}: تأكد من أنه مفتاح فعلي، أُنشئ بالمفتاح العام الظاهر في خطوات تطبيق Partner إن طلبه Revolut، لحساب يحمل {currency}',
   'refuse.paymentHub.noKeyKept': 'لا يوجد مفتاح محفوظ لهذا الحساب بعد',
   'refuse.paymentHub.keyIsTest': 'المفتاح المحفوظ مفتاح تجريبي: يدفع أموالًا تجريبية، ولا يُفعَّل أبدًا للعمل الحقيقي',
   'refuse.paymentHub.switchedAlready': 'تم تفعيله بالفعل، بواسطة {by}',

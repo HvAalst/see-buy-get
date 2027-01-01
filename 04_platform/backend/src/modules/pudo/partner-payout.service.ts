@@ -7,11 +7,13 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import type { PayeeAccount } from '../../foundation/payment-hub/hub.types';
+import { PresenceService } from '../../foundation/presence/presence.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { PartnerLedgerService, type PartnerOwedLine, type PartnerPayeeKind } from './partner-ledger.service';
 import { PayoutNumberService } from './payout-number.service';
 import { money, noticeOf, said, sumOfMoney } from './notice-words/say';
 import { refused } from './notice-words/refuse';
+import { testMoneyCounts } from './test-money';
 
 /** The hour of the day (UTC) a partner's hands are paid: 15:00 UTC is 18:00 in East Africa, the end of a working day. */
 export const PAYOUT_HOUR_UTC = 15;
@@ -20,8 +22,11 @@ export const PAYOUT_AGAIN_AFTER_MS = 60 * 60_000;
 /** How often the run looks whether anything is due. */
 const LOOK_EVERY_MS = 10 * 60_000;
 
-/** Route plan part 4 — no_bank / bank_new: where the partner pays to bank accounts, none set yet, or one changed less than a day ago. */
-export const PAYOUT_WAITS = ['no_number', 'number_new', 'balance', 'refused', 'unreachable', 'no_bank', 'bank_new'] as const;
+/**
+ * Route plan part 4 — no_bank / bank_new: where the partner pays to bank accounts, none set yet, or one changed less than a day ago.
+ * 2026-12-31 — no_key: the partner has no account that pays real money yet (test-money.ts).
+ */
+export const PAYOUT_WAITS = ['no_number', 'number_new', 'balance', 'refused', 'unreachable', 'no_bank', 'bank_new', 'no_key'] as const;
 export type PayoutWait = (typeof PAYOUT_WAITS)[number];
 
 /**
@@ -117,6 +122,7 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
     // 2026-11-26 — payouts waiting for the partner's account, told in its own bell once a day.
     @Optional() private readonly entities?: EntityService,
     @Optional() private readonly notices?: NotificationService,
+    @Optional() private readonly presence?: PresenceService,
   ) {}
 
   /** 2026-11-26 — the days a partner was told its account is short: once a day, however many payouts wait. */
@@ -234,6 +240,8 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
       if (why === 'no_number' || why === 'no_bank') this.askWhere(p, now);
       return this.save({ ...tried, why });
     }
+    // 2026-12-31 — never paid in test money where people work for real: it waits for the partner's key, and says so.
+    if (!this.hub.real(p.partnerEntityId, 'out') && !testMoneyCounts(this.presence, country)) return this.save({ ...tried, why: 'no_key' });
     const description = `${bankRefOf(p.payoutId)} ${p.partnerName}: ${p.lineIds.length} steps`;
     let payee: { payeePhone: string } | { payeeAccount: PayeeAccount };
     if (kind === 'bank') {

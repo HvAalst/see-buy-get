@@ -295,6 +295,26 @@ export class PartnerMemberService {
     for (const { personDid, address } of this.addressesOf(entityId)) void this.mail?.send('account-safety', addresseeOf(this.readers, personDid, address), { headline, what, next, when: c.at }).catch(() => false);
   }
 
+  /**
+   * 2026-12-31 — THE KEY ITS SHOPS AND DRIVERS ARE PAID WITH (payment-hub.service.ts): put in, taken away, or switched on. Every person who
+   * joined is told of the first two by email as well: whoever holds such a key can pay from the account. Never a name of our staff.
+   */
+  tellKey(entityId: string, c: { what: 'given' | 'taken' | 'live'; ends: string; test?: boolean; by?: string; at: string }): void {
+    const entity = this.partner(entityId);
+    const link = '/?go=money';
+    const tag = `partner-key:${entityId}:${c.at}`;
+    if (c.what === 'live') {
+      void this.notices?.notify(entity.did, { kind: 'partner_money', ...noticeOf(said('partner.key.live.title'), said('partner.key.live.body', { ends: c.ends })), link, tag }).catch(() => undefined);
+      return;
+    }
+    const given = c.what === 'given';
+    const headline = said(given ? 'partner.key.given.title' : 'partner.key.taken.title', { partner: entity.name });
+    const what = c.by ? said(given ? 'partner.key.given.what' : 'partner.key.taken.what', { by: c.by, ends: c.ends }) : said(given ? 'partner.key.given.whatStaff' : 'partner.key.taken.whatStaff', { ends: c.ends });
+    const next = said(!given ? 'partner.key.taken.next' : c.test ? 'partner.key.given.nextTest' : 'partner.key.given.next');
+    void this.notices?.notify(entity.did, { kind: 'security', ...noticeOf(headline, said('bell.twoParts', { what, next })), link, tag }).catch(() => undefined);
+    for (const { personDid, address } of this.addressesOf(entityId)) void this.mail?.send('account-safety', addresseeOf(this.readers, personDid, address), { headline, what, next, when: c.at }).catch(() => false);
+  }
+
   /** 2026-12-29 — something on one page of its app that waits for it: its account (partner-bank.service.ts), or an email (support.service.ts). */
   tellOf(entityId: string, go: 'bank' | 'mail', title: Said, body: Said, tag: string): void {
     void this.notices?.notify(this.partner(entityId).did, { kind: go === 'bank' ? 'partner_money' : 'message', ...noticeOf(title, body), link: `/?go=${go}`, tag }).catch(() => undefined);
@@ -485,6 +505,12 @@ export class PartnerMemberService {
     const member = entity?.kind === 'partner' ? this.joined(entity.entityId, actor.personDid) : undefined;
     if (!entity || !member) throw refused('FORBIDDEN', said('refuse.partnerMember.youAreNoLongerIn'));
     return { member, entity };
+  }
+
+  /** 2027-01-01 — whether this is the number somebody signs in with: asked where they write it under what they agree to. */
+  signsInWith(personDid: string, phone: string): boolean {
+    const hash = hashPhone(phone ?? '');
+    return Boolean(hash) && this.persons.findByDid(personDid)?.phoneHash === hash;
   }
 
   /**

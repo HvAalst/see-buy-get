@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenStepsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -172,6 +172,22 @@ describe('a staff notice’s link', () => {
     expect(go2).not.toHaveBeenCalled();
     expect(open2).not.toHaveBeenCalled();
     await run2.stop();
+  });
+
+  // 2027-01-01 — a notice that a partner's bank account or payment key waits opens the steps for its money, in one tap.
+  it('a notice that a partner’s account or key waits opens the steps for its money — only for somebody offered the companies', async () => {
+    for (const [offered, opens] of [[['companies', 'network'], [['sofia']]], [['cases'], []]] as Array<[string[], string[][]]>) {
+      const go = vi.fn();
+      const open = vi.fn();
+      const run = await runHook(() => {
+        useOpenFromLink(offered, go);
+        useOpenPartnerMoneyFromLink(offered, open);
+      });
+      expect(linkLeadsTo('/?go=companies&partnermoney=sofia') === 'partnermoney').toBe(opens.length > 0);
+      followLink('/?go=companies&partnermoney=sofia');
+      expect(open.mock.calls).toEqual(opens);
+      await run.stop();
+    }
   });
 
   // 2026-12-24 — a notice about an exchange rate that waits for a second person, or that somebody should look at, opens it, in one tap.

@@ -8,7 +8,7 @@ import { t } from '../../shared/i18n';
 import { cash } from '../../shared/money';
 import { tap, withText } from '../../shared/taps';
 import './english';
-import { askedFirst, blankColumns, columnsOf, giveMissing, hasBank, MEANINGS_IN, MEANINGS_OUT, meaningsOf, meaningWord, needsNote, suggested, waitsOf, type BankFileRead, type BankLineView, type PartnerAccountView, type PartnerBankPage, type PartnerBankView } from './bank';
+import { ACCOUNT_TERMS, accountBody, askedFirst, blankColumns, columnsOf, giveMissing, hasBank, signMissing, MEANINGS_IN, MEANINGS_OUT, meaningsOf, meaningWord, needsNote, suggested, waitsOf, type BankFileRead, type BankLineView, type PartnerAccountView, type PartnerBankPage, type PartnerBankView } from './bank';
 import { sectionShown, sectionsOf } from './carrier';
 import { BankBody, BankNote, BankScreen } from './screens/BankScreen';
 import { AccountLink } from './screens/MoneyScreen';
@@ -63,13 +63,29 @@ describe('what waits for the partner', () => {
 });
 
 describe('the account', () => {
-  it('none yet: what it is for and that we cannot pay from it, before the button; no file is asked for', () => {
+  it('none yet: what it is for and when we can pay from it, before the button; no file is asked for', () => {
     const html = body(page());
     for (const key of ['partner.app.bank.rule.only', 'partner.app.bank.rule.read', 'partner.app.bank.rule.start', 'partner.app.bank.give'] as const) expect(html).toContain(t(key));
     expect(html).toContain('KES');
     expect(html).not.toContain(t('partner.app.bank.file.choose'));
     expect(html).not.toContain(t('partner.app.bank.optional'));
     expect(body(page({ wanted: 'optional' }))).toContain(t('partner.app.bank.optional'));
+  });
+
+  // 2027-01-01 — its payment key pays only from an account at the provider itself: one opened at another bank would have to be opened again.
+  it('where its shops and drivers are paid through one provider, the account has to be there: said before it is opened, and beside the field', async () => {
+    const at = t('partner.app.bank.rule.ownAt', { provider: 'Revolut Business', currency: 'KES' });
+    expect(body(page(), { payAt: 'Revolut Business' })).toContain(at);
+    expect(body(page())).not.toContain('Revolut');
+    const o = office(page(), {}, { asked: true, provider: 'revolut', state: 'none' });
+    await draw(o.node);
+    expect(plain(host!.textContent)).toContain(at);
+    await tap(button(t('partner.app.bank.give')));
+    expect(sheet()).toContain(t('partner.app.bank.give.bankAt', { provider: 'Revolut Business' }));
+    // One that sells its own trips is paid by the sender itself, and keeps its account where it likes.
+    render(null, host!);
+    await draw(office(page({ wanted: 'optional' }), {}, { asked: true, provider: 'revolut', state: 'none' }).node);
+    expect(host!.textContent).not.toContain('Revolut');
   });
 
   it('being checked, confirmed, or turned down with the words of our staff — by its bank and its end, never whole', () => {
@@ -83,9 +99,33 @@ describe('the account', () => {
   });
 
   it('what the form still needs is said one at a time, first to last', () => {
-    const f = { bankName: 'Harbour Bank', holder: 'Kilima', number: '0110 2233', letter: 'data:x', agreed: true };
+    const f = { bankName: 'Harbour Bank', holder: 'Kilima', number: '0110 2233', letter: 'data:x' };
     expect(giveMissing(f)).toBeNull();
-    expect([giveMissing({ ...f, bankName: ' ' }), giveMissing({ ...f, holder: '' }), giveMissing({ ...f, number: '1 2-3' }), giveMissing({ ...f, letter: '' }), giveMissing({ ...f, agreed: false })]).toEqual(['needBank', 'needHolder', 'needNumber', 'needLetter', 'needYes'].map((k) => `partner.app.bank.give.${k}`));
+    expect([giveMissing({ ...f, bankName: ' ' }), giveMissing({ ...f, holder: '' }), giveMissing({ ...f, number: '1 2-3' }), giveMissing({ ...f, letter: '' })]).toEqual(['needBank', 'needHolder', 'needNumber', 'needLetter'].map((k) => `partner.app.bank.give.${k}`));
+  });
+
+  it('agreed by somebody: a name, the number they sign in with and that they read it, each asked for in turn', () => {
+    const s = { name: ' Ivana Dimitrova ', phone: '+359888100200', read: true };
+    expect(signMissing(s)).toBeNull();
+    expect([signMissing({ ...s, name: ' ' }), signMissing({ ...s, phone: '+359 88' }), signMissing({ ...s, read: false })]).toEqual(['needName', 'needPhone', 'needRead'].map((k) => `partner.app.bank.agree.${k}`));
+    expect(accountBody({ bankName: 'Harbour Bank', holder: 'Kilima', number: '0110 2233', letter: 'data:x' }, s)).toEqual({ bankName: 'Harbour Bank', holder: 'Kilima', number: '0110 2233', letter: 'data:x', agreed: true, signedName: 'Ivana Dimitrova', signedPhone: '+359888100200', terms: ACCOUNT_TERMS });
+  });
+
+  it('the wording somebody agrees to has its day: change a point and this fails until ACCOUNT_TERMS has the new day too', () => {
+    expect({ terms: ACCOUNT_TERMS, said: ([1, 2, 3, 4] as const).map((n) => t(`partner.app.bank.agree.${n}`)) }).toEqual({
+      terms: '2027-01-01',
+      said: [
+        'The account is in the name of our company, and we use it for SeeBuyGet money alone.',
+        'Each week we give SeeBuyGet the lines of this account, and SeeBuyGet reads them.',
+        'SeeBuyGet pays from it only with a key that we put in ourselves, and only what we owe.',
+        'What was filled in is true, and I may agree to this for the company.',
+      ],
+    });
+  });
+
+  it('who agreed, and when, stands with the account', () => {
+    expect(body(page({ waiting: { ...shown, confirmedAt: undefined, agreedBy: 'Ivana Dimitrova', agreedAt: '2027-01-01T08:00:00Z' } }))).toContain('Agreed by Ivana Dimitrova on');
+    expect(body(page({ current: shown }, {}))).not.toContain('Agreed by');
   });
 });
 
@@ -157,7 +197,8 @@ const settle = async (times = 8) => {
   for (let i = 0; i < times; i++) await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
 };
 const button = (text: string) => withText(document.body, 'button', text) as HTMLButtonElement | undefined;
-const sheet = () => plain(document.querySelector('[role="dialog"]')?.textContent);
+/** The slide-up on top: one may stand over another. */
+const sheet = () => plain([...document.querySelectorAll('[role="dialog"]')].pop()?.textContent);
 const type = async (id: string, value: string) => {
   const el = document.getElementById(id) as HTMLInputElement;
   await act(async () => {
@@ -171,34 +212,62 @@ const choose = async (input: Element | null, file: File) => {
   await settle();
 };
 
-const office = (p: PartnerBankPage, answers: Partial<Record<'giveAccount' | 'bankFile' | 'explainLines', Array<{ data?: unknown; error?: unknown }>>> = {}) => {
+const office = (p: PartnerBankPage, answers: Partial<Record<'giveAccount' | 'bankFile' | 'explainLines', Array<{ data?: unknown; error?: unknown }>>> = {}, payoutKey: unknown = null) => {
   const said = (of: keyof typeof answers) => vi.fn(async (_body: unknown) => answers[of]?.shift() ?? { data: {} });
   const client = { giveAccount: said('giveAccount'), bankFile: said('bankFile'), explainLines: said('explainLines') };
   const refresh = vi.fn(async () => undefined);
-  return { ...client, refresh, node: <BankScreen state={{ bank: p, live: 'live', partner: null } as never} actions={{ partnerClient: () => client, refresh, go: vi.fn() } as never} carrier={false} /> };
+  return { ...client, refresh, node: <BankScreen state={{ bank: p, live: 'live', partner: null, phone: '+254700100200', payoutKey } as never} actions={{ partnerClient: () => client, refresh, go: vi.fn() } as never} carrier={false} /> };
 };
 const refusal = { error: { code: 'INVALID_STATE', message: 'This line was answered already.', status: 409 } };
 
 describe('tapped through', () => {
-  it('the account goes only when everything is there: the letter and the company’s own yes too', async () => {
-    const o = office(page());
+  it('the account goes only when everything is there, and somebody agreed by name and number; then it is said what happens', async () => {
+    const o = office(page(), { giveAccount: [refusal, { error: { code: 'VALIDATION_FAILED', detail: 'That account number does not look right.', status: 400, params: { field: 'number' } } }, { data: {} }] });
     await draw(o.node);
     await tap(button(t('partner.app.bank.give')));
-    const send = () => button(t('partner.app.bank.give.send'))!;
-    expect(send().disabled).toBe(true);
+    const next = () => button(t('partner.app.bank.give.next'))!;
+    expect(next().disabled).toBe(true);
+    expect(sheet()).toContain(t('partner.app.bank.give.way.statement'));
     await type('bank-bankName', 'Harbour Bank');
     await type('bank-holder', 'Kilima Parcels Ltd');
     await type('bank-number', '0110 2233 4455');
     expect(sheet()).toContain(t('partner.app.bank.give.needLetter'));
     await choose(document.querySelector('[role="dialog"] input[type="file"][accept^="application/pdf"]'), new File(['%PDF-1.4 letter'], 'letter.pdf', { type: 'application/pdf' }));
     expect(sheet()).toContain(t('partner.app.bank.give.added', { name: 'letter.pdf' }));
-    expect(send().disabled).toBe(true);
-    await act(async () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!.click());
-    await tap(send());
+    await tap(next());
+    expect(o.giveAccount).not.toHaveBeenCalled();
+    expect(sheet()).toContain(t('partner.app.bank.name', { bank: 'Harbour Bank', ends: '4455' }));
+    // The cursor is in no field: on a phone the keyboard would stand over the four points.
+    expect(document.activeElement?.getAttribute('type')).toBe('checkbox');
+    const agree = () => button(t('partner.app.bank.agree.yes'))!;
+    expect(agree().disabled).toBe(true);
+    await type('agree-name', 'Ivana Dimitrova');
+    await type('agree-phone', '0700 100 200');
+    expect(sheet()).toContain(t('partner.app.bank.agree.needRead'));
+    await act(async () => document.querySelector<HTMLInputElement>('.pa-agree input[type="checkbox"]')!.click());
+    await tap(agree());
     await settle();
-    expect(o.giveAccount).toHaveBeenCalledTimes(1);
-    expect(o.giveAccount.mock.calls[0][0]).toMatchObject({ bankName: 'Harbour Bank', holder: 'Kilima Parcels Ltd', number: '0110 2233 4455', agreed: true });
+    // A refusal is read where the button is, and nothing typed is lost: not here, and not on the sheet under it.
+    expect(sheet()).toContain(t('partner.app.bank.agree.title'));
+    expect([...document.querySelectorAll('[role="dialog"]')].pop()!.querySelector('[role="alert"]')).not.toBeNull();
+    expect((document.getElementById('bank-number') as HTMLInputElement).value).toBe('0110 2233 4455');
+    await tap(agree());
+    await settle();
+    // Refused for what was typed on the first sheet: that one is in front again, with why, and the name and number are kept for after.
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(sheet()).toContain('That account number does not look right.');
+    await tap(next());
+    expect((document.getElementById('agree-name') as HTMLInputElement).value).toBe('Ivana Dimitrova');
+    await act(async () => document.querySelector<HTMLInputElement>('.pa-agree input[type="checkbox"]')!.click());
+    await tap(agree());
+    await settle();
+    expect(o.giveAccount.mock.calls[2][0]).toMatchObject({ bankName: 'Harbour Bank', holder: 'Kilima Parcels Ltd', number: '0110 2233 4455', agreed: true, signedName: 'Ivana Dimitrova', signedPhone: '+254700100200', terms: ACCOUNT_TERMS });
     expect(o.refresh).toHaveBeenCalled();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(sheet()).toContain(t('partner.app.bank.sent.title'));
+    expect(sheet()).toContain(t('partner.app.bank.sent.2'));
+    await tap(button(t('common.close')));
+    await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 

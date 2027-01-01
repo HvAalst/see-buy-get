@@ -68,8 +68,8 @@ describe('the fold, for our staff', () => {
     expect(html).not.toContain('two of our staff switch it live');
   });
 
-  it('our fee (4b): what it is, who set it and when, what the partner owes so far — and a form to set it; each payment says its parcel and our fee on it', () => {
-    const none = renderToString(<PaymentAccountBody read={read({}, [])} t={tt} onFee={() => undefined} />);
+  it('our fee (4b): what it is, who set it and when, what the partner owes so far — and the way into the step that sets it; each payment says its parcel and our fee on it', () => {
+    const none = renderToString(<PaymentAccountBody read={read({}, [])} t={tt} onSteps={() => undefined} />);
     expect(none).toContain('Our fee');
     expect(none).toContain('No fee set yet.');
     expect(none).toContain('a loan until a company of ours can invoice it');
@@ -84,8 +84,9 @@ describe('the fold, for our staff', () => {
     expect(set).toMatch(/Owed so far: [^<]*540/);
     expect(set).toContain('for PUD-1');
     expect(set).toMatch(/our fee [^<]*270/);
-    // No form without the hand that sets it.
+    // No way in for whoever only reads it, and no form here for anybody: it is set in the steps (partner-money-taps.test.tsx).
     expect(set).not.toContain('Set the fee');
+    expect(none).not.toMatch(/id="partner-fee"/);
   });
 
   it('its payouts (4c): what waits and why, what was paid, by whom when now — and paying out now', () => {
@@ -122,7 +123,7 @@ describe('the fold, for our staff', () => {
     expect(api).toMatch(/partnerPaymentAccount: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account'/);
     expect(api).toMatch(/tryPartnerPayment: \(entityId: string, phone: string, amount: number\) =>\s*sbg\.request\(\(c\) => c\.POST\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account\/try'/);
     expect(api).toMatch(/setPartnerFee: \(entityId: string, pct: number\) => sbg\.request\(\(c\) => c\.POST\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account\/fee'/);
-    expect(screen).toContain('setFee={(id, pct) => client.api.setPartnerFee(id, pct)}');
+    expect(screen).toContain('onSteps={isOperator && onPartnerMoney ? (step) => onPartnerMoney(company.entityId, step) : undefined}');
     expect(screen).toContain('loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)}');
     expect(api).toMatch(/partnerPayouts: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/partner-payouts'/);
     expect(api).toMatch(/payPartnerNow: \(entityId: string\) => sbg\.request\(\(c\) => c\.POST\('\/v1\/sbg\/entities\/\{entityId\}\/partner-payouts\/run'/);
@@ -135,9 +136,8 @@ describe('the fold, for our staff', () => {
 
 /*
  * 2026-11-25 — ROUTE PLAN PART 4, SEEN: how a partner's hands are paid — to bank accounts in the European Union, through the
- * provider its country uses — the key's standing in words (none, test, waiting for a second person, live), the key entered as a
- * password and never shown, the live switch offered only for a live key not switched on yet, and a payout by the account's last
- * digits.
+ * provider its country uses — the key's standing in words (none, test, waiting for a second person, live), and a payout by the account's last digits. The
+ * key is put in and switched on in the steps alone (2027-01-01), which this opens at what waits.
  */
 describe('paying its hands (route plan part 4)', () => {
   const bank = (over: Partial<PaymentAccountRead['account']> = {}) => read({ currency: 'EUR', paysTo: 'bank', payoutProvider: 'revolut', payoutTest: true, ...over }, []).account;
@@ -158,15 +158,15 @@ describe('paying its hands (route plan part 4)', () => {
     expect(keySays(bank({ keyEnds: '6789', keyTest: false, keyBy: 'Staff Ann', keyAt: '2026-11-25T10:00:00Z', liveBy: 'Staff Ben', liveAt: '2026-11-25T11:00:00Z' }), tt)).toContain('switched on by Staff Ben on 2026-11-25 11:00: real money');
   });
 
-  it('the key is typed as a password; the live switch only for a live key nobody switched on yet', () => {
-    const typing = renderToString(<HandsBody a={bank()} t={tt} onKey={() => undefined} onLive={() => undefined} />);
-    expect(typing).toMatch(/id="partner-payout-key"[^>]*type="password"|type="password"[^>]*id="partner-payout-key"/);
-    expect(typing).not.toContain(t('tower.partner.pay.liveBtn'));
-    const waiting = renderToString(<HandsBody a={bank({ keyEnds: '6789', keyTest: false, keyBy: 'Staff Ann' })} t={tt} onKey={() => undefined} onLive={() => undefined} />);
-    expect(waiting).toContain(t('tower.partner.pay.liveBtn'));
-    const live = renderToString(<HandsBody a={bank({ keyEnds: '6789', keyTest: false, keyBy: 'Staff Ann', liveBy: 'Staff Ben', payoutTest: false })} t={tt} onKey={() => undefined} onLive={() => undefined} />);
-    expect(live).not.toContain(t('tower.partner.pay.liveBtn'));
-    expect(live).toContain(t('tower.partner.pay.liveTag'));
+  it('no key is typed and nothing is switched on here: one button into the steps, and none for whoever only reads', () => {
+    const live = { keyEnds: '6789', keyTest: false, keyBy: 'Staff Ann', liveBy: 'Staff Ben', payoutTest: false };
+    for (const a of [bank(), bank({ keyEnds: '6789', keyTest: false, keyBy: 'Staff Ann' }), bank(live)]) {
+      const html = renderToString(<HandsBody a={a} t={tt} onSteps={() => undefined} />);
+      expect(html).not.toMatch(/<input|type="password"/);
+      expect(html).toContain(t('tower.pm.toKey'));
+      expect(renderToString(<HandsBody a={a} t={tt} />)).not.toContain('<button');
+    }
+    expect(renderToString(<HandsBody a={bank(live)} t={tt} />)).toContain(t('tower.partner.pay.liveTag'));
   });
 
   it('a payout to a bank account by its last digits, and the two new waits in words', () => {

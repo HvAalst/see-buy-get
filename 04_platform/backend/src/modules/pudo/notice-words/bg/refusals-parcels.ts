@@ -28,7 +28,7 @@ export const BG_REFUSALS_PARCELS: Record<keyof typeof EN_REFUSALS_PARCELS, strin
   'refuse.parcel.parcelIsStatusExpectedOnBus': 'Състоянието на пратката е: {status}, а трябваше да е на път (On_Bus)',
   'refuse.parcel.atShopNameTheSenderPaysIn': 'В {shopName} подателят плаща в брой: приемете я като пратка с плащане в брой',
   'refuse.parcel.shopNameCanTakeNoPaymentYet': '{shopName} още не може да приема плащане, нито в брой, нито по телефона: нищо не се приема, докато не може',
-  'refuse.parcel.paymentByPhoneIsNotSet': 'Плащането по телефона не е настроено на този сървър: нищо не се приема при {partnerName}, докато не бъде настроено',
+  'refuse.parcel.paymentByPhoneIsNotSet': 'Плащанията на {partnerName} още не работят: дотогава тук не се приема нищо',
   'refuse.parcel.partnerNameHasNotSetWhatA': '{partnerName} още не е определил цената на пратка: нищо не се приема, докато не я определи',
   'refuse.parcel.theSenderPaysByPhoneFirst': 'Подателят плаща първо по телефона: поискайте плащането, после приемете пратката',
   'refuse.parcel.noPaymentForParcelIdWasAsked': 'На това гише не е поискано плащане за {parcelId}: поискайте го отново',

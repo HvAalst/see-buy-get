@@ -86,6 +86,13 @@ function aWorld(opts: { canReceivePayments?: boolean; orgReg?: string; partnerRe
 }
 
 describe('the partner connects its own Mollie account, in the Partner app', () => {
+  it('2027-01-01 — staff read that our own server is not set up for Mollie, where nobody there sees a button to connect', async () => {
+    const w = aWorld();
+    expect((await w.hub.accountView(PARTNER_BG.entityId)).collect).toEqual({ connected: false });
+    const bare = new PaymentHubService({ get: () => PARTNER_BG, amountsFor: () => ({}) } as never, undefined, undefined, undefined, new MollieConnectService(crypt, { testmode: true } as never, w.mollie.fetchImpl));
+    expect((await bare.accountView(PARTNER_BG.entityId)).collect).toEqual({ connected: false, off: true });
+  });
+
   it('through Mollie’s own sign-in, asked for refunds too, and back to the Partner app — never outside the European Union', async () => {
     const w = aWorld();
     const { url, back } = await w.connectPartner();

@@ -8834,7 +8834,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RateStaffDto"
+                "$ref": "#/components/schemas/ApproveRateDto"
               }
             }
           }
@@ -58766,6 +58766,43 @@
         "tags": [
           "PartnerLedger"
         ]
+      },
+      "delete": {
+        "operationId": "PartnerLedger.takeKeyAway",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "next",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-31 — the key taken away, at once and by one of us alone: for a key somebody may have seen. `?next=1`: only the one that waits.",
+        "tags": [
+          "PartnerLedger"
+        ]
       }
     },
     "/v1/sbg/entities/{entityId}/payment-account/live": {
@@ -58941,6 +58978,86 @@
           }
         },
         "summary": "Mollie's own sign-in, back to the Partner app; kept by the name of the member who connected it.",
+        "tags": [
+          "PartnerApp"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/payout-key": {
+      "get": {
+        "operationId": "PartnerApp.myKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayoutKeyView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerApp"
+        ]
+      },
+      "post": {
+        "operationId": "PartnerApp.putKey",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayoutKeyView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The key put in by the partner itself, so that it never travels by email or chat. One of our staff switches it on.",
+        "tags": [
+          "PartnerApp"
+        ]
+      },
+      "delete": {
+        "operationId": "PartnerApp.takeKey",
+        "parameters": [
+          {
+            "name": "next",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerPayoutKeyView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Taken away, at once: nobody is paid with it any more. `?next=1`: only the one that waits, the one in use pays on.",
         "tags": [
           "PartnerApp"
         ]
@@ -75242,6 +75359,13 @@
           },
           "confirmedAt": {
             "type": "string"
+          },
+          "agreedBy": {
+            "type": "string",
+            "description": "2027-01-01 — who agreed for the company to what the account is for, as they wrote their name."
+          },
+          "agreedAt": {
+            "type": "string"
           }
         },
         "required": [
@@ -75698,7 +75822,22 @@
           },
           "agreed": {
             "type": "boolean",
-            "description": "The company's yes: only for this money, read by us, never paid from by us."
+            "description": "The company's yes: only for this money, read by us, never paid from by us but with its own key."
+          },
+          "signedName": {
+            "type": "string",
+            "description": "2027-01-01 — the owner: \"more than a tick … write your name and phone number … timestamped\". Who agrees, as they write their name.",
+            "maxLength": 120
+          },
+          "signedPhone": {
+            "type": "string",
+            "description": "The number they sign in with: it says that it is the person who is signed in.",
+            "maxLength": 24
+          },
+          "terms": {
+            "type": "string",
+            "description": "Which wording they read, by its day.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           }
         },
         "required": [
@@ -75706,7 +75845,10 @@
           "holder",
           "number",
           "letter",
-          "agreed"
+          "agreed",
+          "signedName",
+          "signedPhone",
+          "terms"
         ]
       },
       "BankColumnsDto": {
@@ -75947,6 +76089,10 @@
           },
           "notSeen": {
             "type": "number"
+          },
+          "keyWaits": {
+            "type": "boolean",
+            "description": "2026-12-31 — a live payment key waits for somebody to switch it on."
           }
         },
         "required": [
@@ -76002,13 +76148,24 @@
           "confirmedAt": {
             "type": "string"
           },
+          "agreedBy": {
+            "type": "string",
+            "description": "2027-01-01 — who agreed for the company to what the account is for, as they wrote their name."
+          },
+          "agreedAt": {
+            "type": "string"
+          },
           "number": {
             "type": "string",
             "description": "The whole number."
           },
           "documentId": {
             "type": "string",
-            "description": "The letter of its bank, among the company’s papers."
+            "description": "The statement or letter of its bank, among the company’s papers."
+          },
+          "agreedEnds": {
+            "type": "string",
+            "description": "The last three digits of the number whoever agreed wrote: the number they sign in with."
           },
           "firstBy": {
             "type": "string",
@@ -76020,6 +76177,10 @@
           "firstMine": {
             "type": "boolean",
             "description": "…and that is whoever reads this: a different member of staff confirms."
+          },
+          "bothContacts": {
+            "type": "boolean",
+            "description": "2026-12-31 — both the first and whoever reads this look after this partner: somebody else confirms."
           },
           "alsoOf": {
             "type": "string",
@@ -76122,11 +76283,37 @@
           "history"
         ]
       },
+      "PartnerMoneyColleague": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "boolean",
+            "description": "Looks after this partner: of the two who say that its account is right, one at least does not."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "PartnerBankStaffPage": {
         "type": "object",
         "properties": {
           "account": {
             "$ref": "#/components/schemas/PartnerAccountStaffView"
+          },
+          "colleagues": {
+            "description": "Who else can be the second person. Absent where this server does not know its staff.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMoneyColleague"
+            }
+          },
+          "readerIsContact": {
+            "type": "boolean",
+            "description": "Whoever reads this looks after the partner."
           },
           "bank": {
             "$ref": "#/components/schemas/PartnerBankView"
@@ -78575,7 +78762,60 @@
           "keptFrom"
         ]
       },
+      "QuotedRateDto": {
+        "type": "object",
+        "properties": {
+          "one": {
+            "type": "string"
+          },
+          "is": {
+            "type": "number"
+          },
+          "in": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "one",
+          "is",
+          "in"
+        ]
+      },
       "RateByHandDto": {
+        "type": "object",
+        "properties": {
+          "perBase": {
+            "type": "number"
+          },
+          "quoted": {
+            "$ref": "#/components/schemas/QuotedRateDto"
+          },
+          "source": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "ApproveRateDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "RateReasonDto": {
         "type": "object",
         "properties": {
           "by": {
@@ -78584,14 +78824,6 @@
         }
       },
       "RateStaffDto": {
-        "type": "object",
-        "properties": {
-          "by": {
-            "type": "string"
-          }
-        }
-      },
-      "RateReasonDto": {
         "type": "object",
         "properties": {
           "by": {
@@ -141732,11 +141964,62 @@
           }
         }
       },
+      "PayoutKeyNextView": {
+        "type": "object",
+        "properties": {
+          "ends": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "enum": [
+              "partner",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Whoever reads this put it in: somebody else switches it on."
+          },
+          "opensHolder": {
+            "type": "string",
+            "description": "The name on the account it opens, as the provider says."
+          },
+          "opensEnds": {
+            "type": "string",
+            "description": "The last four of that account’s number."
+          },
+          "opensSame": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "type": "string",
+            "description": "Whether it is the account two of our staff confirmed."
+          }
+        },
+        "required": [
+          "ends",
+          "by",
+          "at"
+        ]
+      },
       "CollectConnectionView": {
         "type": "object",
         "properties": {
           "connected": {
             "type": "boolean"
+          },
+          "off": {
+            "type": "boolean",
+            "description": "2027-01-01 — our own server is not set up for this provider yet, so there is nothing the partner could connect."
           },
           "organizationName": {
             "type": "string",
@@ -141868,6 +142151,10 @@
             "type": "number",
             "description": "What the payout account holds, where its provider says."
           },
+          "waitingHolds": {
+            "type": "number",
+            "description": "2027-01-01 — what the account of the key that waits to be switched on holds, as the provider answers that key now. Absent where none waits, or where the provider does not answer it."
+          },
           "keyEnds": {
             "type": "string",
             "description": "The last four characters of the key kept. Absent until one is entered."
@@ -141882,6 +142169,42 @@
           },
           "keyAt": {
             "type": "string"
+          },
+          "keyFrom": {
+            "enum": [
+              "partner",
+              "staff"
+            ],
+            "type": "string",
+            "description": "2026-12-31 — put in by the partner’s own people, or by our staff."
+          },
+          "keyMine": {
+            "type": "boolean",
+            "description": "Whoever reads this put the key in: somebody else switches it on."
+          },
+          "opensHolder": {
+            "type": "string",
+            "description": "The name on the account the key opens, as the provider says."
+          },
+          "opensEnds": {
+            "type": "string",
+            "description": "The last four of that account’s number."
+          },
+          "opensSame": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "type": "string",
+            "description": "Whether it is the account two of our staff confirmed."
+          },
+          "next": {
+            "$ref": "#/components/schemas/PayoutKeyNextView"
+          },
+          "testCounts": {
+            "type": "boolean",
+            "description": "Whether test money counts here: the sandbox, or a country open to its testers only. Where it does not, nobody is paid and nothing is taken in until the account works with real money."
           },
           "liveBy": {
             "type": "string",
@@ -142154,7 +142477,8 @@
               "refused",
               "unreachable",
               "no_bank",
-              "bank_new"
+              "bank_new",
+              "no_key"
             ]
           },
           "numberMasked": {
@@ -142325,6 +142649,65 @@
         },
         "required": [
           "available"
+        ]
+      },
+      "PartnerPayoutKeyView": {
+        "type": "object",
+        "properties": {
+          "asked": {
+            "type": "boolean",
+            "description": "Whether its country pays through a provider that asks a key of the partner."
+          },
+          "provider": {
+            "enum": [
+              "stand-in",
+              "telebirr",
+              "mpesa-et",
+              "chapa",
+              "revolut",
+              "mollie"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "test",
+              "waits",
+              "live"
+            ],
+            "type": "string",
+            "description": "live: its shops and drivers are paid with it."
+          },
+          "ends": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "The colleague who put it in."
+          },
+          "byStaff": {
+            "type": "boolean",
+            "description": "Put in by SeeBuyGet staff."
+          },
+          "opensEnds": {
+            "type": "string",
+            "description": "The last four of the account it opens."
+          },
+          "nextEnds": {
+            "type": "string",
+            "description": "A newer key that waits to be switched on: its last four."
+          },
+          "publicKey": {
+            "type": "string",
+            "description": "The public half of the pair our requests are signed with: the partner pastes it where its provider asks for a public key. No secret."
+          }
+        },
+        "required": [
+          "asked"
         ]
       },
       "PartnerMemberView": {
@@ -142515,10 +142898,11 @@
           },
           "balance": {
             "type": "number",
-            "description": "What the account holds, where its provider says."
+            "description": "What the account holds, where its provider says: the one its shops and drivers are paid from once that is real money, else the one senders pay into."
           },
           "test": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Nothing but test money moves here: neither what senders pay, nor what its shops and drivers are paid."
           },
           "paidIn": {
             "type": "number"

@@ -20,11 +20,12 @@ import { InstallGuideSheet } from '../../shared/ui/InstallBar';
 import { useWideScreen } from '../../shared/useWideScreen';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { readPhone } from './api';
-import { hasBank } from './bank';
+import { hasBank, waitsOf } from './bank';
 import { isCarrier, sectionShown, sectionsOf } from './carrier';
 import type { Section } from './logic';
 import { hasMail } from './mail';
 import { BankNote, BankScreen } from './screens/BankScreen';
+import { PayoutKeyNote } from './screens/PayoutKey';
 import { CarrierHome } from './screens/CarrierHome';
 import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 import { HandsScreen } from './screens/HandsScreen';
@@ -179,6 +180,8 @@ export function App() {
           {section === 'home' && state.permit?.heldAt ? <HoldNote at={state.permit.heldAt} reason={state.permit.heldReason} office={partner.office} /> : null}
           {known && section === 'home' ? <MailNote page={state.mail} onGo={() => actions.go('mail')} t={t} /> : null}
           {known && section === 'home' ? <BankNote page={state.bank} onGo={() => actions.go('bank')} t={t} /> : null}
+          {/* 2027-01-01 — the account first, then its key: one thing asked at a time. */}
+          {known && section === 'home' && !['give', 'again'].includes(waitsOf(state.bank) ?? '') ? <PayoutKeyNote view={state.payoutKey} onGo={() => actions.go('money')} t={t} /> : null}
           {!known ? (
             <p class="cons__empty" aria-busy="true" />
           ) : section === 'hands' ? (

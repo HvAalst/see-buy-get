@@ -80,6 +80,16 @@ export class PartnerContactService {
     };
   }
 
+  /** 2027-01-01 — who else of ours keeps the money of its country: said to whoever does the first part, before they press. */
+  otherKeepersOf(entityId: string, staffKey: string | undefined): Array<{ name: string; contact?: boolean }> {
+    const country = this.entities.find(entityId)?.jurisdiction;
+    return this.staff
+      .onStaff()
+      .filter((p) => operatorKey(p.operatorId) !== staffKey && staffMay(p.roles, 'money') && reaches(p.countries, country ? [country] : []))
+      .map((p) => ({ name: p.name, ...(this.isContact(entityId, operatorKey(p.operatorId)) ? { contact: true } : {}) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   /** Staff who work in that country, by name; whoever reads is marked. */
   choicesFor(country: string | undefined, staffKey?: string): PartnerContactPerson[] {
     return this.staff
