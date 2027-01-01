@@ -74559,10 +74559,10 @@
               "why": {
                 "enum": [
                   "kept",
-                  "recovered",
-                  "time",
                   "lifted",
+                  "time",
                   "unanswered",
+                  "recovered",
                   "switchedOff"
                 ],
                 "type": "string"
@@ -74906,10 +74906,10 @@
               "why": {
                 "enum": [
                   "kept",
-                  "recovered",
-                  "time",
                   "lifted",
+                  "time",
                   "unanswered",
+                  "recovered",
                   "switchedOff"
                 ],
                 "type": "string"
@@ -132022,8 +132022,8 @@
               },
               "state": {
                 "enum": [
-                  "struck",
                   "open",
+                  "struck",
                   "dismissed"
                 ],
                 "type": "string"
