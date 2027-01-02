@@ -39,7 +39,7 @@ describe('a payment without a name, step by step', () => {
     document.body.appendChild(host);
     me = AMINA;
     s = sheet();
-    list = { items: [], waits: [], past: [] };
+    list = { items: [], waits: [], past: [], typed: [] };
     calls = [];
     refuse = null;
     onLeave = vi.fn();
@@ -60,6 +60,8 @@ describe('a payment without a name, step by step', () => {
       nameSecond: said('second', () => ({ state: 'credited', row: row({ state: 'credited' }) })),
       nameNot: said('not', () => ({ state: 'again' })),
       takeNameBack: said('takeBack', () => ({ state: 'again' })),
+      typedPictureBlob: said('picture', () => new Blob(['x'])),
+      notOnStatement: said('notThere', () => ({ told: true })),
     };
     const client = { api };
     actions = { client: () => client, refresh: vi.fn(async () => undefined) } as unknown as TowerActions;
@@ -242,6 +244,7 @@ describe('a payment without a name, step by step', () => {
       ],
       waits: [row({ id: 'pay_2', amount: 500 })],
       past: [row({ id: 'pay_3', state: 'credited', decidedAt: AT, second: BRIAN })],
+      typed: [],
     };
     await act(async () => render(<UnnamedPanel state={state()} actions={actions} />, host));
     await settle();
@@ -257,7 +260,7 @@ describe('a payment without a name, step by step', () => {
   });
 
   it('the page of a company in another country leaves it out', async () => {
-    list = { items: [{ id: 'pay_1', amount: 2000, currency: 'KES', at: AT, because: 'noReference' }], waits: [], past: [] };
+    list = { items: [{ id: 'pay_1', amount: 2000, currency: 'KES', at: AT, because: 'noReference' }], waits: [], past: [], typed: [] };
     const ke = { entityId: 'sbg-ke', name: 'SeeBuyGet Kenya', kind: 'sister' as const, currency: 'KES' };
     const et = { entityId: 'sbg-et', name: 'SeeBuyGet Ethiopia', kind: 'sister' as const, currency: 'ETB' };
     const at = async (company: typeof ke) => {
@@ -266,6 +269,81 @@ describe('a payment without a name, step by step', () => {
       return host.querySelectorAll('[data-open]').length;
     };
     expect([await at(ke), await at(et)]).toEqual([1, 0]);
+  });
+
+  it('they typed its number in their own app: they stand first, how we know is chosen, and one of us credits it', async () => {
+    s = sheet({ likely: [amani({ typedAt: AT })] });
+    await draw();
+    await next();
+    expect(text()).toContain(t('tower.nm.p.typed', { day: stampDay(AT) }));
+    await choose('Duka la Amani');
+    await next();
+    expect(host.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toContain(t('tower.nm.how.own'));
+    await next();
+    await press(button('tower.nm.do.credit'));
+    expect(sent('name')).toEqual(['name', 'pay_1', { kind: 'agent', payee: 'did:amani', proof: 'own', by: AMINA }]);
+  });
+
+  it('a shop found its own: who it was says so. A number nobody paid with opens the statement, at what they asked to pay', async () => {
+    const open = vi.fn();
+    list = {
+      items: [{ id: 'pay_1', amount: 2000, currency: 'KES', at: AT, because: 'noReference', typedBy: ['Duka la Amani', 'Duka la Njeri'] }],
+      waits: [],
+      past: [row({ id: 'pay_4', state: 'credited', proof: 'own', because: [], why: undefined, by: 'Duka la Amani' })],
+      typed: [
+        { who: 'agent~did:amani', kind: 'agent', name: 'Duka la Amani', receipt: 'QX7', at: AT, currency: 'KES', fundingId: 'fnd_7', askedAmount: 2000 },
+        { who: 'vendor~ven_hana', kind: 'vendor', name: 'Hana Fashion', receipt: 'QX8', at: AT, currency: 'KES' },
+      ],
+    };
+    await act(async () => render(<UnnamedPanel state={{ ...state(), funding: [{ fundingId: 'fnd_7' }] } as unknown as TowerState} actions={actions} onStatement={open} />, host));
+    await settle();
+    expect(text()).toContain(t('tower.nm.typedBy', { names: 'Duka la Amani, Duka la Njeri' }));
+    expect(text()).toContain(t('tower.nm.typed.noRequest'));
+    expect(host.querySelectorAll('[data-statement]')).toHaveLength(1);
+    await press(host.querySelector('[data-statement="fnd_7"]'));
+    expect(open).toHaveBeenCalledWith('fnd_7');
+    await press(pastLink(host, t('tower.nm.past')));
+    expect(document.body.textContent).toContain(t('tower.nm.by.own', { name: 'Duka la Amani', day: stampDay(AT) }));
+  });
+
+  it('the picture they sent stands beside how we know, through their own door, with what it is worth', async () => {
+    s = sheet({ likely: [amani({ typedAt: AT, picture: 'med_1' })] });
+    await draw();
+    await next();
+    await choose('Duka la Amani');
+    expect(sent('picture')).toBeUndefined();
+    await next();
+    expect(sent('picture')).toEqual(['picture', 'agent~did:amani', 'med_1', 'thumb']);
+    expect(text()).toContain(t('tower.nm.pic.note'));
+
+    await act(async () => render(null, host));
+    calls = [];
+    me = BRIAN;
+    s = sheet({ likely: [], ask: row({ to: { ...asked(), kind: 'vendor', id: 'ven_hana' }, picture: 'med_2' }) });
+    await draw();
+    expect(sent('picture')).toEqual(['picture', 'vendor~ven_hana', 'med_2', 'thumb']);
+    expect(button('tower.nm.call.store')).not.toBeUndefined();
+  });
+
+  it('it is not on the statement: what was found is chosen, what they hear is said first, and a refusal keeps it there', async () => {
+    list = { items: [], waits: [], past: [], typed: [{ who: 'vendor~ven_hana', kind: 'vendor', name: 'Hana Fashion', receipt: 'QX8', at: AT, currency: 'KES', picture: 'med_3' }] };
+    await act(async () => render(<UnnamedPanel state={state()} actions={actions} />, host));
+    await settle();
+    expect(text()).toContain(t('tower.nm.kind.vendor'));
+    expect(sent('picture')).toEqual(['picture', 'vendor~ven_hana', 'med_3', 'thumb']);
+    expect(button('tower.nm.nf.do')).toBeUndefined();
+    await press(button('tower.nm.nf.open'));
+    expect(button('tower.nm.nf.do')).toBeUndefined();
+    await choose(t('tower.nm.nf.elsewhere'));
+    expect(text()).toContain(t('tower.nm.nf.whatElse', { name: 'Hana Fashion', receipt: 'QX8' }));
+    refuse = 'It came in meanwhile.';
+    await press(button('tower.nm.nf.do'));
+    expect(text()).toContain('It came in meanwhile.');
+    refuse = null;
+    await press(button('tower.nm.nf.do'));
+    expect(calls.filter(([x]) => x === 'notThere')[1]).toEqual(['notThere', 'vendor~ven_hana', { receipt: 'QX8', why: 'elsewhere', by: AMINA }]);
+    expect(text()).toContain(t('tower.nm.nf.done', { name: 'Hana Fashion' }));
+    expect(host.querySelector('[data-typed-one]')).toBeNull();
   });
 
   it('nothing without a name, nothing waiting and nothing named: nothing stands there', async () => {

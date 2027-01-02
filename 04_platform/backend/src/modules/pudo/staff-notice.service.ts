@@ -161,6 +161,14 @@ const NEWCOMER_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   in: ['staffNotice.newcomerIn.title', 'staffNotice.newcomerIn.body'],
 };
 
+/** What became of somebody they asked a second person about: who asked to join, or (2027-01-02) who asked for their account to be moved. */
+const JOINED_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
+  in: ['staffNotice.joinIn.title', 'staffNotice.joinIn.body'],
+  back: ['staffNotice.joinBack.title', 'staffNotice.joinBack.body'],
+  moved: ['staffNotice.moveDone.title', 'staffNotice.moveDone.body'],
+  not: ['staffNotice.moveNot.title', 'staffNotice.moveNot.body'],
+};
+
 /** 2027-01-01 — what became of a payment they asked a second person about, or had put a name to. */
 const NAMED_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   credited: ['staffNotice.namedCredited.title', 'staffNotice.namedCredited.body'],
@@ -739,8 +747,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     }
     // 2027-01-01 — who they asked to let in though something was not the same. Who it is stands on the page it opens.
     if (i.group === 'joined') {
-      const [title, text] = i.says === 'back' ? (['staffNotice.joinBack.title', 'staffNotice.joinBack.body'] as const) : (['staffNotice.joinIn.title', 'staffNotice.joinIn.body'] as const);
-      return this.tell(key, ownTag(i), said(title), said(text), i.screen);
+      const [title, text] = JOINED_WORDS[i.says ?? ''] ?? JOINED_WORDS.in;
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens);
     }
     // 2027-01-01 — a payment they named. Whose it is, and how much, stands on the page it opens.
     if (i.group === 'named') {

@@ -47,6 +47,8 @@ import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
 import { LICENCE_GRACE_DAYS } from './shop-licence';
 import { RO_REACH_KM } from './telemetry.types';
 import { HAND_KEEP_MONTHS } from './hand-credit.types';
+import { MOVE_KEEP_MONTHS } from './account-move.types';
+import { OWN_LOOK_DAYS } from './own-receipt.types';
 import { JOIN_KEEP_MONTHS } from './join-desk.types';
 import { ANSWER_WITHIN, LOOK_AGAIN_MOST, STOP_KEEP_MONTHS } from './stop-desk.types';
 import { STORE_SELLING } from './training-content/store-selling.def';
@@ -159,7 +161,9 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(privacy).toContain(`kept for ${KEEP_MONTHS} months after it is over`);
     expect(privacy).toContain(`**When staff stopped a shop, a sort hub, a driver or a fleet.** ${STOP_KEEP_MONTHS} months after the stop is over; photos sent with an answer ${RETENTION_DAYS['dispute-evidence']} days after it.`);
     expect(privacy).toContain(`**When somebody was let in though their papers were not as told.** What it was, why, and who decided: ${JOIN_KEEP_MONTHS} months.`);
+    expect(privacy).toContain(`**When somebody asked staff to move your account to another number.** How they were checked, and who decided: ${MOVE_KEEP_MONTHS} months after the request is over`);
     expect(privacy).toContain(`**When staff found out whose a payment was.** What they wrote down about how they knew: ${HAND_KEEP_MONTHS} months.`);
+    expect(privacy).toContain(`**The number on your receipt, typed in the Shop app or the Store app, and a picture sent with it.** ${OWN_LOOK_DAYS} days at most, while SeeBuyGet looks for that payment.`);
     expect(privacy).toContain(`within ${RO_REACH_KM} kilometres of it are all kept`);
     expect(privacy).toContain(`A closure is deleted ${CLOSURE_KEPT_DAYS} days after it ended`);
     expect(privacy).toContain(`is kept by SeeBuyGet for ${BEGUN_KEEP_MS / DAY} days after it was last changed`);

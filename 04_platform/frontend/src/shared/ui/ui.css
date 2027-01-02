@@ -5017,6 +5017,64 @@ a.btn {
   cursor: pointer;
 }
 
+/* 2027-01-01 — where the number stands on a receipt, shown: the message as it comes, its number in a frame, and the words under it. */
+.rcpt {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+}
+.rcpt__msg {
+  margin: 0;
+  color: var(--tx2);
+  line-height: 1.7;
+}
+.rcpt__no {
+  padding: 2px 6px;
+  border: 2px solid var(--tx);
+  border-radius: 6px;
+  color: var(--tx);
+  font-weight: 700;
+}
+.rcpt__this {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--tx);
+  font-weight: 600;
+}
+
+/* 2027-01-02 — the picture they sent with it: the top of it, wide enough to know it by, and the whole of it with a tap. */
+.rcpt__one {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.rcpt__shot {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+  overflow: hidden;
+  cursor: pointer;
+}
+.rcpt__img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  object-position: top;
+}
+.rcpt__img--large {
+  height: auto;
+  object-fit: contain;
+}
+
 .photos__thumb--sm {
   width: 48px;
   height: 48px;

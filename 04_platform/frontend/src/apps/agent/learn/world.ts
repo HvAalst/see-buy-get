@@ -129,6 +129,8 @@ export function shopWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     if (method === 'POST') {
       if (at === '/v1/sbg/media') return { status: 201, data: { mediaId: 'practice-photo' } };
       if (at.endsWith('/ping')) return { data: {} };
+      // No payment came in a practice round, so none is looked for.
+      if (/\/receipts(\/forget|\/picture)?$/.test(at)) return refuse(409, 'INVALID_STATE', t('learn.practice.notPart'));
       const intake = /^\/v1\/sbg\/parcels\/([^/]+)\/intake$/.exec(at);
       if (intake && intake[1].toUpperCase() === BOOKED_HERE) {
         takenIn.add(BOOKED_HERE);

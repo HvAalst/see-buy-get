@@ -22,6 +22,7 @@ import { TrainingService } from './training.service';
 import { WorkDaysService } from './work-days.service';
 import { RatingReviewService } from './rating-review.service';
 import { JoinDeskService } from './join-desk.service';
+import { OwnReceiptService } from './own-receipt.service';
 import { StopDeskService } from './stop-desk.service';
 import { SellerService } from './seller.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
@@ -119,6 +120,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     // 2027-01-01 — what was said and decided when one of us stopped it.
     @Optional() private readonly stopDesk?: StopDeskService,
     @Optional() private readonly joinDesk?: JoinDeskService,
+    // 2027-01-02 — the numbers it typed from its receipts, and the pictures with them.
+    @Optional() private readonly ownReceipts?: OwnReceiptService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -263,6 +266,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'driver') this.stopDesk?.forget('driver', did);
       else if (role.role === 'fleet_manager') this.stopDesk?.forget('fleet', did);
       if (storeId) this.sellers?.forget(storeId);
+      if (storeId) this.ownReceipts?.forgetPayer({ kind: 'vendor', id: storeId });
+      else if (role.role === 'agent') this.ownReceipts?.forgetPayer({ kind: 'agent', id: did });
       this.payoutNumbers.forget(did);
       this.payouts?.forgetRunOutcomes(did);
       this.training?.forget(did);
@@ -270,6 +275,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     }
     // A fleet's office learns under the person's own name.
     this.training?.forget(personDid);
+    // 2027-01-02 — what was asked about it (to move it to another number), and how whoever asked was checked.
+    this.moves.forgetPerson(personDid);
     this.parcels.forgetPerson(phoneHash, personDid, address);
     this.businesses.forgetPerson(personDid, phoneHash, now);
     this.begun?.forgetPerson(personDid);

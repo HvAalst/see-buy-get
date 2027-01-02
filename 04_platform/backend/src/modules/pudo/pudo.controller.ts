@@ -256,6 +256,7 @@ import { AcceptParcelDto, CounterPaymentDto, BookFreightDto, OpenConsignmentDto,
 import { CarrierInviteService } from './carrier-invite.service';
 import { PartnerContactService } from './partner-contact.service';
 import { SaleService } from './sale.service';
+import { OwnReceiptService } from './own-receipt.service';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -603,6 +604,8 @@ export class SbgController {
     @Optional() private readonly driverInvites?: DriverInviteService,
     // 2026-12-30 — the page of somebody who sells in a chat (sale.service.ts).
     @Optional() private readonly sales?: SaleService,
+    // 2027-01-01 — the numbers a shop or a store typed from its receipts (own-receipt.service.ts).
+    @Optional() private readonly ownReceipts?: OwnReceiptService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -4682,6 +4685,8 @@ export class SbgController {
       terms: this.entities.topUpFeeFor(this.agents.entityIdOf(this.agents.get(did)), 0),
       // 2026-12-14 — whether the sheet asks for a phone: false where the money goes through a payment page.
       needsPhone: this.funding.payerNeedsPhone('agent', did),
+      // 2027-01-01 — the numbers it typed from its receipts that are not in the wallet yet, and what became of each.
+      receipts: this.ownReceipts?.of({ kind: 'agent', id: did }) ?? [],
     };
   }
 
@@ -6641,6 +6646,8 @@ export class SbgController {
       needsPhone: this.funding.payerNeedsPhone('vendor', id),
       // 2026-12-23 — and whether it asks the address its invoices carry, before the first payment in.
       needsAddress: this.storeInvoices?.addressNeeded(id) ?? false,
+      // 2027-01-02 — the numbers it typed from its receipts that are not on its balance yet, and what became of each.
+      receipts: this.ownReceipts?.of({ kind: 'vendor', id }) ?? [],
     };
   }
 

@@ -227,6 +227,23 @@ export function useOpenJoiningFromLink<S extends string>(offered: readonly S[], 
 }
 
 /**
+ * 2027-01-02 — A NOTICE ABOUT AN ACCOUNT SOMEBODY WANTS MOVED OPENS ITS STEPS: `?go=accountmoves&moving=<request>` opens Account moves at that
+ * one. Only for somebody offered that screen; anybody else is left where they are.
+ */
+export function useOpenMovingFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (moveId: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('accountmoves' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('moving', (moveId) => {
+      latest.current.open(moveId);
+      latest.current.go('accountmoves' as S);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2027-01-01 — A NOTICE ABOUT A PAYMENT WITHOUT A NAME OPENS ITS STEPS (whose it is, or the second person): `?go=money&naming=<payment>` opens
  * Money at that one. Only for somebody offered Money; anybody else is left where they are.
  */

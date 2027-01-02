@@ -56,7 +56,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
       },
       credit: (did, c) => {
         const entry = this.gate.topUp(did, c.gross, c.reference, c.fee);
-        this.tellShop(did, c.gross, entry.currency, 'in');
+        this.tellShop(did, c.gross, entry.currency, 'in', this.gate.topUpFeeOf(did, entry.entryId));
         return { entryId: entry.entryId ?? '' };
       },
       reverse: (did, c) => {
@@ -73,7 +73,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
       },
       credit: (vendorId, c) => {
         const done = this.vendors.topUpConfirmed(vendorId, c.gross, c.reference, c.fee);
-        this.tellStore(vendorId, 'balance_topped_up', c, done.vendor.balance);
+        this.tellStore(vendorId, 'balance_topped_up', c, done.vendor.balance, this.vendors.topUpFeeOf(vendorId, done.entryId));
         return { entryId: done.entryId };
       },
       reverse: (vendorId, c) => {
@@ -109,13 +109,19 @@ export class FundingPayerRegistrar implements OnModuleInit {
    * Kept SHORT on purpose: this is read on a lock screen, which is the lesson the papers notifications
    * cost us (164 characters down to 95). Failures are swallowed — a notification that will not send must
    * never undo a payment that did arrive.
+   *
+   * 2027-01-02 — WHERE THERE WAS A FEE, WHAT LANDED STANDS FIRST, and what they paid and the fee behind it: "KES 700 is in your wallet" was
+   * not so where 20 of it was the fee, and whoever looked found 680.
    */
-  private tellShop(did: string, amount: number, currency: string | undefined, direction: 'in' | 'back' | 'notTheirs'): void {
-    const text = `${currency ?? ''} ${amount.toFixed(2)}`.trim();
-    const sum = currency ? money(text, amount, currency) : number(text, amount, 2);
+  private tellShop(did: string, amount: number, currency: string | undefined, direction: 'in' | 'back' | 'notTheirs', ourFee = 0): void {
+    const write = (v: number) => {
+      const text = `${currency ?? ''} ${v.toFixed(2)}`.trim();
+      return currency ? money(text, v, currency) : number(text, v, 2);
+    };
+    const sum = write(amount);
     const payload =
       direction === 'in'
-        ? noticeOf(said('fundingPayers.shopIn.title'), said('fundingPayers.shopIn.body', { amount: sum }))
+        ? noticeOf(said('fundingPayers.shopIn.title'), ourFee > 0 ? said('fundingPayers.shopIn.fee', { lands: write(amount - ourFee), amount: sum, fee: write(ourFee) }) : said('fundingPayers.shopIn.body', { amount: sum }))
         : noticeOf(said('fundingPayers.shopBack.title'), said(direction === 'back' ? 'fundingPayers.shopBack.body' : 'fundingPayers.notTheirs.body', { amount: sum }));
     void this.notifications
       ?.notify(did, { kind: 'money_in', ...payload, link: '/', tag: `money_in:${did}`, data: {} })
@@ -135,7 +141,7 @@ export class FundingPayerRegistrar implements OnModuleInit {
    *
    * Neither failure may undo a payment that arrived: the money is real whatever our messaging does.
    */
-  private tellStore(vendorId: string, event: string, c: { gross: number; reference: string; notTheirs?: boolean }, balance: number | null | undefined): void {
+  private tellStore(vendorId: string, event: string, c: { gross: number; reference: string; notTheirs?: boolean }, balance: number | null | undefined, ourFee = 0): void {
     try {
       this.vendors.notify(vendorId, event, { amount: c.gross, providerRef: c.reference, balance: balance ?? null });
     } catch {
@@ -144,12 +150,13 @@ export class FundingPayerRegistrar implements OnModuleInit {
     // Keyed to the store's DID, which is what its own token acts as — the same inbox its app reads.
     const did = this.vendors.get(vendorId).did;
     if (!did) return;
-    // 2026-11-27 — a sum in the store's own currency, written the reader's way where it is known (the English as before).
+    // 2026-11-27 — a sum in the store's own currency, written the reader's way where it is known. 2027-01-02: in English too, where it stood bare.
     const cur = this.vendors.currencyOf(this.vendors.get(vendorId));
-    const sum = cur ? money(c.gross.toFixed(2), c.gross, cur) : number(c.gross.toFixed(2), c.gross, 2);
+    const write = (v: number) => (cur ? money(`${cur} ${v.toFixed(2)}`, v, cur) : number(v.toFixed(2), v, 2));
+    const sum = write(c.gross);
     const payload =
       event === 'balance_topped_up'
-        ? noticeOf(said('fundingPayers.storeIn.title'), said('fundingPayers.storeIn.body', { amount: sum }))
+        ? noticeOf(said('fundingPayers.storeIn.title'), ourFee > 0 ? said('fundingPayers.storeIn.fee', { lands: write(c.gross - ourFee), amount: sum, fee: write(ourFee) }) : said('fundingPayers.storeIn.body', { amount: sum }))
         : noticeOf(said('fundingPayers.storeBack.title'), said(c.notTheirs ? 'fundingPayers.notTheirs.body' : 'fundingPayers.storeBack.body', { amount: sum }));
     void this.notifications
       ?.notify(did, { kind: 'money_in', ...payload, link: '/', tag: `money_in:${did}`, data: {} })

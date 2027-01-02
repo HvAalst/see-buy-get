@@ -152,13 +152,18 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Je betaling is binnen',
   'fundingPayers.shopIn.body': '{amount} staat in je portemonnee. Je kunt weer scannen.',
+  'fundingPayers.shopIn.fee': '{lands} staat in je portemonnee. Je betaalde {amount}, en de opwaarderingskosten zijn {fee}.',
   'fundingPayers.shopBack.title': 'Een betaling is teruggedraaid',
   'fundingPayers.shopBack.body': '{amount} is teruggestort door de betaalprovider.',
   'fundingPayers.notTheirs.body': '{amount} stond per vergissing bij jou: iemand anders had dit betaald. Aan wat je zelf betaalde is niets veranderd.',
   'fundingPayers.storeIn.title': 'Je betaling is binnen',
   'fundingPayers.storeIn.body': '{amount} staat op je saldo. Labels zijn gedeblokkeerd.',
+  'fundingPayers.storeIn.fee': '{lands} staat op je saldo. Je betaalde {amount}, en de opwaarderingskosten zijn {fee}.',
   'fundingPayers.storeBack.title': 'Een betaling is teruggedraaid',
   'fundingPayers.storeBack.body': '{amount} is teruggestort door de betaalprovider.',
+  'ownReceipt.notFound.title': 'We hebben uw betaling gezocht',
+  'ownReceipt.notFound.body': 'Nummer {receipt} staat niet op ons afschrift. Open de app om te zien wat u kunt doen.',
+  'ownReceipt.notFound.elsewhere': 'Betaling {receipt} ging naar een ander nummer, niet naar het onze. Vraag de dienst waarmee u betaalde vandaag nog om het terug te halen.',
 
   // receiver-mail-bounce.service.ts
   'receiverMailBounce.load.title': 'De code-e-mail voor {code} is niet aangekomen',

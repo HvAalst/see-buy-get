@@ -113,6 +113,11 @@ describe('money credited on our word', () => {
       shop.formerNames = [{ name: 'Old Market Stall', until: new Date().toISOString() }];
       expect(desk.find(u.id, 'old market', reader)).toEqual([expect.objectContaining({ name: 'Sarah & Sons', formerly: 'Old Market Stall' })]);
       delete shop.formerNames;
+      // One from before its country was written on its record is found where we began.
+      const old = SHOPS[0] as { country?: string };
+      delete old.country;
+      expect(desk.find(u.id, 'mama', reader)).toEqual([expect.objectContaining({ name: 'Mama Sarah Shop', country: 'KE' })]);
+      old.country = 'KE';
       expect(desk.find(u.id, 'sarah', { ...reader, revocationKey: 'operator:op-zara', staffCountries: ['ZM'] } as IntrospectionResult)).toEqual([]);
     });
   });

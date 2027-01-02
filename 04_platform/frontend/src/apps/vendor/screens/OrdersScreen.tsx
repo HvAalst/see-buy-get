@@ -25,12 +25,16 @@ import { CallOffBlock } from './CallOff';
 import { MoveBlock } from './MoveOrder';
 import { BringsBackLine, SwitchToShopSheet } from './BringsBack';
 import { BuyerReturns } from './BuyerReturns';
+import { PaidNotHere, ReceiptRows, ReceiptSheet } from '../../../shared/ReceiptSheet';
 
 export interface OrdersScreenProps {
   state: VendorState;
   actions: VendorActions;
   /** The signed-in client: a damage claim report is read, taken and handed on from the order it is about. */
   client?: SbgClient | null;
+  /** 2027-01-02 — the number on a receipt, asked for by the notice about it (`?go=receipt`): opened once, then let go. */
+  receiptAsk?: number | null;
+  onReceiptShown?: () => void;
 }
 
 /**
@@ -108,9 +112,18 @@ export function SentAsFreight({ state, actions, client = null }: Pick<OrdersScre
   );
 }
 
-export function OrdersScreen({ state, actions, client = null }: OrdersScreenProps) {
+export function OrdersScreen({ state, actions, client = null, receiptAsk, onReceiptShown }: OrdersScreenProps) {
   const t = useT();
   const [topupOpen, setTopupOpen] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  // A store where we only match keeps no till with us: there is nothing to pay in, so nothing to look for.
+  const payer = state.vendor && state.vendor.balance !== null ? ({ kind: 'vendor', id: state.vendor.vendorId } as const) : null;
+  useEffect(() => {
+    if (receiptAsk == null) return;
+    setReceiptOpen(true);
+    onReceiptShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiptAsk]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchText, setSearchText] = useState(state.orderQuery.q);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -291,6 +304,12 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
           }
         />
       )}
+      {/* 2027-01-02 — a number they typed from their receipt whose payment is not in the balance: what became of it, under the balance itself. */}
+      {payer && state.receipts.length ? (
+        <div class="rows">
+          <ReceiptRows receipts={state.receipts} kind="vendor" onOpen={() => setReceiptOpen(true)} />
+        </div>
+      ) : null}
 
       {state.checkouts.length ? (
         <Card title={t('vendor.waitingToShip')} aside={<span class="row__count">{state.checkouts.length}</span>}>
@@ -424,7 +443,31 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
       </SelectionBar>
 
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} query={q} points={state.points} onApply={(patch) => { actions.queryOrders(patch); setFilterOpen(false); }} onClearAll={() => { resetAll(); setFilterOpen(false); }} />
-      <TopUpSheet open={topupOpen} onClose={() => setTopupOpen(false)} state={state} actions={actions} />
+      <TopUpSheet
+        open={topupOpen}
+        onClose={() => setTopupOpen(false)}
+        state={state}
+        actions={actions}
+        onReceipt={
+          payer
+            ? () => {
+                setTopupOpen(false);
+                setReceiptOpen(true);
+              }
+            : undefined
+        }
+      />
+      <ReceiptSheet
+        open={receiptOpen}
+        onClose={() => setReceiptOpen(false)}
+        sbg={client}
+        payer={payer}
+        currency={state.vendor?.currency}
+        receipts={state.receipts}
+        onReceipts={actions.keepReceipts}
+        onArrived={() => void actions.refresh()}
+        address={state.topUpNeedsAddress ? { label: t('vendor.topup.address'), hint: t('vendor.topup.addressHint'), keep: actions.saveAddress } : undefined}
+      />
       <OrderSheet state={state} actions={actions} client={client} />
     </div>
   );
@@ -568,7 +611,7 @@ function FilterSheet({ open, onClose, query, points, onApply, onClearAll }: { op
  * with a request waiting it shows the reference and the rail's own words, because there is nothing else
  * to do; with none it asks for an amount.
  */
-export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions }) {
+export function TopUpSheet({ open, onClose, state, actions, onReceipt }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions; onReceipt?: () => void }) {
   const t = useT();
   const [amount, setAmount] = useState('100');
   const [phone, setPhone] = useState('');
@@ -611,6 +654,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
         <Button variant="outline" chevron={false} busy={state.refreshing} onClick={() => void actions.refresh()}>
           {t('vendor.topup.check')}
         </Button>
+        {waiting.checking ? null : <PaidNotHere byPhone={state.topUpNeedsPhone} onReceipt={onReceipt} />}
         <Button variant="link" icon="close" onClick={onClose}>
           {t('vendor.topup.notNow')}
         </Button>
@@ -655,6 +699,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
       <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0) || (state.topUpNeedsAddress && !address.trim())} onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined, (state.topUpNeedsAddress && address.trim()) || undefined)}>
         {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'vendor.topup.askPush' : 'vendor.topup.ask', { amount: money(value, state.vendor?.currency) }) : t('vendor.topup.addMoney')}
       </Button>
+      <PaidNotHere byPhone={state.topUpNeedsPhone} onReceipt={onReceipt} />
       <Button variant="link" icon="close" onClick={onClose}>
         {t('vendor.topup.notNow')}
       </Button>

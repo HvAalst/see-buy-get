@@ -19,7 +19,7 @@ import { FieldEncryption } from '../../foundation/data-firewall/field-encryption
 import { ibanProblem, isBic, maskIban, normaliseIban } from '../../foundation/payouts/iban';
 import { payeeKindIn, type PayeeAccount } from '../../foundation/payment-hub/hub.types';
 import { NETWORK_JURISDICTION } from './pudo.config';
-import { normalizePhone } from '../../foundation/identity/phone';
+import { hashPhone, normalizePhone } from '../../foundation/identity/phone';
 import { AgentService } from './agent.service';
 import { PartnerLedgerService } from './partner-ledger.service';
 import type { NumberWay } from './payout-number.types';
@@ -410,6 +410,16 @@ export class PayoutNumberService implements OnModuleInit {
   /** When it was last asked where this company's money goes: what the company reads beside the name. */
   askedAt(payeeId: string, owedByEntityId: string): string | undefined {
     return this.asked.get(`${payeeId}|${owedByEntityId}`);
+  }
+
+  /**
+   * 2027-01-02 — HOW THE NUMBER AND THE ACCOUNT THIS PAYEE IS PAID ON END, for the questions only an account's holder knows (move-questions.service.ts):
+   * held against what they say, never shown. Not the number they sign in with: whoever asks for that account knows it.
+   */
+  endsOf(payeeId: string, signInHash: string): string[] {
+    const phone = this.numbers.get(payeeId)?.msisdn;
+    const bank = this.banks.get(payeeId)?.masked;
+    return [...(phone && hashPhone(`+${phone}`) !== signInHash ? [phone.slice(-4)] : []), ...(bank ? [bank.slice(-4)] : [])];
   }
 
   /** 4e — when this payee's payout number was CHANGED (a first number is not a change): what the money checks read. */

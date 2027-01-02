@@ -1,20 +1,36 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes, randomInt } from 'crypto';
+import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { holdsEvery } from '../../foundation/auth/staff-countries';
+import { staffMay } from '../../foundation/auth/staff-roles';
 import { COUNTRY_CATALOGUE } from '../../foundation/countries/catalogue';
 import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
 import { EntityService } from '../../foundation/entity/entity.service';
+import { OperatorAccountService, operatorKey, staffIdOf } from '../../foundation/entity/operator-account.service';
+import { sameSigner } from '../../foundation/entity/same-person';
 import { refused } from './notice-words/refuse';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AccountRecoveryService } from './account-recovery.service';
 import {
   MOVE_ASKS_PER_DAY,
+  MOVE_KEEP_MONTHS,
   MOVE_LAPSES_AFTER_DAYS,
+  MOVE_RIGHT_WITHOUT_CARD,
+  MOVE_WHY_LEAST,
+  MOVE_WRONG_MOST,
   MoveAccount,
   MoveAgainstMe,
   MoveAsked,
+  MoveCallSaid,
+  MoveCardSeen,
+  MoveChecks,
+  MoveDiffers,
+  MoveFile,
   MoveIdAnswer,
   MoveList,
+  MoveQuestion,
+  MoveReach,
   MoveRow,
   MoveState,
   MoveStatus,
@@ -24,13 +40,17 @@ import { AgentService } from './agent.service';
 import { ContactCardService } from './contact-card.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
+import { MoveQuestionsService } from './move-questions.service';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import type { Person } from './person.types';
 import { said } from './notice-words/say';
 import { refuseBsn } from './id-numbers';
+import { StaffReadService } from './staff-reads.service';
 
 const DAY_MS = 86_400_000;
+/** Whoever passed a request on is told what became of it for this long. */
+const TOLD_FOR_MS = 7 * DAY_MS;
 /** Letters and digits nobody mistakes for one another when one person reads them to another over a telephone. */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -38,6 +58,13 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export interface StaffMember {
   name: string;
   key: string;
+}
+
+/** Who found something, and when. */
+interface Found {
+  by: string;
+  byKey: string;
+  at: string;
 }
 
 /** What is kept of a request. Never a whole phone number: keys, last digits, and the new number in the vault. */
@@ -52,14 +79,20 @@ interface StoredMove {
   personDid?: string;
   newPhoneHash: string;
   newEnds: string;
-  /** The new number itself, for the move. Blanked the moment the request is over. */
+  /** The new number itself, for the move, and the old one as they typed it, to call it. Blanked the moment the request is over. */
   newVaultRef: string;
   nationalId?: MoveIdAnswer;
   note?: string;
   state: MoveState;
-  checked?: { by: string; byKey: string; at: string; what: string };
-  decided?: { by: string; at: string; reason?: string };
-  stoppedBy?: 'holder' | 'pin';
+  /** 2027-01-02 — what was found as they were checked, each by whom and when. What they answered, and the number on their card, are never sent. */
+  called?: Found & { said: MoveCallSaid };
+  card?: Found & { seen: MoveCardSeen; sameName?: boolean; sameNumber?: boolean };
+  answers?: Array<Found & { question: MoveQuestion; right: boolean }>;
+  /** Who opened the new number to call it, and when last. */
+  newCalled?: Record<string, string>;
+  checked?: Found & { what?: string; differs?: MoveDiffers[] };
+  decided?: { by: string; byKey?: string; at: string; reason?: string };
+  stoppedBy?: 'holder' | 'pin' | 'call';
   /** The country the old number is in: whose support contact the asker is given. */
   country?: string;
 }
@@ -90,8 +123,11 @@ export class AccountMoveService {
     private readonly drivers: DriverService,
     private readonly agents: AgentService,
     private readonly managers: FleetManagerService,
+    private readonly questions: MoveQuestionsService,
     @Optional() private readonly entities?: EntityService,
     @Optional() private readonly contacts?: ContactCardService,
+    @Optional() private readonly staff?: OperatorAccountService,
+    @Optional() private readonly reads?: StaffReadService,
   ) {}
 
   /* ------------------------------------------------------------------ the person asks -- */
@@ -140,7 +176,7 @@ export class AccountMoveService {
       ...(person ? { personDid: person.personDid } : {}),
       newPhoneHash,
       newEnds: endsOf(input.newPhone),
-      newVaultRef: this.vault.store({ fullName: '', phone: normalizePhone(input.newPhone) }).vaultRef,
+      newVaultRef: this.vault.store({ fullName: '', phone: normalizePhone(input.newPhone), oldPhone: normalizePhone(input.oldPhone) }).vaultRef,
       ...(person ? this.idAnswer(person, input.nationalId) : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, 280) } : {}),
       state: 'asked',
@@ -223,19 +259,101 @@ export class AccountMoveService {
     });
   }
 
+  /** …and what became of one somebody passed on, to them, once: moved, or not. Not where they decided it themselves. */
+  answers(now: number = Date.now()): Array<{ moveId: string; at: string; became: 'moved' | 'not'; staffId: string }> {
+    return [...this.moves.values()].flatMap((m) => {
+      const staffId = m.checked && m.decided && m.decided.byKey !== m.checked.byKey && now - Date.parse(m.decided.at) < TOLD_FOR_MS ? staffIdOf(m.checked.byKey) : undefined;
+      return staffId && m.decided ? [{ moveId: m.moveId, at: m.decided.at, became: m.state === 'moved' ? ('moved' as const) : ('not' as const), staffId }] : [];
+    });
+  }
+
+  /* ---------------------------------------------------- what is found, step by step (2027-01-02) -- */
+
+  /** ONE OF THE TWO NUMBERS, for one of us to call it on: opened when it is pressed, while the request is open, and noted. */
+  reach(moveId: string, which: 'old' | 'new', staff: StaffMember, actor: IntrospectionResult | undefined, now: number = Date.now()): MoveReach {
+    const move = this.openOne(moveId, now);
+    const held = this.vault.reveal(move.newVaultRef, { purpose: 'account-move', requesterDid: `staff:${staff.key}` });
+    const phone = which === 'old' ? held.oldPhone : held.phone;
+    if (typeof phone !== 'string' || !phone) return { held: false };
+    this.reads?.note(actor, 'GET sbg/account-moves/:moveId/reach', `the ${which} number of ${move.reference}`, now, move.country ? [move.country] : undefined);
+    if (which === 'new') {
+      move.newCalled = { ...move.newCalled, [staff.key]: new Date(now).toISOString() };
+      this.moves.set(move.moveId, move);
+    }
+    return { held: true, phone };
+  }
+
+  /** THEIR FILE, for one of us to hold what they show and say against: while the request is open, and noted in the name of whoever opens it. */
+  file(moveId: string, staff: StaffMember, actor: IntrospectionResult | undefined, now: number = Date.now()): MoveFile {
+    const move = this.openOne(moveId, now);
+    const person = this.holderOf(move);
+    this.reads?.note(actor, 'GET sbg/account-moves/:moveId/file', `the file of ${move.reference}`, now, move.country ? [move.country] : undefined);
+    return this.questions.file(person, move.askedAt, staff.key);
+  }
+
   /**
-   * THE FIRST MEMBER OF STAFF: "I checked who is asking, and this is what I checked." It moves nothing.
-   * What they checked is written down and kept, because the second one approves on the strength of it.
+   * THE OLD NUMBER WAS CALLED. Whoever answers on it may be the account's holder, who asked for nothing: then the request is over, as when they
+   * say so themselves. May be said by either of the two, and again: the last call is what counts.
    */
-  check(moveId: string, staff: StaffMember, what: string, now: number = Date.now()): MoveRow {
+  called(moveId: string, staff: StaffMember, saying: MoveCallSaid, now: number = Date.now()): MoveRow {
+    const move = this.openOne(moveId, now);
+    move.called = { ...found(staff, now), said: saying };
+    if (saying === 'theirsNo') this.end(move, 'stopped', now, { stoppedBy: 'call', decided: found(staff, now) });
+    else this.moves.set(move.moveId, move);
+    return this.row(move, staff, true);
+  }
+
+  /** THEIR CARD: whether the name on it and the end of its number are ours. */
+  card(moveId: string, staff: StaffMember, seen: { seen: MoveCardSeen; sameName?: boolean; sameNumber?: boolean }, now: number = Date.now()): MoveRow {
+    const move = this.openOne(moveId, now);
+    const person = this.holderOf(move);
+    this.notTheFirst(move, staff);
+    if (seen.seen === 'none') move.card = { ...found(staff, now), seen: 'none' };
+    else {
+      const { names, numbers } = this.questions.identityOf(person, staff.key);
+      if ((names.length && seen.sameName === undefined) || (numbers.length && seen.sameNumber === undefined)) throw refused('FIELD_REQUIRED', said('refuse.accountMove.answerCard'));
+      move.card = {
+        ...found(staff, now),
+        seen: seen.seen,
+        ...(names.length ? { sameName: seen.sameName } : {}),
+        ...(numbers.length ? { sameNumber: seen.sameNumber } : {}),
+      };
+    }
+    this.moves.set(move.moveId, move);
+    return this.row(move, staff, true);
+  }
+
+  /** SOMETHING ONLY THE HOLDER KNOWS: right or wrong, and the last that is said of a question stands. After three wrong ones nothing more is asked. */
+  answer(moveId: string, staff: StaffMember, question: MoveQuestion, right: boolean, now: number = Date.now()): MoveRow {
+    const move = this.openOne(moveId, now);
+    const person = this.holderOf(move);
+    this.notTheFirst(move, staff);
+    if (wrongLeft(move) <= 0) throw refused('INVALID_STATE', said('refuse.accountMove.tooManyWrong'));
+    if (!this.questions.askable(person, move.askedAt).includes(question)) throw refused('INVALID_INPUT', said('refuse.accountMove.notAskable'), { field: 'question' });
+    move.answers = [...(move.answers ?? []), { ...found(staff, now), question, right }];
+    this.moves.set(move.moveId, move);
+    return this.row(move, staff, true);
+  }
+
+  /**
+   * THE FIRST MEMBER OF STAFF PASSES IT ON. It moves nothing. What was found is on the request already; where something of it is not as it should
+   * be, why it goes on is written down, because the second one reads that. With nothing at all that says it is theirs, it does not go on.
+   */
+  check(moveId: string, staff: StaffMember, why?: string, now: number = Date.now()): MoveRow {
     const move = this.require(moveId, now);
     if (move.state !== 'asked') throw refused('INVALID_STATE', said(move.state === 'checked' ? 'refuse.accountMove.alreadyChecked' : 'refuse.accountMove.requestOver'));
-    if (!move.personDid) throw refused('INVALID_STATE', said('refuse.accountMove.oldNumberNoAccount'));
-    const checkedWhat = what?.trim();
-    if (!checkedWhat) throw refused('FIELD_REQUIRED', said('refuse.accountMove.sayWhatChecked'), { field: 'what' });
+    const person = this.holderOf(move);
     this.stopIfPinUsed(move, now);
+    const s = this.standing(move, person, this.questions.identityOf(person, staff.key));
+    if (s.oldHeld && !move.called) throw refused('INVALID_STATE', said('refuse.accountMove.callOldFirst'));
+    if (move.called?.said === 'theirsYes') throw refused('INVALID_STATE', said('refuse.accountMove.hasOldNumber'));
+    if (!move.card) throw refused('INVALID_STATE', said('refuse.accountMove.cardFirst'));
+    if (wrongLeft(move) <= 0) throw refused('INVALID_STATE', said('refuse.accountMove.tooManyWrong'));
+    if (!s.mayPass) throw refused('INVALID_STATE', said('refuse.accountMove.nothingShows'));
+    const because = why?.trim() ?? '';
+    if (s.differs.length && because.length < MOVE_WHY_LEAST) throw refused('REASON_REQUIRED', said('refuse.accountMove.sayWhyOn'), { field: 'what' });
     move.state = 'checked';
-    move.checked = { by: staff.name, byKey: staff.key, at: new Date(now).toISOString(), what: checkedWhat.slice(0, 500) };
+    move.checked = { ...found(staff, now), ...(because ? { what: because.slice(0, 500) } : {}), ...(s.differs.length ? { differs: s.differs } : {}) };
     this.moves.set(move.moveId, move);
     return this.row(move, staff, true);
   }
@@ -253,12 +371,17 @@ export class AccountMoveService {
     if (move.checked?.byKey === staff.key) throw refused('CONFLICT', said('refuse.accountMove.secondStaffApproves'));
     if (!move.personDid || !this.persons.findByDid(move.personDid)) throw refused('INVALID_STATE', said('refuse.accountMove.accountGone'));
     this.stopIfPinUsed(move, now);
+    // 2027-01-02 — on a check of their own, and not on what the first one wrote: the new number called, and something asked by themselves.
+    if (wrongLeft(move) <= 0) throw refused('INVALID_STATE', said('refuse.accountMove.tooManyWrong'));
+    const own = this.ownOf(move, staff, this.questions.askable(this.persons.requireByDid(move.personDid), move.askedAt).length > 0);
+    if (!own.newCalled) throw refused('INVALID_STATE', said('refuse.accountMove.callNewFirst'));
+    if (!own.ownCheck) throw refused('INVALID_STATE', said('refuse.accountMove.ownCheckFirst'));
 
     const held = this.vault.reveal(move.newVaultRef, { purpose: 'account-move', requesterDid: `staff:${staff.key}` });
     if (typeof held.phone !== 'string' || !held.phone) throw refused('INVALID_STATE', said('refuse.accountMove.newNumberGone'));
     // The ordinary move: every register that holds the number, every session ended, the holder told, 24 hours to undo.
     this.recovery.moveByStaff(move.personDid, held.phone, now);
-    this.end(move, 'moved', now, { decided: { by: staff.name, at: new Date(now).toISOString() } });
+    this.end(move, 'moved', now, { decided: found(staff, now) });
     return this.row(move, staff, true);
   }
 
@@ -267,8 +390,8 @@ export class AccountMoveService {
     const move = this.require(moveId, now);
     if (!OPEN.includes(move.state)) throw refused('INVALID_STATE', said('refuse.accountMove.requestOver'));
     const why = reason?.trim();
-    if (!why) throw refused('FIELD_REQUIRED', said('refuse.accountMove.sayWhy'), { field: 'reason' });
-    this.end(move, 'refused', now, { decided: { by: staff.name, at: new Date(now).toISOString(), reason: why.slice(0, 500) } });
+    if (!why || why.length < MOVE_WHY_LEAST) throw refused('FIELD_REQUIRED', said('refuse.accountMove.sayWhy'), { field: 'reason' });
+    this.end(move, 'refused', now, { decided: { ...found(staff, now), reason: why.slice(0, 500) } });
     const person = move.personDid ? this.persons.findByDid(move.personDid) : undefined;
     if (person) {
       this.recovery.tellHolder(person, {
@@ -280,7 +403,90 @@ export class AccountMoveService {
     return this.row(move, staff, true);
   }
 
+  /** ITS HOLDER CLOSED THEIR ACCOUNT: what was asked about it, and how they were checked, goes with it. */
+  forgetPerson(personDid: string): void {
+    for (const m of [...this.moves.values()]) if (m.personDid === personDid) this.moves.delete(m.moveId);
+  }
+
   /* ------------------------------------------------------------------------ internals -- */
+
+  private openOne(moveId: string, now: number): StoredMove {
+    const move = this.require(moveId, now);
+    if (!OPEN.includes(move.state)) throw refused('INVALID_STATE', said('refuse.accountMove.requestOver'));
+    return move;
+  }
+
+  private holderOf(move: StoredMove): Person {
+    const person = move.personDid ? this.persons.findByDid(move.personDid) : undefined;
+    if (!person) throw refused('INVALID_STATE', said('refuse.accountMove.oldNumberNoAccount'));
+    return person;
+  }
+
+  /** Once it is passed on, what is found is the second one's own: whoever passed it on adds nothing to it. */
+  private notTheFirst(move: StoredMove, staff: StaffMember): void {
+    if (move.state === 'checked' && move.checked?.byKey === staff.key) throw refused('CONFLICT', said('refuse.accountMove.secondStaffApproves'));
+  }
+
+  /** How it stands: what is not as it should be, and whether anything at all says that the account is theirs. */
+  private standing(m: StoredMove, person: Person, identity: { names: string[]; numbers: string[] }): Pick<MoveChecks, 'questions' | 'differs' | 'mayPass' | 'rightLeft' | 'wrongLeft' | 'oldHeld'> {
+    const questions = this.questions.askable(person, m.askedAt);
+    const card = m.card && m.card.seen !== 'none' ? m.card : undefined;
+    const cardSame = Boolean(card && (identity.names.length || identity.numbers.length) && card.sameName !== false && card.sameNumber !== false);
+    const rights = new Set(lastSaid(m.answers ?? []).filter((a) => a.right).map((a) => thingOf(a.question))).size;
+    const rightLeft = Math.max(0, (cardSame ? Math.min(1, questions.length) : MOVE_RIGHT_WITHOUT_CARD) - rights);
+    return {
+      questions,
+      wrongLeft: wrongLeft(m),
+      rightLeft,
+      oldHeld: this.oldHeld(m),
+      differs: [
+        ...(card?.sameName === false ? (['name'] as const) : []),
+        ...(card?.sameNumber === false ? (['number'] as const) : []),
+        ...(m.nationalId === 'differs' && !card?.sameNumber ? (['typed'] as const) : []),
+        ...(rightLeft ? (['few'] as const) : []),
+      ],
+      mayPass: wrongLeft(m) > 0 && (rights > 0 || Boolean(card?.sameName || card?.sameNumber)),
+    };
+  }
+
+  /** What the second one found themselves since it was passed on. Where there is nothing to ask, they see the card themselves. */
+  private ownOf(m: StoredMove, staff: StaffMember | undefined, askable: boolean): Pick<MoveChecks, 'newCalled' | 'ownCheck'> {
+    const since = m.checked?.at;
+    const mine = (f: Found | undefined): boolean => Boolean(f && since && staff && f.byKey === staff.key && f.at >= since);
+    return {
+      newCalled: Boolean(since && staff && (m.newCalled?.[staff.key] ?? '') >= since),
+      ownCheck: askable ? lastSaid((m.answers ?? []).filter(mine)).some((a) => a.right) : mine(m.card) && m.card?.seen !== 'none' && m.card?.sameName !== false && m.card?.sameNumber !== false,
+    };
+  }
+
+  private oldHeld(m: StoredMove): boolean {
+    return OPEN.includes(m.state) && this.vault.exists(m.newVaultRef) && typeof this.vault.reveal(m.newVaultRef, { purpose: 'account-move', requesterDid: 'staff' }).oldPhone === 'string';
+  }
+
+  /** The check, for the sheet: everything while it is open, and only what was found once it is over. */
+  private checksOf(m: StoredMove, person: Person | undefined, staff: StaffMember | undefined): MoveChecks {
+    const live = OPEN.includes(m.state) && person ? person : undefined;
+    const identity = live ? this.questions.identityOf(live, staff?.key ?? 'operator') : { names: [], numbers: [] };
+    const s = live ? this.standing(m, live, identity) : { questions: [], differs: m.checked?.differs ?? [], mayPass: false, rightLeft: 0, wrongLeft: wrongLeft(m), oldHeld: this.oldHeld(m) };
+    return {
+      ...s,
+      names: identity.names,
+      numberHeld: identity.numbers.length > 0,
+      ...(m.called ? { called: shown(m.called) } : {}),
+      ...(m.card ? { card: shown(m.card) } : {}),
+      answers: (m.answers ?? []).map(shown),
+      ...this.ownOf(m, staff, s.questions.length > 0),
+      seconds: live ? this.secondsFor(m.country, staff) : [],
+    };
+  }
+
+  /** Who else of us checks people in that country. */
+  private secondsFor(country: string | undefined, me: StaffMember | undefined): string[] {
+    return (this.staff?.onStaff() ?? [])
+      .filter((p) => staffMay(p.roles, 'vetting') && (holdsEvery(p.countries) || Boolean(country && p.countries.includes(country))) && !(me && sameSigner(me, { name: p.name, key: operatorKey(p.operatorId) })))
+      .map((p) => p.name)
+      .sort((a, b) => a.localeCompare(b));
+  }
 
   /**
    * THE ONE THING THE ASKER SAID THEY COULD NOT DO. If the account's PIN has been used since this was asked — at the
@@ -312,7 +518,12 @@ export class AccountMoveService {
   private all(now: number): StoredMove[] {
     const all = [...this.moves.values()];
     for (const m of all) if (OPEN.includes(m.state) && now >= Date.parse(m.lapsesAt)) this.end(m, 'lapsed', now);
-    return all;
+    // 2027-01-02 — and one that is over is kept for whoever asks about it later, thirteen months long.
+    const before = new Date(now);
+    before.setUTCMonth(before.getUTCMonth() - MOVE_KEEP_MONTHS);
+    const old = all.filter((m) => !OPEN.includes(m.state) && (m.decided?.at ?? m.askedAt) < before.toISOString());
+    for (const m of old) this.moves.delete(m.moveId);
+    return old.length ? all.filter((m) => !old.includes(m)) : all;
   }
 
   private require(moveId: string, now: number): StoredMove {
@@ -334,11 +545,12 @@ export class AccountMoveService {
       namesAccount: Boolean(person),
       ...(m.nationalId ? { nationalId: m.nationalId } : {}),
       ...(m.note ? { note: m.note } : {}),
-      ...(m.checked ? { checkedBy: m.checked.by, checkedAt: m.checked.at, checkedWhat: m.checked.what } : {}),
+      ...(m.checked ? { checkedBy: m.checked.by, checkedAt: m.checked.at, ...(m.checked.what ? { checkedWhat: m.checked.what } : {}), ...(m.checked.differs ? { differs: m.checked.differs } : {}) } : {}),
       ...(m.decided ? { decidedBy: m.decided.by, decidedAt: m.decided.at, ...(m.decided.reason ? { reason: m.decided.reason } : {}) } : {}),
       ...(m.stoppedBy ? { stoppedBy: m.stoppedBy } : {}),
       ...(staff && m.checked?.byKey === staff.key ? { checkedByYou: true } : {}),
       ...(full && person ? { account: this.account(person, m) } : {}),
+      ...(full ? { checks: this.checksOf(m, person, staff) } : {}),
     };
   }
 
@@ -367,7 +579,6 @@ export class AccountMoveService {
     return {
       since: person.createdAt,
       hasPin: Boolean(person.pinHash),
-      ...(person.emailMasked && person.emailVerifiedAt ? { email: person.emailMasked } : {}),
       roles,
       nationalIdOnRecord: active.some((r) => r.role === 'driver' || r.role === 'agent'),
       ...(since ? { pinUsedSince: since } : {}),
@@ -409,6 +620,15 @@ export class AccountMoveService {
     }
   }
 }
+
+const found = (staff: StaffMember, now: number): Found => ({ by: staff.name, byKey: staff.key, at: new Date(now).toISOString() });
+/** What was found as a screen reads it: who by name, and not the key of their account. */
+const shown = <T extends Found>({ byKey: _key, ...f }: T): Omit<T, 'byKey'> => f;
+/** The last that was said of each question: a press by mistake is put right by another. */
+const lastSaid = <T extends { question: MoveQuestion }>(answers: T[]): T[] => [...new Map(answers.map((a) => [a.question, a])).values()];
+/** The number of a licence and its last day stand on one card: whoever found somebody's licence knows both, so together they are one thing. */
+const thingOf = (q: MoveQuestion): string => (q === 'licenceUntil' ? 'licence' : q);
+const wrongLeft = (m: StoredMove): number => Math.max(0, MOVE_WRONG_MOST - (m.answers ?? []).filter((a) => !a.right).length);
 
 /** As somebody types what they wrote down: any case, with or without the dashes and the letters in front. */
 export function normalizeReference(reference: string): string {

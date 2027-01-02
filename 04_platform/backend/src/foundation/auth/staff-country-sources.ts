@@ -32,6 +32,7 @@ export const RECORD_KINDS = [
   'funding',
   'unmatched-payment',
   'hand-credit',
+  'typed-receipt',
   'held-payment',
   'operator',
   'staff-proposal',
@@ -377,7 +378,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET rails/funding': list({ at: 'items', row: { of: 'entity', id: 'entityId' } }, { at: 'unmatched', row: { currency: 'currency' } }, { at: 'held', row: { currency: 'payment.currency' } }),
   'POST rails/funding/unmatched/:id/apply': record('unmatched-payment', 'id'),
   // 2027-01-01 — credited on our word, step by step: whoever is credited, or the countries of the money where nobody is named yet.
-  'GET sbg/hand-credits': list({ at: 'items', row: { currency: 'currency' } }, { at: 'waits', row: { of: 'hand-credit', id: 'id' } }, { at: 'past', row: { of: 'hand-credit', id: 'id' } }),
+  'GET sbg/hand-credits': list({ at: 'items', row: { currency: 'currency' } }, { at: 'waits', row: { of: 'hand-credit', id: 'id' } }, { at: 'past', row: { of: 'hand-credit', id: 'id' } }, { at: 'typed', row: { of: 'typed-receipt', id: 'who' } }),
+  'GET sbg/typed-receipts/:who/pictures/:mediaId': record('typed-receipt', 'who'),
+  'POST sbg/typed-receipts/:who/not-found': record('typed-receipt', 'who'),
   'GET sbg/hand-credits/:id': record('hand-credit', 'id'),
   'GET sbg/hand-credits/:id/find': record('hand-credit', 'id'),
   'GET sbg/hand-credits/:id/reach': record('hand-credit', 'id'),

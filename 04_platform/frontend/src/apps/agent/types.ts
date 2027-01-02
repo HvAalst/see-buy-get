@@ -256,6 +256,8 @@ export interface GateView {
   stoppedHub?: string;
 }
 
+export type { OwnReceipt } from '../../lib/sbg/personas/receipts';
+
 /**
  * A top-up the shop has asked for and is waiting on.
  *

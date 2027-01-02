@@ -152,13 +152,18 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Плащането ви постъпи',
   'fundingPayers.shopIn.body': '{amount} са в портфейла ви. Можете да сканирате отново.',
+  'fundingPayers.shopIn.fee': '{lands} са в портфейла ви. Платихте {amount}, а таксата за зареждане е {fee}.',
   'fundingPayers.shopBack.title': 'Плащане беше върнато',
   'fundingPayers.shopBack.body': '{amount} бяха върнати от доставчика на плащането.',
   'fundingPayers.notTheirs.body': '{amount} ви бяха записани по грешка: беше ги платил някой друг. Това, което сте платили вие, не е променено.',
   'fundingPayers.storeIn.title': 'Плащането ви постъпи',
   'fundingPayers.storeIn.body': '{amount} са в салдото ви. Етикетите са отблокирани.',
+  'fundingPayers.storeIn.fee': '{lands} са в салдото ви. Платихте {amount}, а таксата за зареждане е {fee}.',
   'fundingPayers.storeBack.title': 'Плащане беше върнато',
   'fundingPayers.storeBack.body': '{amount} бяха върнати от доставчика на плащането.',
+  'ownReceipt.notFound.title': 'Потърсихме Вашето плащане',
+  'ownReceipt.notFound.body': 'Номер {receipt} не е в нашето извлечение. Отворете приложението, за да видите какво можете да направите.',
+  'ownReceipt.notFound.elsewhere': 'Плащане {receipt} е отишло на друг номер, не на нашия. Поискайте още днес от услугата, с която сте платили, да го върне.',
 
   // receiver-mail-bounce.service.ts
   'receiverMailBounce.load.title': 'Имейлът с кода за {code} не пристигна',

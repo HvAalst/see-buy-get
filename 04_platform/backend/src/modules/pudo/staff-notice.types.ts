@@ -45,6 +45,7 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
 // 2027-01-01 — `joined`: somebody they asked to let in though something was not the same is in, or their papers went back (join-desk.service.ts).
 // On its own, once, to whoever asked. That it waits for a second person goes in `second`.
+// 2027-01-02 — and what became of an account they passed on to be moved to another number (account-move.service.ts).
 // 2027-01-01 — `newcomer`: what became of a colleague they asked for: given back, approved (the code waits to be told), the link lapsed or guessed at, or in.
 // 2027-01-01 — `unnamed`: a payment that came without a name (hand-credit.service.ts). `named`: what became of one they asked a second person
 // about, or named themselves and a colleague took back: once, to them. That it waits for a second person goes in `second`.
@@ -138,7 +139,7 @@ export interface WaitingItem {
 // 2027-01-01 — and one stop under Stopped by us (`stop`, `?go=stopped&stop=shop~<did>`).
 // 2026-12-29 — and one message (`message`, `?go=messages&message=<reference>`).
 // 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps' | 'doc' | 'newcomer' | 'stop'>> = { stopped: 'stop', documents: 'doc', staff: 'newcomer', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps' | 'doc' | 'newcomer' | 'stop' | 'moving'>> = { stopped: 'stop', accountmoves: 'moving', documents: 'doc', staff: 'newcomer', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

@@ -93,6 +93,7 @@ import type {
   MyBookingRow,
   OfferRow,
   AbroadRoute,
+  OwnReceipt,
 } from './types';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 
@@ -267,6 +268,8 @@ export interface AgentState {
   /** A top-up asked for and not yet confirmed by the payment provider. Null when nothing is pending —
    *  which is the ordinary state, because a confirmed payment stops being a waiting one. */
   funding: FundingView | null;
+  /** 2027-01-01 — the numbers they typed from their receipts that are not in the wallet yet. */
+  receipts: OwnReceipt[];
   /** What this sister charges to put money in, so the sheet can say it BEFORE the shop commits to an
    *  amount. Null where nobody decided a fee, which is the default and shows no sentence at all. */
   topUpTerms: TopUpTerms | null;
@@ -452,6 +455,7 @@ const INITIAL: AgentState = {
   agent: null,
   gate: null,
   funding: null,
+  receipts: [],
   topUpTerms: null,
   topUpNeedsPhone: true,
   custodyCap: null,
@@ -705,7 +709,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // The shop's money is the owner's: a member of staff at the counter does not read it (and would be refused).
       const fundingR = readStaff(did) ? null : await client.api.funding(did);
       if (superseded()) return;
-      const fundingState = !fundingR || fundingR.error ? null : narrow<{ open: FundingView | null; terms?: unknown; needsPhone?: boolean | null }>(fundingR.data);
+      const fundingState = !fundingR || fundingR.error ? null : narrow<{ open: FundingView | null; terms?: unknown; needsPhone?: boolean | null; receipts?: OwnReceipt[] }>(fundingR.data);
       const funding = fundingState?.open ?? null;
       // The TERMS ride along with it: what a top-up costs has to be on the sheet before an amount is
       // committed to, not in the register afterwards. Kept from the last good read on a failure, because
@@ -726,6 +730,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         agent,
         gate,
         funding,
+        receipts: fundingState ? (fundingState.receipts ?? []) : s.receipts,
         topUpTerms: topUpTerms === undefined ? s.topUpTerms : topUpTerms,
         topUpNeedsPhone: fundingState ? fundingState.needsPhone !== false : s.topUpNeedsPhone,
         custodyCap: custodyCap === undefined ? s.custodyCap : custodyCap,
@@ -2063,6 +2068,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     },
     [client, did, run, fail, pushToast],
   );
+
+  /** 2027-01-01 — the numbers on their receipts, as their sheet has them now (shared/ReceiptSheet.tsx, which asks the server itself). */
+  const keepReceipts = useCallback((receipts: OwnReceipt[]) => setState((s) => ({ ...s, receipts })), []);
 
   /**
    * 2026-12-15 (E2) — TAKE MONEY OUT of the balance, to the shop's own payout number. It leaves the balance at once; SeeBuyGet staff
@@ -3778,6 +3786,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       lookBag,
       reportBag,
       topUp,
+      keepReceipts,
       askTakeOut,
       cancelTakeOut,
       setOpen,

@@ -25,7 +25,7 @@ describe('asking staff to move an account, as the asker is told', () => {
     expect(asked).toMatchObject({ tone: 'info', canAskAgain: false });
     expect(asked.lines[0]).toContain('give them your reference');
     const checked = moveStatusSays(status('checked', { lapsesAt: '2026-10-22T09:00:00.000Z' }), t as never);
-    expect(checked.lines[0]).toContain('A second member of staff has to approve');
+    expect(checked.lines[0]).toContain('A second member of staff calls your new number and asks you something');
     expect(checked.canAskAgain).toBe(false);
   });
 

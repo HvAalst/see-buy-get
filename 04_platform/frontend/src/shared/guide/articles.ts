@@ -358,7 +358,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-own-system', apps: ['fleet'], group: 'account', steps: 6, notes: ['careful', 'note', 'note'] },
   { id: 'store-make-a-label', apps: ['vendor'], group: 'daily', steps: 7, notes: ['note', 'note', 'rare'] },
   { id: 'store-papers-abroad', apps: ['vendor'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
-  { id: 'store-balance', apps: ['vendor'], group: 'daily', steps: 5, notes: ['note'] },
+  { id: 'store-balance', apps: ['vendor'], group: 'daily', steps: 6, notes: ['note'] },
   { id: 'store-nobody-collected', apps: ['vendor'], group: 'wrong', steps: 4, notes: ['careful'] },
   // 2026-12-30 — what is the seller's alone: goods a buyer did not take, and the lesson with its practice sale.
   { id: 'goods-back-from-a-buyer', apps: ['vendor'], group: 'wrong', steps: 4, notes: ['careful', 'note', 'note'] },
@@ -390,7 +390,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'bags-aboard-at-shift-end', apps: ['driver', 'agent', 'mdp'], group: 'daily', steps: 6, notes: ['note', 'note'] },
   { id: 'undo-a-drop-off', apps: ['agent'], group: 'wrong', steps: 3, notes: ['careful'] },
   { id: 'close-the-shop-for-now', apps: ['agent'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 10, notes: ['note', 'note', 'note', 'note'] },
+  { id: 'wallet-and-earnings', apps: ['agent'], group: 'daily', steps: 11, notes: ['note', 'note', 'note', 'note'] },
   { id: 'your-price', apps: ['agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-15 (E6) — a holiday planned ahead, never shorter hours: its days, who is told, and that no shop is closed by itself.

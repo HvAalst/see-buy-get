@@ -152,13 +152,18 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Malipo yako yamefika',
   'fundingPayers.shopIn.body': '{amount} yako kwenye pochi yako. Unaweza kuchanganua tena.',
+  'fundingPayers.shopIn.fee': '{lands} yako kwenye pochi yako. Ulilipa {amount}, na ada ya kuongeza salio ni {fee}.',
   'fundingPayers.shopBack.title': 'Malipo yamerudishwa',
   'fundingPayers.shopBack.body': '{amount} yamerudishwa na mtoa huduma wa malipo.',
   'fundingPayers.notTheirs.body': '{amount} ziliwekwa kwako kwa makosa: mtu mwingine ndiye aliyezilipa. Ulizolipa mwenyewe hazijaguswa.',
   'fundingPayers.storeIn.title': 'Malipo yako yamefika',
   'fundingPayers.storeIn.body': '{amount} yako kwenye salio lako. Lebo zimefunguliwa.',
+  'fundingPayers.storeIn.fee': '{lands} yako kwenye salio lako. Ulilipa {amount}, na ada ya kuongeza salio ni {fee}.',
   'fundingPayers.storeBack.title': 'Malipo yamerudishwa',
   'fundingPayers.storeBack.body': '{amount} yamerudishwa na mtoa huduma wa malipo.',
+  'ownReceipt.notFound.title': 'Tumetafuta malipo yako',
+  'ownReceipt.notFound.body': 'Namba {receipt} haipo kwenye taarifa yetu ya malipo. Fungua programu uone unachoweza kufanya.',
+  'ownReceipt.notFound.elsewhere': 'Malipo {receipt} yalienda kwa namba nyingine, si yetu. Omba huduma uliyolipa nayo iyarudishe, leo hii.',
 
   // receiver-mail-bounce.service.ts
   'receiverMailBounce.load.title': 'Barua pepe ya msimbo wa {code} haikufika',

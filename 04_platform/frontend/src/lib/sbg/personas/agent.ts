@@ -118,6 +118,7 @@ export function createAgentApi(sbg: SbgClient) {
     topUp: (did: string, amount: number, phone?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/top-up', { params: { path: { did } }, body: { amount, ...(phone ? { phone } : {}) } })),
 
+
     /** What this shop is waiting to have confirmed, and what was confirmed lately. */
     funding: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/funding', { params: { path: { did } } })),
 

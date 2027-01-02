@@ -10,6 +10,7 @@ import { enReturns } from '../../shared/i18n/catalogs/en.returns';
 import { enScreens } from '../../shared/i18n/catalogs/en.screens';
 import { enComputer } from '../../shared/i18n/catalogs/en.computer';
 import { enNumbers } from '../../shared/i18n/catalogs/en.numbers';
+import { enReceipt } from '../../shared/i18n/catalogs/en.receipt';
 
 /**
  * The Shop app's English, added before anything of it is evaluated: main.tsx imports this first. Its own words only,
@@ -17,9 +18,9 @@ import { enNumbers } from '../../shared/i18n/catalogs/en.numbers';
  * come when its Help opens, the articles about working in this app with them (en.help-app.ts), not on the public site.
  * 2026-12-24 — and a connected screen's, which the Hub and the Business app say too (a television at the counter).
  */
-addEnglish({ ...enAgent, ...enAbbr, ...enRefusal, ...enSiteTools, ...enNowWith, ...enLearn, ...enReturns, ...enScreens, ...enComputer, ...enNumbers });
+addEnglish({ ...enAgent, ...enAbbr, ...enRefusal, ...enSiteTools, ...enNowWith, ...enLearn, ...enReturns, ...enScreens, ...enComputer, ...enNumbers, ...enReceipt });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('agent', 'goods', 'counter', 'abbr', 'refusal', 'site-tools', 'now-with', 'learn', 'returns', 'screens', 'computer', 'numbers');
+wordsOf('agent', 'goods', 'counter', 'abbr', 'refusal', 'site-tools', 'now-with', 'learn', 'returns', 'screens', 'computer', 'numbers', 'receipt');
 helpWordsOf('help-app');

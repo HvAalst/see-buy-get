@@ -53,13 +53,13 @@ export const en: TrainingWords = {
       remember: 'Hear the driver before a face goes back on every counter.',
     },
     moves: {
-      title: 'Account moves: two of us, and the record first',
-      body: 'Somebody locked out asks for their account to be moved to a new number. No whole phone number is ever shown: they tell you both numbers, and you compare the last three digits with the screen. The holder was told in their app and by email when it was asked, and can stop it by signing in with their PIN.',
+      title: 'Account moves: two of us, and the old number first',
+      body: 'Somebody locked out asks for their account to be moved to a new number, and somebody after another person’s account would ask for exactly the same. So you call, look and ask, one step at a time. The holder was told in their app and by email when it was asked, and can stop it by signing in with their personal identification number (PIN).',
       steps: [
-        'Open “Account moves” and the request by the reference the person gives you. Read the account it names, and check who is asking.',
-        'Write what you checked and how, and press “I checked who is asking”. A different member of staff presses “Approve: move the account”.',
-        'The screen says the PIN was used after the request: never approve. Refuse, with a reason that says what the person can do next.',
-        'The number they gave names no account: refuse, and never say whether that number has an account.',
+        'Open “Account moves” and the request by the reference the person gives you. Press “Call the old number” and say what came of it: its holder may answer, and have asked for nothing.',
+        'Hold their card against the account, and ask what only they know. What we hold stands beside each question: press whether it is the same, never read it out, and never tell them which it was.',
+        'Press “Ask a second person”. A different member of staff calls the new number, asks something too, and presses “Approve: move the account”.',
+        'Not sure, a PIN used after the request, or a number that names no account: press “Refuse the request”, and never say whether that number has an account.',
       ],
       remember: 'Trust what the screen records over what a caller tells you.',
     },
@@ -96,19 +96,19 @@ export const en: TrainingWords = {
   },
   scenes: {
     move: {
-      situation: 'Under Account moves, a colleague already pressed “I checked who is asking” and wrote that the last three digits of both phone numbers match. You open it to approve. The screen says the account’s personal identification number (PIN) was used after the request was made.',
+      situation: 'Under Account moves, a colleague called the old number, where nobody answered, saw the person’s card and asked for a second person. You open it to approve. The screen says the account’s personal identification number (PIN) was used after the request was made.',
       options: {
         approve: {
-          say: 'Press “Approve: move the account”. Your colleague checked, and the digits match.',
-          then: 'The console stops the request instead of moving it, because the PIN was used after it was asked for. Your approval of a line you had not read is on the record.',
+          say: 'Call the new number, ask one question and approve. Your colleague checked, and the card was the same.',
+          then: 'The console does not move it, because the PIN was used after it was asked for. What speaks against it stood on the page, and you had not read it.',
         },
         refuse: {
           say: 'Do not approve. The person said they lost the PIN, and it has been used since. Refuse, with a reason that says what they can do next.',
           then: 'The account stays with whoever is signing in with it. If the caller is its holder, they sign in with their PIN; if not, an account was not handed to a voice on the phone.',
         },
         call: {
-          say: 'Call the account’s holder on its phone number and ask whether the request is theirs.',
-          then: 'No whole phone number is shown to you, and the holder was already told in their app and by email when the request was made. They can stop it themselves.',
+          say: 'Call the old number once more and ask whether the request is theirs.',
+          then: 'That is the right call before a check, and here it is no longer needed: somebody signed in with the PIN. Whoever holds the account has it, and the request is refused.',
         },
       },
       rule: 'A move takes two people, and the record outranks the story. A PIN used after the request means somebody still has it: never approve.',
@@ -215,13 +215,13 @@ export const en: TrainingWords = {
       why: 'Whoever put the papers on record sees no button to approve them. One person entering a carrier’s papers and approving them is one person letting a carrier in alone.',
     },
     digits: {
-      ask: 'In an account move, how do you check the phone numbers the person gives you?',
+      ask: 'Somebody asks for an account to be moved to a new number. What do you do before anything else?',
       options: {
-        whole: 'Read each whole number to them and ask whether it is right.',
-        skip: 'You do not: the reference they gave is enough.',
-        three: 'Compare the last three digits of each with the screen.',
+        whole: 'Ask them to send a photo of their ID card.',
+        skip: 'Ask a second person: two of us decide it anyway.',
+        three: 'Call the old number, and say what came of it.',
       },
-      why: 'No whole phone number is ever shown. The person has to know them; the screen only confirms.',
+      why: 'A holder who still answers there and asked for nothing is the surest sign that somebody else is after the account. A photo of a card proves nothing: anybody can have one.',
     },
     noaccount: {
       ask: 'The number the person asking for a move gave names no account. What do you tell them?',

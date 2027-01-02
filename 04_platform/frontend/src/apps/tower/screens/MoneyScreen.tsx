@@ -57,6 +57,8 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
   const mayName = isOperator && holds(state.who?.roles, 'money');
   const [naming, setNaming] = useState<string | null>(takeNamingAsk);
   useEffect(() => onNamingAsk(() => setNaming(takeNamingAsk())), []);
+  // …and a number a shop typed that no payment has: read on the statement, it is confirmed at what the shop asked to pay.
+  const [onPaper, setOnPaper] = useState<FundingRow | null>(null);
   const leaveNaming = (currency?: string) => {
     setNaming(null);
     const home = homeOf(currency, company, state.entities ?? []);
@@ -110,7 +112,8 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
 
       {/* 2027-01-01 — payments without a name, and what waits for a second person of ours: each opens its steps (NameSteps.tsx). Above the
           rest, as somebody is waiting for that money; at a company, what came in its own money. */}
-      {mayName ? <UnnamedPanel state={state} actions={actions} company={company} /> : null}
+      {mayName ? <UnnamedPanel state={state} actions={actions} company={company} onStatement={(id) => setOnPaper(state.funding?.find((f) => f.fundingId === id) ?? null)} /> : null}
+      {onPaper ? <ConfirmFundingSheet ask={{ row: onPaper, action: 'confirm' }} onClose={() => setOnPaper(null)} state={state} actions={actions} /> : null}
 
       {/* 2026-12-25 — a partner company's money, here with the rest of its money and no longer in its record: what it owes each hand,
           what companies of ours owe it week by week, the checks on it, and how it is paid. */}

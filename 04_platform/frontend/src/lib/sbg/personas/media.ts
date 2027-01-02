@@ -29,6 +29,7 @@ export type MediaKind =
   | 'interchange' // Y3 — a party's photo of a CONTAINER's condition at a gate, beside the driver's own
   | 'tamper' // round 35 — what was found under the tamper protocol: the seal as it is, the cut wrap
   | 'stop_answer' // 2027-01-01 — with the answer of somebody staff stopped (shared/AnswerPhotos.tsx): the goods, the place, a paper
+  | 'payment_picture' // 2027-01-02 — with the number on a receipt (shared/ReceiptSheet.tsx): the message or the paper of what they paid
   | 'gs1_licence' // round 18 — the GS1 licence a business, a forwarder's client or (round 29) a store sends in a prefix dispute
   // CL5 — a photograph of an OFFICIAL DOCUMENT, behind two gates: the country's and the person's.
   | 'field_evidence'

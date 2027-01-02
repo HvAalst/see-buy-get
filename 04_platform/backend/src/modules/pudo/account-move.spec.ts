@@ -66,6 +66,9 @@ import { MAIL_SENDER } from '../../foundation/mail/mail.types';
 import { AccountMoveService, countryOfPhone, normalizeReference } from './account-move.service';
 import { MOVE_ASKS_PER_DAY, MOVE_LAPSES_AFTER_DAYS } from './account-move.types';
 import { ContactCardService } from './contact-card.service';
+import { MoveQuestionsService } from './move-questions.service';
+import { PayoutNumberService } from './payout-number.service';
+import { StaffReadService } from './staff-reads.service';
 
 /**
  * TWO MEMBERS OF STAFF MOVE AN ACCOUNT — on the real person, driver, code, notification and mail services.
@@ -88,6 +91,8 @@ describe('two members of staff move an account', () => {
   let vault: IdentityVault;
   let entities: EntityService;
   let contacts: ContactCardService;
+  let questions: MoveQuestionsService;
+  let reads: StaffReadService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -96,7 +101,7 @@ describe('two members of staff move an account', () => {
         GraduationService, VendorService, VendorCallbackService, ShelfService, RoutingService, MdpService, BagClosureService,
         BagPlanService, ForthcomingService, DockService, ToteService, ConsignmentService, VehicleService,
         DriverService, FleetService, DispatchService, RouteConstraintService, MarketPulseStore, MarketPulseService, FleetManagerService,
-        PersonService, AccountService, OtpService, AuthService, EmailCodeService, AccountRecoveryService, AccountMoveService, ContactCardService,
+        PersonService, AccountService, OtpService, AuthService, EmailCodeService, AccountRecoveryService, AccountMoveService, MoveQuestionsService, PayoutNumberService, StaffReadService, ContactCardService,
         NotificationService, OutboxPushSender, { provide: PUSH_SENDER, useExisting: OutboxPushSender },
         MailService, OutboxMailSender, { provide: MAIL_SENDER, useExisting: OutboxMailSender },
         MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
@@ -123,6 +128,9 @@ describe('two members of staff move an account', () => {
     vault = moduleRef.get(IdentityVault);
     entities = moduleRef.get(EntityService);
     contacts = moduleRef.get(ContactCardService);
+    questions = moduleRef.get(MoveQuestionsService);
+    reads = moduleRef.get(StaffReadService);
+    known.clear();
     recovery.onModuleInit();
   });
   afterEach(() => recovery.onModuleDestroy());
@@ -135,6 +143,8 @@ describe('two members of staff move an account', () => {
   const AMINA = { name: 'Amina Otieno', key: 'staff:amina' };
   const BRIAN = { name: 'Brian Kamau', key: 'staff:brian' };
   const DAY = 86_400_000;
+  /** What the holder of an account knows, by who they are. */
+  const known = new Map<string, { nationalId: string; email: string }>();
 
   /** The account has existed for a while: its PIN was chosen, and last used, yesterday — not in the instant of this test. */
   function sinceYesterday(personDid: string) {
@@ -163,6 +173,7 @@ describe('two members of staff move an account', () => {
     persons.setPin(person.personDid, PIN);
     persons.setEmail(person.personDid, email);
     sinceYesterday(person.personDid);
+    known.set(person.personDid, { nationalId, email });
     return { did: d.did, personDid: person.personDid, phone, nationalId, email };
   }
   /** Somebody who only sends and collects parcels: no ID on record, no name outside the vault. */
@@ -203,6 +214,20 @@ describe('two members of staff move an account', () => {
     const newPhone = aVerifiedNumber();
     const asked = moves.ask({ oldPhone: who.phone, newPhone, ...over }, at);
     return { ...asked, newPhone, moveId: idOf(asked.reference), at };
+  };
+
+  /** The first member of staff, all of it as it should be: the old number called, the card the same, and one right answer. */
+  const passOn = (moveId: string, staff = AMINA, at = Date.now()) => {
+    moves.called(moveId, staff, 'noAnswer', at);
+    moves.card(moveId, staff, { seen: 'office', sameName: true, sameNumber: true }, at);
+    moves.answer(moveId, staff, 'email', true, at);
+    return moves.check(moveId, staff, undefined, at);
+  };
+  /** The second, after a check of their own. */
+  const approveAs = (moveId: string, staff = BRIAN, at = Date.now()) => {
+    moves.reach(moveId, 'new', staff, undefined, at);
+    moves.answer(moveId, staff, 'email', true, at);
+    return moves.approve(moveId, staff, at);
   };
 
   /* ------------------------------------------------------------------------ asking -- */
@@ -358,17 +383,18 @@ describe('two members of staff move an account', () => {
       const session = auth.mintActorToken({ role: 'driver', did: d.did, revocationKey: d.personDid, personDid: d.personDid });
       const asked = askFor(d, { nationalId: d.nationalId });
 
-      const checked = moves.check(asked.moveId, AMINA, ' Saw their national ID card at the Nairobi office; the number on it matches. ');
-      expect(checked).toMatchObject({ state: 'checked', checkedBy: 'Amina Otieno', checkedWhat: 'Saw their national ID card at the Nairobi office; the number on it matches.', checkedByYou: true });
+      const checked = passOn(asked.moveId);
+      expect(checked).toMatchObject({ state: 'checked', checkedBy: 'Amina Otieno', checkedByYou: true });
+      expect([checked.checkedWhat, checked.differs]).toEqual([undefined, undefined]);
       // Checking moves nothing.
       const theirPhone = persons.trustDevice(d.phone); // the device the holder has been signing in on
       expect(persons.loginWithPin(d.phone, PIN, theirPhone).person.personDid).toBe(d.personDid);
       // (…and that sign-in is itself after the asking, so the request is made again for the rest of this test.)
       moves.refuse(asked.moveId, AMINA, 'Asked again for the test');
       const fresh = askFor(d, {}, Date.now() + 1000);
-      moves.check(fresh.moveId, AMINA, 'Saw the ID card', Date.now() + 2000);
+      passOn(fresh.moveId, AMINA, Date.now() + 2000);
 
-      const moved = moves.approve(fresh.moveId, BRIAN, Date.now() + 3000);
+      const moved = approveAs(fresh.moveId, BRIAN, Date.now() + 3000);
       expect(moved).toMatchObject({ state: 'moved', decidedBy: 'Brian Kamau', checkedBy: 'Amina Otieno' });
       expect(moved.checkedByYou).toBeUndefined();
       expect(persons.findByPhone(fresh.newPhone)?.personDid).toBe(d.personDid);
@@ -395,8 +421,8 @@ describe('two members of staff move an account', () => {
       const d = aDriver();
       const t0 = Date.now() + 1000;
       const asked = askFor(d, {}, t0);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 1000);
-      moves.approve(asked.moveId, BRIAN, t0 + 2000);
+      passOn(asked.moveId, AMINA, t0 + 1000);
+      approveAs(asked.moveId, BRIAN, t0 + 2000);
       // Whoever was given the account chooses a PIN of their own…
       persons.setPin(d.personDid, '73914');
       // …and the person it was taken from still has the number and the PIN it had.
@@ -411,16 +437,16 @@ describe('two members of staff move an account', () => {
       const t0 = Date.now() + 1000;
       const asked = askFor(d, {}, t0);
       expect(failure(() => moves.approve(asked.moveId, BRIAN, t0 + 1))).toMatch(/^INVALID_STATE: Nobody has checked who is asking yet/);
-      expect(failure(() => moves.check(asked.moveId, AMINA, '   ', t0 + 2))).toMatch(/^FIELD_REQUIRED/);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 3);
+      expect(failure(() => moves.check(asked.moveId, AMINA, 'Saw the ID card, all fine', t0 + 2))).toMatch(/^INVALID_STATE: Call the old number first/);
+      passOn(asked.moveId, AMINA, t0 + 3);
       expect(failure(() => moves.check(asked.moveId, BRIAN, 'Again', t0 + 4))).toMatch(/^INVALID_STATE: This has already been checked/);
       expect(failure(() => moves.approve(asked.moveId, AMINA, t0 + 5))).toMatch(/^CONFLICT: A second member of staff has to approve/);
       // The same person under another name is still the same key.
       expect(failure(() => moves.approve(asked.moveId, { name: 'A. Otieno', key: AMINA.key }, t0 + 6))).toMatch(/^CONFLICT/);
       expect(persons.findByPhone(d.phone)?.personDid).toBe(d.personDid);
-      expect(moves.approve(asked.moveId, BRIAN, t0 + 7).state).toBe('moved');
+      expect(approveAs(asked.moveId, BRIAN, t0 + 7).state).toBe('moved');
       // Over is over: nothing more can be done to it.
-      for (const act of [() => moves.approve(asked.moveId, BRIAN, t0 + 8), () => moves.check(asked.moveId, AMINA, 'x', t0 + 8), () => moves.refuse(asked.moveId, BRIAN, 'x', t0 + 8)]) expect(failure(act)).toMatch(/^INVALID_STATE: This request is over/);
+      for (const act of [() => moves.approve(asked.moveId, BRIAN, t0 + 8), () => moves.check(asked.moveId, AMINA, 'x', t0 + 8), () => moves.refuse(asked.moveId, BRIAN, 'x', t0 + 8), () => moves.called(asked.moveId, BRIAN, 'noAnswer', t0 + 8), () => moves.reach(asked.moveId, 'new', BRIAN, undefined, t0 + 8)]) expect(failure(act)).toMatch(/^INVALID_STATE: This request is over/);
       expect(failure(() => moves.one('mv_nothing'))).toMatch(/^NOT_FOUND/);
     });
 
@@ -436,11 +462,11 @@ describe('two members of staff move an account', () => {
       const d = aDriver();
       const t0 = Date.now() + 1000;
       const first = askFor(d, {}, t0);
-      expect(failure(() => moves.refuse(first.moveId, AMINA, ' ', t0 + 1))).toMatch(/^FIELD_REQUIRED/);
+      expect(failure(() => moves.refuse(first.moveId, AMINA, 'Not theirs', t0 + 1))).toMatch(/^FIELD_REQUIRED/);
       expect(Object.keys(moves.status(first.reference, t0 + 1)).sort()).toEqual(['askedAt', 'lapsesAt', 'state']);
       expect(moves.refuse(first.moveId, AMINA, 'The ID you showed is not the one this account registered with.', t0 + 2)).toMatchObject({ state: 'refused', decidedBy: 'Amina Otieno', reason: 'The ID you showed is not the one this account registered with.' });
       const second = askFor(d, {}, t0 + 10);
-      moves.check(second.moveId, AMINA, 'Saw the ID card', t0 + 11);
+      passOn(second.moveId, AMINA, t0 + 11);
       // The one who checked may still refuse it; so may the other.
       expect(moves.refuse(second.moveId, AMINA, 'On a second look the photograph is not theirs.', t0 + 12).state).toBe('refused');
       expect(persons.findByPhone(d.phone)?.personDid).toBe(d.personDid);
@@ -458,14 +484,14 @@ describe('two members of staff move an account', () => {
       const phoneOf = (moveId: string) => vault.reveal(stored().find((m) => m.moveId === moveId)!.newVaultRef as string, { purpose: 'test', requesterDid: 'test' }).phone;
       const refused = askFor(d, {}, t0);
       expect(phoneOf(refused.moveId)).toBe(refused.newPhone);
-      moves.refuse(refused.moveId, AMINA, 'No', t0 + 1);
+      moves.refuse(refused.moveId, AMINA, 'We could not confirm it.', t0 + 1);
       const stopped = askFor(d, {}, t0 + 2);
       moves.stop(d.personDid, t0 + 3);
       const lapsed = askFor(aDriver(), {}, t0);
       moves.list(undefined, t0 + MOVE_LAPSES_AFTER_DAYS * DAY);
       const moved = askFor(d, {}, t0 + 4);
-      moves.check(moved.moveId, AMINA, 'Saw the ID card', t0 + 5);
-      moves.approve(moved.moveId, BRIAN, t0 + 6);
+      passOn(moved.moveId, AMINA, t0 + 5);
+      approveAs(moved.moveId, BRIAN, t0 + 6);
       for (const m of [refused, stopped, lapsed, moved]) expect(phoneOf(m.moveId)).toBeUndefined();
     });
 
@@ -475,17 +501,18 @@ describe('two members of staff move an account', () => {
       const sender = aSender();
       const forDriver = moves.one(askFor(d).moveId);
       expect(forDriver.account).toMatchObject({ hasPin: true, nationalIdOnRecord: true, roles: [{ role: 'driver', name: drivers.get(d.did).displayName, with: managers.get(fleet).companyName }] });
-      // The recovery email, masked: they said they cannot read it, and staff can ask which address it was.
-      expect(forDriver.account!.email).toMatch(/@example\.com$/);
-      expect(forDriver.account!.email).not.toBe(d.email);
+      // 2027-01-02 — the recovery email is something they are asked: no part of it is shown to whoever asks.
+      expect(forDriver.checks).toMatchObject({ names: [expect.stringMatching(/^R \d+$/)], numberHeld: true, oldHeld: true, questions: ['email'], answers: [], wrongLeft: 3, rightLeft: 2, mayPass: false });
+      expect(JSON.stringify(forDriver)).not.toMatch(/example|@/);
       const forSender = moves.one(askFor(sender).moveId);
       expect(forSender.account).toMatchObject({ hasPin: true, nationalIdOnRecord: false, roles: [] });
-      expect(forSender.account!.email).toBeUndefined();
+      expect(forSender.checks).toMatchObject({ names: [], numberHeld: false, questions: [] });
       // Never a whole number, in a row or in a list.
       const shown = JSON.stringify([forDriver, forSender, moves.list()]);
       for (const phone of [d.phone, sender.phone]) expect(shown).not.toContain(phone);
       // The list does not carry the account: that is read one request at a time.
       expect(moves.list().items[0].account).toBeUndefined();
+      expect(moves.list().items[0].checks).toBeUndefined();
     });
 
     it('lists what waits on somebody first, oldest first — and says which ones the reader checked', () => {
@@ -493,13 +520,195 @@ describe('two members of staff move an account', () => {
       const a = askFor(aDriver(), {}, t0);
       const b = askFor(aDriver(), {}, t0 + 1000);
       const c = askFor(aDriver(), {}, t0 + 2000);
-      moves.refuse(a.moveId, AMINA, 'No', t0 + 3000);
-      moves.check(c.moveId, AMINA, 'Saw the ID card', t0 + 4000);
+      moves.refuse(a.moveId, AMINA, 'We could not confirm it.', t0 + 3000);
+      passOn(c.moveId, AMINA, t0 + 4000);
       const list = moves.list(AMINA, t0 + 5000);
       expect(list.waiting).toBe(2);
       expect(list.items.map((m) => [m.reference, m.state, m.checkedByYou])).toEqual([[b.reference, 'asked', undefined], [c.reference, 'checked', true], [a.reference, 'refused', undefined]]);
       expect(moves.list(BRIAN, t0 + 5000).items[1].checkedByYou).toBeUndefined();
     });
+  });
+
+  /* ------------------------------------------------------------ 2027-01-02 — step by step -- */
+
+  describe('the check, step by step', () => {
+    const t0 = () => Date.now() + 1000;
+
+    it('opens the old number to call it, and the new one — noted, not kept in the store, and gone once it is over', () => {
+      const d = aDriver();
+      const at = t0();
+      const asked = askFor(d, {}, at);
+      const actor = { active: true, role: 'operator', actorName: AMINA.name, revocationKey: AMINA.key } as never;
+      expect(moves.reach(asked.moveId, 'old', AMINA, actor, at + 1)).toEqual({ held: true, phone: d.phone });
+      expect(moves.reach(asked.moveId, 'new', AMINA, actor, at + 2)).toEqual({ held: true, phone: asked.newPhone });
+      const noted = reads.list().items.map((r) => r.record);
+      expect(noted.sort()).toEqual([`the new number of ${asked.reference}`, `the old number of ${asked.reference}`]);
+      expect(JSON.stringify(noted) + JSON.stringify(stored())).not.toContain(d.phone);
+      moves.refuse(asked.moveId, AMINA, 'We could not confirm it.', at + 3);
+      expect(vault.reveal(stored()[0].newVaultRef as string, { purpose: 'test', requesterDid: 'test' })).toEqual({ fullName: '' });
+    });
+
+    it('is over when the holder answers the old number and asked for nothing; and goes no further when they still have it', () => {
+      const d = aDriver();
+      const at = t0();
+      const first = askFor(d, {}, at);
+      expect(moves.called(first.moveId, AMINA, 'theirsNo', at + 1)).toMatchObject({ state: 'stopped', stoppedBy: 'call', decidedBy: 'Amina Otieno' });
+      expect(moves.status(first.reference, at + 2)).toEqual({ state: 'stopped', askedAt: expect.any(String), decidedAt: expect.any(String) });
+      const second = askFor(d, {}, at + 10);
+      moves.called(second.moveId, AMINA, 'theirsYes', at + 11);
+      moves.card(second.moveId, AMINA, { seen: 'office', sameName: true, sameNumber: true }, at + 12);
+      moves.answer(second.moveId, AMINA, 'email', true, at + 13);
+      expect(failure(() => moves.check(second.moveId, AMINA, undefined, at + 14))).toMatch(/^INVALID_STATE: They still have the old number/);
+      // The last call is what counts.
+      moves.called(second.moveId, AMINA, 'another', at + 15);
+      expect(moves.check(second.moveId, AMINA, undefined, at + 16).state).toBe('checked');
+    });
+
+    it('opens their file to whoever checks: what we hold, by its ends, noted in their name, and only while the request is open', () => {
+      const d = aDriver();
+      const at = t0();
+      const actor = { role: 'operator', actorName: 'Amina Otieno' } as never;
+      const asked = askFor(d, {}, at);
+      const ends = d.nationalId.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(-4);
+      const file = moves.file(asked.moveId, AMINA, actor, at);
+      expect(file).toMatchObject({ email: d.email, idEnds: [ends], payoutEnds: [], parcels: [], parcelsMore: 0 });
+      expect(JSON.stringify(file)).not.toContain(d.nationalId);
+      expect(reads.list().items.map((r) => r.record)).toEqual([`the file of ${asked.reference}`]);
+      // Nothing of it is kept with the request, and the request itself does not carry it.
+      expect(JSON.stringify(stored()) + JSON.stringify(moves.one(asked.moveId, AMINA, at))).not.toContain(d.email);
+      moves.refuse(asked.moveId, AMINA, 'We could not confirm it.', at + 1);
+      expect(failure(() => moves.file(asked.moveId, AMINA, actor, at + 2))).toMatch(/^INVALID_STATE: This request is over/);
+      const nobody = askFor({ phone: aVerifiedNumber() }, {}, at);
+      expect(failure(() => moves.file(nobody.moveId, AMINA, actor, at))).toMatch(/^INVALID_STATE/);
+    });
+
+    it('holds the card against the account: the name and the end of the number, each said', () => {
+      const d = aDriver();
+      const at = t0();
+      const asked = askFor(d, {}, at);
+      expect(failure(() => moves.card(asked.moveId, AMINA, { seen: 'office', sameNumber: true }, at))).toMatch(/^FIELD_REQUIRED/);
+      expect(failure(() => moves.card(asked.moveId, AMINA, { seen: 'office', sameName: true }, at))).toMatch(/^FIELD_REQUIRED/);
+      expect(moves.card(asked.moveId, AMINA, { seen: 'video', sameName: true, sameNumber: false }, at).checks).toMatchObject({ card: { seen: 'video', sameName: true, sameNumber: false, by: 'Amina Otieno' }, differs: ['number', 'few'], rightLeft: 2, mayPass: true });
+      // Seen again, and the right one: the last look is what counts. One right answer is enough beside it.
+      const same = moves.card(asked.moveId, AMINA, { seen: 'office', sameName: true, sameNumber: true }, at + 1);
+      expect(same.checks).toMatchObject({ card: { sameName: true, sameNumber: true }, differs: ['few'], rightLeft: 1 });
+      expect(JSON.stringify(same)).not.toContain(d.nationalId);
+      expect(JSON.stringify(same)).not.toContain('staff:amina');
+    });
+
+    it('asks what only the holder knows: the last said of a question stands, and nothing more is asked after three wrong ones', () => {
+      const d = aDriver();
+      const at = t0();
+      const asked = askFor(d, {}, at);
+      moves.called(asked.moveId, AMINA, 'notInUse', at);
+      moves.card(asked.moveId, AMINA, { seen: 'none' }, at);
+      expect(failure(() => moves.answer(asked.moveId, AMINA, 'payout', true, at))).toMatch(/^INVALID_INPUT: That cannot be asked of this account/);
+      expect(failure(() => moves.check(asked.moveId, AMINA, 'They sounded sure of themselves.', at))).toMatch(/^INVALID_STATE: Nothing shows yet/);
+      const wrong = moves.answer(asked.moveId, AMINA, 'email', false, at);
+      expect(wrong.checks).toMatchObject({ answers: [{ question: 'email', right: false, by: 'Amina Otieno', at: expect.any(String) }], wrongLeft: 2, mayPass: false });
+      // Right the second time: and with no card, one right answer is fewer than it should be, so why is said.
+      expect(moves.answer(asked.moveId, AMINA, 'email', true, at).checks).toMatchObject({ differs: ['few'], rightLeft: 1, mayPass: true });
+      expect(failure(() => moves.check(asked.moveId, AMINA, 'ok', at))).toMatch(/^REASON_REQUIRED/);
+      // Pressed by mistake, and put right: it does not count as known any more.
+      expect(moves.answer(asked.moveId, AMINA, 'email', false, at).checks).toMatchObject({ rightLeft: 2, wrongLeft: 1, mayPass: false });
+      const last = moves.answer(asked.moveId, AMINA, 'email', false, at);
+      expect(last.checks).toMatchObject({ wrongLeft: 0, mayPass: false });
+      expect(failure(() => moves.answer(asked.moveId, AMINA, 'email', true, at))).toMatch(/^INVALID_STATE: Three answers were wrong/);
+      expect(failure(() => moves.check(asked.moveId, AMINA, 'They knew it in the end.', at))).toMatch(/^INVALID_STATE: Three answers were wrong/);
+      expect(moves.refuse(asked.moveId, AMINA, 'We could not confirm that this account is yours.', at).state).toBe('refused');
+    });
+
+    it('goes on with something not as it should be only with why, which the second one reads beside what it was', () => {
+      const d = aDriver();
+      const at = t0();
+      const asked = askFor(d, { nationalId: 'ID-MISTYPED' }, at);
+      moves.called(asked.moveId, AMINA, 'noAnswer', at);
+      moves.card(asked.moveId, AMINA, { seen: 'office', sameName: false, sameNumber: false }, at);
+      moves.answer(asked.moveId, AMINA, 'email', true, at);
+      expect(moves.one(asked.moveId, AMINA, at).checks!.differs).toEqual(['name', 'number', 'typed', 'few']);
+      expect(failure(() => moves.check(asked.moveId, AMINA, undefined, at))).toMatch(/^REASON_REQUIRED: Not everything is as it should be/);
+      expect(moves.check(asked.moveId, AMINA, ' She married, and showed the certificate. ', at)).toMatchObject({ state: 'checked', differs: ['name', 'number', 'typed', 'few'], checkedWhat: 'She married, and showed the certificate.' });
+    });
+
+    it('is approved only on a check of the second one’s own: the new number called, and something asked by themselves, after it was passed on', () => {
+      const d = aDriver();
+      const at = t0();
+      const asked = askFor(d, {}, at);
+      // Something Brian found before it was passed on is not his check of it.
+      moves.reach(asked.moveId, 'new', BRIAN, undefined, at);
+      moves.answer(asked.moveId, BRIAN, 'email', true, at);
+      passOn(asked.moveId, AMINA, at + 10);
+      expect(moves.one(asked.moveId, BRIAN, at + 11).checks).toMatchObject({ newCalled: false, ownCheck: false });
+      expect(failure(() => moves.approve(asked.moveId, BRIAN, at + 11))).toMatch(/^INVALID_STATE: Call the new number yourself/);
+      moves.reach(asked.moveId, 'new', BRIAN, undefined, at + 12);
+      expect(failure(() => moves.approve(asked.moveId, BRIAN, at + 13))).toMatch(/^INVALID_STATE: Make a check of your own/);
+      // Whoever passed it on adds nothing to it any more.
+      expect(failure(() => moves.answer(asked.moveId, AMINA, 'email', true, at + 14))).toMatch(/^CONFLICT/);
+      expect(moves.answer(asked.moveId, BRIAN, 'email', false, at + 15).checks).toMatchObject({ ownCheck: false, wrongLeft: 2 });
+      expect(moves.answer(asked.moveId, BRIAN, 'email', true, at + 16).checks).toMatchObject({ newCalled: true, ownCheck: true });
+      expect(moves.approve(asked.moveId, BRIAN, at + 17)).toMatchObject({ state: 'moved', checks: { names: [], questions: [], answers: [{ right: true }, { right: true }, { right: false }, { right: true }] } });
+    });
+
+    it('tells whoever passed it on what became of it, for a week — unless they decided it themselves', () => {
+      const at = t0();
+      const STAFF_A = { name: 'Amina Otieno', key: 'operator:op-a' };
+      const moved = askFor(aDriver(), {}, at);
+      passOn(moved.moveId, STAFF_A, at + 1);
+      expect(moves.answers(at + 2)).toEqual([]);
+      approveAs(moved.moveId, BRIAN, at + 3);
+      const own = askFor(aDriver(), {}, at);
+      passOn(own.moveId, STAFF_A, at + 1);
+      moves.refuse(own.moveId, STAFF_A, 'On a second look it is not theirs.', at + 4);
+      const holder = aDriver();
+      const stopped = askFor(holder, {}, at);
+      passOn(stopped.moveId, STAFF_A, at + 1);
+      moves.stop(holder.personDid, at + 5);
+      expect(moves.answers(at + 6)).toEqual([{ moveId: moved.moveId, at: expect.any(String), became: 'moved', staffId: 'op-a' }, { moveId: stopped.moveId, at: expect.any(String), became: 'not', staffId: 'op-a' }]);
+      expect(moves.answers(at + 8 * DAY)).toEqual([]);
+    });
+
+    it('is kept thirteen months after it is over, and not a day for somebody who closed their account', () => {
+      const at = t0();
+      const d = aDriver();
+      const asked = askFor(d, {}, at);
+      moves.refuse(asked.moveId, AMINA, 'We could not confirm it.', at + 1);
+      expect(moves.list(undefined, at + 390 * DAY).items).toHaveLength(1);
+      expect(moves.list(undefined, at + 400 * DAY).items).toHaveLength(0);
+      askFor(d, {}, at + 2);
+      const other = askFor(aDriver(), {}, at + 2);
+      moves.forgetPerson(d.personDid);
+      expect(stored().map((m) => m.moveId)).toEqual([other.moveId]);
+    });
+
+    it('asks of each account only what there is: a number they are paid on that is not the one they sign in with, and a parcel older than a week', () => {
+      const at = new Date().toISOString();
+      const person = persons.requireByDid(aDriver().personDid);
+      const parcel = (parcelId: string, days: number) => ({ parcelId, acceptedAt: new Date(Date.now() - days * DAY).toISOString() });
+      const asks = new MoveQuestionsService(persons, { find: () => ({ licence: { number: 'DL-77 01/23', expiresAt: '2029-03-12T00:00:00.000Z' }, portrait: { photoRef: 'media_face' } }) } as never, {} as never, {} as never, vault, undefined, { ofPhoneHash: () => [...Array.from({ length: 11 }, (_, i) => parcel(`SBG-KE-OLD${i}`, 60 + i)), parcel('SBG-KE-7F3K9Q', 30), parcel('SBG-KE-2M4P8R', 2)] } as never, { endsOf: () => ['4567'] } as never);
+      expect(asks.askable(person, at)).toEqual(['email', 'payout', 'parcel', 'licence', 'licenceUntil']);
+      const file = asks.file(person, at, 'staff:amina');
+      expect(file).toMatchObject({ payoutEnds: ['4567'], licences: [{ ends: '0123', until: '2029-03-12' }], photos: [{ did: expect.any(String), mediaId: 'media_face' }], parcelsMore: 2 });
+      // The latest one that is old enough stands first, ten of them, and one of this week not at all.
+      expect(file.parcels).toHaveLength(10);
+      expect(file.parcels[0].parcelId).toBe('SBG-KE-7F3K9Q');
+      expect(JSON.stringify(file)).not.toMatch(/2M4P8R|DL-77/);
+      expect(questions.askable(person, at)).toEqual(['email']);
+    });
+  });
+
+  it('counts the number of a licence and its last day as one thing: whoever found the licence knows both', () => {
+    const d = aDriver();
+    const at = Date.now() + 1000;
+    const asked = askFor(d, {}, at);
+    const askable = jest.spyOn(questions, 'askable').mockReturnValue(['email', 'licence', 'licenceUntil']);
+    try {
+      moves.card(asked.moveId, AMINA, { seen: 'none' }, at);
+      moves.answer(asked.moveId, AMINA, 'licence', true, at);
+      expect(moves.answer(asked.moveId, AMINA, 'licenceUntil', true, at).checks).toMatchObject({ rightLeft: 1, differs: ['few'] });
+      expect(moves.answer(asked.moveId, AMINA, 'email', true, at).checks).toMatchObject({ rightLeft: 0, differs: [] });
+    } finally {
+      askable.mockRestore();
+    }
   });
 
   /* ------------------------------------------------------------- the account's holder -- */
@@ -513,7 +722,7 @@ describe('two members of staff move an account', () => {
       const asked = askFor(d, {}, t0);
       expect(moves.openAgainst(d.personDid, t0 + 1)).toEqual({ askedAt: new Date(t0).toISOString(), toEnds: asked.newPhone.slice(-3) });
       expect(moves.openAgainst(other.personDid, t0 + 1)).toBeUndefined();
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 2);
+      passOn(asked.moveId, AMINA, t0 + 2);
       // Somebody else saying no ends nothing of this one's.
       expect(moves.stop(other.personDid, t0 + 3)).toBe(0);
       expect(moves.openAgainst(d.personDid, t0 + 3)).toBeDefined();
@@ -530,7 +739,7 @@ describe('two members of staff move an account', () => {
     it('ends it by using the PIN — the one thing the asker said they could not do — and the second member of staff is told why', () => {
       const d = aDriver();
       const asked = askFor(d);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', asked.at + 1000);
+      passOn(asked.moveId, AMINA, asked.at + 1000);
       expect(moves.one(asked.moveId).account!.pinUsedSince).toBeUndefined();
       // A wrong PIN is not the holder: it is anybody.
       expect(failure(() => persons.loginWithPin(d.phone, '00000', persons.trustDevice(d.phone)))).toMatch(/^AUTH_FAILED/);
@@ -555,7 +764,7 @@ describe('two members of staff move an account', () => {
 
       const reset = aDriver();
       const b = askFor(reset);
-      moves.check(b.moveId, AMINA, 'Saw the ID card', b.at + 1000);
+      passOn(b.moveId, AMINA, b.at + 1000);
       persons.setPin(reset.personDid, '73914');
       expect(failure(() => moves.approve(b.moveId, BRIAN))).toMatch(/^CONFLICT/);
       expect(moves.one(b.moveId).state).toBe('stopped');
@@ -566,9 +775,9 @@ describe('two members of staff move an account', () => {
       persons.loginWithPin(d.phone, PIN, persons.trustDevice(d.phone));
       const t0 = Date.now() + 5000;
       const asked = askFor(d, {}, t0);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 1000);
+      passOn(asked.moveId, AMINA, t0 + 1000);
       expect(moves.one(asked.moveId).account!.pinUsedSince).toBeUndefined();
-      expect(moves.approve(asked.moveId, BRIAN, t0 + 2000).state).toBe('moved');
+      expect(approveAs(asked.moveId, BRIAN, t0 + 2000).state).toBe('moved');
     });
   });
 
@@ -579,7 +788,7 @@ describe('two members of staff move an account', () => {
       const d = aDriver();
       const t0 = Date.now() + 1000;
       const asked = askFor(d, {}, t0);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 1000);
+      passOn(asked.moveId, AMINA, t0 + 1000);
       const end = t0 + MOVE_LAPSES_AFTER_DAYS * DAY;
       expect(moves.list(undefined, end - 1).waiting).toBe(1);
       expect(moves.openAgainst(d.personDid, end - 1)).toBeDefined();
@@ -597,10 +806,10 @@ describe('two members of staff move an account', () => {
     it('never rewrites what WAS decided: moved, refused and stopped stay so long after the date they would have lapsed', () => {
       const t0 = Date.now() + 1000;
       const moved = askFor(aDriver(), {}, t0);
-      moves.check(moved.moveId, AMINA, 'Saw the ID card', t0 + 1);
-      moves.approve(moved.moveId, BRIAN, t0 + 2);
+      passOn(moved.moveId, AMINA, t0 + 1);
+      approveAs(moved.moveId, BRIAN, t0 + 2);
       const refused = askFor(aDriver(), {}, t0);
-      moves.refuse(refused.moveId, AMINA, 'No', t0 + 3);
+      moves.refuse(refused.moveId, AMINA, 'We could not confirm it.', t0 + 3);
       const holder = aDriver();
       const stopped = askFor(holder, {}, t0);
       moves.stop(holder.personDid, t0 + 4);
@@ -615,8 +824,8 @@ describe('two members of staff move an account', () => {
       const d = aDriver();
       const t0 = Date.now() + 1000;
       const asked = askFor(d, {}, t0);
-      moves.check(asked.moveId, AMINA, 'Saw the ID card', t0 + 1000);
-      expect(moves.approve(asked.moveId, BRIAN, t0 + MOVE_LAPSES_AFTER_DAYS * DAY - 1).state).toBe('moved');
+      passOn(asked.moveId, AMINA, t0 + 1000);
+      expect(approveAs(asked.moveId, BRIAN, t0 + MOVE_LAPSES_AFTER_DAYS * DAY - 1).state).toBe('moved');
     });
   });
 });

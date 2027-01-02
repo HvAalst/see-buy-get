@@ -102,6 +102,7 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
   // insurer, a customs officer or a buyer's lawyer asks for. Fetched only when the screen is open.
   const archive = useArchive(sbg, state.phase === 'ready' && state.screen === 'notes');
   const destination = useDestination(sbg, state.phase === 'ready' && state.screen === 'notes');
+  const [receiptAsk, setReceiptAsk] = useState<number | null>(null);
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
   const nav = useScreenNav<Screen>({
@@ -111,6 +112,12 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
     ready: state.phase === 'ready',
     go: (to) => (to === 'mint' ? actions.resumeMint() : actions.go(to)),
     launch: LAUNCH,
+    // 2027-01-02 — what became of a payment they typed the number of, from its notice: open under the balance.
+    other: (key) => {
+      if (key !== 'receipt') return;
+      actions.go('orders');
+      setReceiptAsk(Date.now());
+    },
   });
   // 2026-12-31 — the code on this computer was scanned by somebody who sells in a chat: their half takes it from here.
   const signInActions = {
@@ -222,7 +229,7 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
         {/* Signed up before its country opened (COMING, 2026-10-25): said above every screen, as nothing ships yet. */}
         <OpensSoonNote country={state.vendor?.country} detail={t('opening.store')} ask={{ kind: 'store', config: vendorConfig() }} />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} client={sbg} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} client={sbg} receiptAsk={receiptAsk} onReceiptShown={() => setReceiptAsk(null)} />
         </NavScreen>
       </main>
 
@@ -239,7 +246,7 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, client }: { screen: Screen; state: VendorState; actions: VendorActions; archive: ArchiveApiState; destination: DestinationApiState; client: OrdersScreenProps['client'] }) {
+function ScreenRouter({ screen, state, actions, archive, destination, client, receiptAsk, onReceiptShown }: { receiptAsk: number | null; onReceiptShown: () => void; screen: Screen; state: VendorState; actions: VendorActions; archive: ArchiveApiState; destination: DestinationApiState; client: OrdersScreenProps['client'] }) {
   switch (screen) {
     case 'notes':
       return (
@@ -258,7 +265,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, client }: 
     case 'connect':
       return <ConnectScreen state={state} actions={actions} />;
     default:
-      return <OrdersScreen state={state} actions={actions} client={client} />;
+      return <OrdersScreen state={state} actions={actions} client={client} receiptAsk={receiptAsk} onReceiptShown={onReceiptShown} />;
   }
 }
 

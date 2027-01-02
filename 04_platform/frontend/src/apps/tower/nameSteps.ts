@@ -19,6 +19,9 @@ export type HandList = components['schemas']['HandList'];
 export type HandDone = components['schemas']['HandDone'];
 export type UnnamedRow = components['schemas']['UnnamedRow'];
 export type HandProof = HandRow['proof'];
+/** 2027-01-02 — a number somebody typed in their own app, with nothing come for it yet. */
+export type TypedRow = HandList['typed'][number];
+export type NotFoundWhy = components['schemas']['NotFoundDto']['why'];
 export type TwoBecause = HandRow['because'][number];
 type Sent = components['schemas']['HandCreditDto'];
 
@@ -79,9 +82,12 @@ export function onNamingAsk(fn: () => void): () => void {
 
 /* ------------------------------------------------------------------------------------------- what is the matter -- */
 
-/** Another one chosen: what was known of the last says nothing of this one. */
-export const chosen = (d: NameDraft, to: HandPayee | null): NameDraft => ({ ...d, to: to ?? undefined, nobody: to === null, proof: undefined });
+/** Another one chosen: what was known of the last says nothing of this one. One that typed its number in its own app says itself how we know. */
+export const chosen = (d: NameDraft, to: HandPayee | null): NameDraft => ({ ...d, to: to ?? undefined, nobody: to === null, proof: to?.typedAt ? 'own' : undefined });
 export const sameOne = (a: HandPayee | undefined, b: HandPayee): boolean => Boolean(a && a.kind === b.kind && a.id === b.id && a.fundingId === b.fundingId);
+
+/** Whose picture it is, as its door names them (own-receipt.types.ts on the server: `whoOf`). */
+export const whoOf = (p: Pick<HandPayee, 'kind' | 'id'>): string => `${p.kind}~${p.id}`;
 
 /** The payment says it itself: nearly their reference, and the very sum they asked to pay. */
 export const saysItself = (p: HandPayee | undefined): boolean => Boolean(p?.signsApart && p.sameSum);
@@ -136,7 +142,7 @@ export const WHY_WORDS: Record<UnnamedRow['because'], MessageKey> = {
   paidAlready: 'tower.nm.why.paidAlready',
 };
 export const KIND_WORDS: Record<HandPayee['kind'], MessageKey> = { agent: 'tower.nm.kind.agent', vendor: 'tower.nm.kind.vendor', person: 'tower.nm.kind.person', counter: 'tower.nm.kind.counter' };
-export const PROOF_WORDS: Record<HandProof, MessageKey> = { receipt: 'tower.nm.proof.receipt', near: 'tower.nm.proof.near', word: 'tower.nm.proof.word' };
+export const PROOF_WORDS: Record<HandProof, MessageKey> = { receipt: 'tower.nm.proof.receipt', near: 'tower.nm.proof.near', word: 'tower.nm.proof.word', own: 'tower.nm.proof.own' };
 export const TWO_WORDS: Record<TwoBecause, MessageKey> = { word: 'tower.nm.two.word', sum: 'tower.nm.two.sum', back: 'tower.nm.two.back' };
 
 /** Whether money in `currency` stands at this company: its own money, or money no company of ours holds, so that it is never out of sight. */

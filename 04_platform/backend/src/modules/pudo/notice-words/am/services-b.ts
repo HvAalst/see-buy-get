@@ -152,13 +152,18 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'ክፍያዎ ገብቷል',
   'fundingPayers.shopIn.body': '{amount} በኪስዎ ውስጥ አለ። እንደገና መቃኘት ይችላሉ።',
+  'fundingPayers.shopIn.fee': '{lands} በኪስዎ ውስጥ አለ። {amount} ከፍለዋል፣ የሂሳብ መሙያ ክፍያው {fee} ነው።',
   'fundingPayers.shopBack.title': 'አንድ ክፍያ ተመልሷል',
   'fundingPayers.shopBack.body': '{amount} በክፍያ አቅራቢው ተመልሷል።',
   'fundingPayers.notTheirs.body': '{amount} በስህተት ለእርስዎ ገብቶ ነበር፦ የከፈለው ሌላ ሰው ነው። እርስዎ ራስዎ የከፈሉት አልተነካም።',
   'fundingPayers.storeIn.title': 'ክፍያዎ ገብቷል',
   'fundingPayers.storeIn.body': '{amount} በሂሳብዎ ላይ አለ። መለያዎች ተከፍተዋል።',
+  'fundingPayers.storeIn.fee': '{lands} በሂሳብዎ ላይ አለ። {amount} ከፍለዋል፣ የሂሳብ መሙያ ክፍያው {fee} ነው።',
   'fundingPayers.storeBack.title': 'አንድ ክፍያ ተመልሷል',
   'fundingPayers.storeBack.body': '{amount} በክፍያ አቅራቢው ተመልሷል።',
+  'ownReceipt.notFound.title': 'ክፍያዎን ፈልገናል',
+  'ownReceipt.notFound.body': 'ቁጥር {receipt} በእኛ የሂሳብ መግለጫ ላይ የለም። ምን ማድረግ እንደሚችሉ ለማየት መተግበሪያውን ይክፈቱ።',
+  'ownReceipt.notFound.elsewhere': 'ክፍያ {receipt} ወደ ሌላ ቁጥር ሄዷል እንጂ ወደ እኛ አይደለም። የከፈሉበትን አገልግሎት ዛሬውኑ እንዲመልስልዎት ይጠይቁ።',
 
   // receiver-mail-bounce.service.ts
   'receiverMailBounce.load.title': 'የ{code} ኮድ ኢሜይል አልደረሰም',

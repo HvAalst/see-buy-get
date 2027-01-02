@@ -177,6 +177,9 @@ export const LOOKUPS = {
   joinSecond: ['tower.look.joinSecond', 'tower.look.joinSecond.1', 'tower.look.joinSecond.2'],
   nameHow: ['tower.look.nameHow', 'tower.look.nameHow.1', 'tower.look.nameHow.2'],
   nameSecond: ['tower.look.nameSecond', 'tower.look.nameSecond.1', 'tower.look.nameSecond.2'],
+  moveOld: ['tower.look.moveOld', 'tower.look.moveOld.1', 'tower.look.moveOld.2'],
+  moveKnows: ['tower.look.moveKnows', 'tower.look.moveKnows.1', 'tower.look.moveKnows.2'],
+  moveSecond: ['tower.look.moveSecond', 'tower.look.moveSecond.1', 'tower.look.moveSecond.2'],
 } as const satisfies Record<string, readonly MessageKey[]>;
 export type LookupKey = keyof typeof LOOKUPS;
 

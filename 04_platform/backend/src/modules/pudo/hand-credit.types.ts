@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from 'class-validator';
 import type { FundingPayerKind, UnmatchedWhy } from '../../foundation/funding/funding.types';
+import { TypedRow } from './own-receipt.types';
 
 /**
  * 2027-01-01 — A PAYMENT THAT CAME WITHOUT A NAME (the owner: "recommend the next console steps to guard" … "Build them"). One press on a shop's
@@ -20,8 +21,11 @@ import type { FundingPayerKind, UnmatchedWhy } from '../../foundation/funding/fu
 export const HAND_KINDS = ['unnamed', 'statement', 'held'] as const;
 export type HandKind = (typeof HAND_KINDS)[number];
 
-/** How we know whose it is. `receipt` and `near` the server sees for itself; `word` is what one of us heard or saw. */
-export const HAND_PROOFS = ['receipt', 'near', 'word'] as const;
+/**
+ * How we know whose it is. `receipt` and `near` the server sees for itself; `word` is what one of us heard or saw. `own`: they typed the number
+ * on its receipt in their own app (own-receipt.service.ts).
+ */
+export const HAND_PROOFS = ['receipt', 'near', 'word', 'own'] as const;
 export type HandProof = (typeof HAND_PROOFS)[number];
 
 /** Why two of us: what we know is a word, the sum is above what the country sets, or it goes back to whoever paid. */
@@ -54,6 +58,8 @@ export class HandPayee {
   @ApiPropertyOptional({ description: 'In how many signs the reference they wrote differs from theirs, where it is a few.' }) signsApart?: number;
   @ApiPropertyOptional({ description: 'The very sum they asked to pay.' }) sameSum?: boolean;
   @ApiPropertyOptional() stopped?: boolean;
+  @ApiPropertyOptional({ description: 'They typed the number of this payment in their own app, and when.' }) typedAt?: string;
+  @ApiPropertyOptional({ description: 'The picture of the payment they sent with that number.' }) picture?: string;
   @ApiPropertyOptional({ description: 'We hold a number to call them on.' }) callHeld?: boolean;
   @ApiPropertyOptional({ description: 'Above this, two of us credit it in their country.' }) twoAbove?: number;
 }
@@ -78,6 +84,7 @@ export class HandRow {
   @ApiPropertyOptional() backBy?: string;
   @ApiPropertyOptional() backAt?: string;
   @ApiPropertyOptional() backWhy?: string;
+  @ApiPropertyOptional({ description: 'The picture whoever it was credited to had sent, kept as long as what one of us wrote.' }) picture?: string;
 }
 
 /** A payment that waits for a name. */
@@ -90,12 +97,14 @@ export class UnnamedRow {
   @ApiPropertyOptional() reference?: string;
   @ApiProperty({ enum: ['nothing', 'noReference', 'unknownReference', 'otherMoney', 'paidAlready'] }) because: UnmatchedWhy;
   @ApiPropertyOptional({ description: 'It waits for a second person.' }) waits?: boolean;
+  @ApiPropertyOptional({ type: [String], description: 'Who typed its number in their own app.' }) typedBy?: string[];
 }
 
 export class HandList {
   @ApiProperty({ type: [UnnamedRow] }) items: UnnamedRow[];
   @ApiProperty({ type: [HandRow] }) waits: HandRow[];
   @ApiProperty({ type: [HandRow] }) past: HandRow[];
+  @ApiProperty({ type: [TypedRow], description: 'Numbers somebody typed a day ago or more, or sent a picture with, that no payment has.' }) typed: TypedRow[];
 }
 
 export class HandSheet extends UnnamedRow {
@@ -106,6 +115,7 @@ export class HandSheet extends UnnamedRow {
   @ApiPropertyOptional({ type: HandRow }) ask?: HandRow;
   @ApiPropertyOptional({ description: 'It was said to be somebody’s before, and taken back.' }) before?: string;
   @ApiPropertyOptional({ type: HandRow, description: 'It is decided.' }) decided?: HandRow;
+  @ApiPropertyOptional({ type: [HandPayee], description: 'Credited to one, and its number was typed by another.' }) alsoTyped?: HandPayee[];
   @ApiProperty({ type: [String], description: 'Who else of us may be the second person.' }) seconds: string[];
 }
 

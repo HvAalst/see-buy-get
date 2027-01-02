@@ -1809,6 +1809,29 @@
     display: none;
   }
 }
+/* 2027-01-02 — THE TOP OF THE CONSOLE ON A PHONE. The name and "Live" lay under the magnifier: there is room for the mark
+   alone. That all is well says nothing there; a connection that is coming back keeps its triangle, without its word. */
+@media (max-width: 640px) {
+  .cons__mast {
+    gap: 8px;
+  }
+  .cons__brand {
+    flex: none;
+    gap: 6px;
+  }
+  .cons__brandname,
+  .cons__brand .ctag--ok {
+    display: none;
+  }
+  .cons__brand .ctag--warn {
+    width: 24px;
+    padding-inline: 7px 0;
+    overflow: hidden;
+  }
+  .twr-bar {
+    margin-inline: 0;
+  }
+}
 .twr-bar__group {
   display: grid;
   gap: 6px;
@@ -2273,6 +2296,34 @@
 .twr-before--wide {
   flex-basis: 100%;
   grid-column: 1 / -1;
+}
+
+/* A button that belongs to every step, at the far end of the line with its name: their file (MoveSteps.tsx). */
+.twr-steps__aside {
+  margin-inline-start: auto;
+}
+
+/* 2027-01-02 — WHAT TO SAY ON A CALL (MoveSteps.tsx): the sentences one under the other with their numbers, behind a line, so that they are
+   read as words to speak and not as more about the step. */
+.twr-say {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--navy);
+}
+
+.twr-say > *,
+.twr-say li {
+  margin-block: 0;
+}
+
+.twr-say > ol {
+  padding-inline-start: 20px;
+  list-style: decimal;
+}
+
+.twr-say li + li {
+  margin-block-start: 4px;
 }
 
 /* Ways to begin beside each other: each as tall as the tallest, its words and its button at the top of it. */

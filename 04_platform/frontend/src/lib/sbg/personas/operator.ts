@@ -393,6 +393,11 @@ export function createOperatorApi(sbg: SbgClient) {
     creditFromStatement: (fundingId: string, body: components['schemas']['HandStatementDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/statement', { params: { path: { id: fundingId } }, body })),
     /** 2026-11-01 — a held paybill payment that is on M-Pesa's statement. */
     creditHeld: (heldId: string, body: components['schemas']['HandHeldDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/held', { params: { path: { id: heldId } }, body })),
+    /** 2027-01-02 — the picture somebody sent with the number on their receipt, for who works with money in that one's country, every look noted. */
+    typedPictureBlob: (who: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/typed-receipts/{who}/pictures/{mediaId}', { params: { path: { who, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    /** One of us looked for it on the statement, and it is not there: whoever typed it hears so. */
+    notOnStatement: (who: string, body: components['schemas']['NotFoundDto']) => sbg.request((c) => c.POST('/v1/sbg/typed-receipts/{who}/not-found', { params: { path: { who } }, body })),
     nameSecond: (id: string, body: components['schemas']['HandSecondDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/second', { params: { path: { id } }, body })),
     nameNot: (id: string, body: components['schemas']['HandNotDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/not', { params: { path: { id } }, body })),
     takeNameBack: (id: string, body: components['schemas']['HandBackDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/back', { params: { path: { id } }, body })),
@@ -1314,12 +1319,21 @@ export function createOperatorApi(sbg: SbgClient) {
      * ACCOUNT MOVES — somebody with no number, no PIN and no inbox they can read asked for their account to be moved,
      * and it takes two members of staff: one checks who is asking, a second approves. The list never carries whose
      * account it is; `accountMove` reads one request with what there is to check the asker against.
+     *
+     * 2027-01-02 — the check goes step by step, and the server keeps what was found: the old number called, their card, what only they know.
+     * `reachForMove` opens one of the two numbers to call it, and `moveFile` what we hold of the account, to hold their card and their answers against:
+     * both are noted in the name of whoever opens them.
      */
     accountMoves: () => sbg.request((c) => c.GET('/v1/sbg/account-moves', {})),
     accountMove: (moveId: string) => sbg.request((c) => c.GET('/v1/sbg/account-moves/{moveId}', { params: { path: { moveId } } })),
-    /** `what` is what was checked and how — kept, and what the second member of staff approves on the strength of. */
-    checkAccountMove: (moveId: string, what: string, by?: string) =>
-      sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/check', { params: { path: { moveId } }, body: { what, ...(by ? { by } : {}) } })),
+    reachForMove: (moveId: string, which: 'old' | 'new', by?: string) => sbg.request((c) => c.GET('/v1/sbg/account-moves/{moveId}/reach', { params: { path: { moveId }, query: { which, ...(by ? { by } : {}) } } })),
+    moveFile: (moveId: string, by?: string) => sbg.request((c) => c.GET('/v1/sbg/account-moves/{moveId}/file', { params: { path: { moveId }, query: { ...(by ? { by } : {}) } } })),
+    moveCalled: (moveId: string, body: components['schemas']['MoveCalledDto']) => sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/called', { params: { path: { moveId } }, body })),
+    moveCard: (moveId: string, body: components['schemas']['MoveCardDto']) => sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/card', { params: { path: { moveId } }, body })),
+    moveAnswer: (moveId: string, body: components['schemas']['MoveAnswerDto']) => sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/answer', { params: { path: { moveId } }, body })),
+    /** On to a second member of staff. `what`: why it goes on, where something is not as it should be. */
+    checkAccountMove: (moveId: string, what?: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/check', { params: { path: { moveId } }, body: { ...(what ? { what } : {}), ...(by ? { by } : {}) } })),
     approveAccountMove: (moveId: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/account-moves/{moveId}/approve', { params: { path: { moveId } }, body: { ...(by ? { by } : {}) } })),
     /** `reason` is read by whoever asked, with their reference. */

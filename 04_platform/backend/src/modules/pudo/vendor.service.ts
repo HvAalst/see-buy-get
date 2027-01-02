@@ -609,6 +609,11 @@ export class VendorService {
     return [...this.settlements.values()].filter((s) => s.vendorId === vendorId).reverse();
   }
 
+  /** 2027-01-02 — what one payment in cost them, as for a shop (wallet-gate.service.ts: topUpFeeOf). */
+  topUpFeeOf(vendorId: string, entryId: string | undefined): number {
+    return entryId ? (this.settlementsFor(vendorId).find((s) => s.type === 'TOP_UP_FEE' && s.entryId === entryId)?.amount ?? 0) : 0;
+  }
+
   /** Every store's rows at once, oldest first: what the monthly invoices are made from (store-invoice.service.ts). */
   everySettlement(): VendorSettlement[] {
     return [...this.settlements.values()];

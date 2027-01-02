@@ -59,7 +59,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
   const reads: NoticeReads = {
     cases: { openNow: () => q.cases },
     drivers: { kycQueue: () => q.drivers, idPhotoQueue: () => [], badgePhotoQueue: () => q.badges, badgePhotoDisputes: () => q.notMe },
-    moves: { staffWaiting: () => q.moves },
+    moves: { staffWaiting: () => q.moves, answers: () => [] },
     support: { inbox: () => ({ items: q.support }) },
     fleets: { setupWaiting: () => q.fleets },
     checklists: { staffWaiting: () => q.checklists },
@@ -94,7 +94,7 @@ describe('staff notices: who is told', () => {
     q.moves.push({ moveId: 'm:KE1', state: 'checked', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
     await svc.sweep(T0);
     expect(bell(DAWIT)).toEqual([]);
-    expect(bell(CHLOE)[0]).toMatchObject({ tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Account moves: 1.', link: '/?go=accountmoves' });
+    expect(bell(CHLOE)[0]).toMatchObject({ tag: 'staff:second', title: 'A decision waits for a second member of staff', body: 'Somebody else on staff did the first part, and a different person finishes it: Account moves: 1.', link: '/?go=accountmoves&moving=m%3AKE1' });
     // Support only, or another country: not theirs.
     expect(bell(AMINA)).toEqual([]);
     expect(bell(BRIAN)).toEqual([]);
@@ -381,10 +381,11 @@ describe('staff notices: who is told', () => {
   it('counts and the console’s own screen names only: never a record, a name or a place', async () => {
     const { svc, q, bell, pushed } = setUp();
     q.cases.push({ caseId: 'case-zebra-77', subject: 'bag:KE-okapi-12', severity: 'critical' });
-    q.moves.push({ moveId: 'move:KE-quagga-9', state: 'checked', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
+    // 2027-01-02 — the one request it is about is in the address it opens, by an id that says nothing (mv_…).
+    q.moves.push({ moveId: 'mv_9', state: 'checked', first: { name: DAWIT.name, key: operatorKey(DAWIT.operatorId) } });
     await svc.sweep(T0);
     const said = JSON.stringify([...bell(CHLOE), ...pushed(CHLOE).map((d) => d.payload)]);
-    for (const secret of ['zebra', 'okapi', 'quagga', DAWIT.name, operatorKey(DAWIT.operatorId)]) expect(said).not.toContain(secret);
+    for (const secret of ['zebra', 'okapi', DAWIT.name, operatorKey(DAWIT.operatorId)]) expect(said).not.toContain(secret);
     // The icon's number, pushed with each: the notices unread in their bell, the one just sent counted.
     expect(pushed(CHLOE).map((d) => [d.payload.tag, d.payload.unread])).toEqual([
       ['staff:second', 2],
@@ -985,7 +986,7 @@ describe('staff notices: money credited on our word', () => {
     const unnamed = [{ id: 'unm:KE1', currency: 'KES', at: '2026-12-04T07:00:00.000Z' }];
     const waits: Array<Record<string, unknown>> = [];
     const answers: Array<Record<string, unknown>> = [];
-    svc.useReads({ handCredits: { unnamed: () => unnamed, staffWaiting: () => waits, answers: () => answers } } as unknown as Parameters<typeof svc.useReads>[0]);
+    svc.useReads({ handCredits: { unnamed: () => unnamed, typedNotHere: () => [], staffWaiting: () => waits, answers: () => answers } } as unknown as Parameters<typeof svc.useReads>[0]);
     await svc.sweep(T0);
     await svc.sweep(T0 + 60 * 60_000);
     const opens = (p: StaffPerson) => bell(p).map((n) => decodeURIComponent(n.link ?? ''));

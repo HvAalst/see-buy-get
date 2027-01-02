@@ -476,17 +476,31 @@ export class FundingService {
     return this.held.get(id);
   }
 
-  /** 2027-01-01 — has this receipt been seen, whoever reported it? One typed from a statement may have come by itself already. */
-  receiptSeen(receipt: string): { provider: string; unmatchedId?: string } | undefined {
+  /** 2027-01-01 — ONE RECEIPT, wherever its payment stands: without a name, with somebody, or being asked about. Nothing where it never came. */
+  byReceipt(receipt: string): { unmatched?: UnmatchedPayment; funding?: Funding; held?: HeldPayment } | undefined {
     const wanted = normaliseReference(receipt);
     if (!wanted) return undefined;
     const same = (ref: string | undefined) => normaliseReference(ref ?? '') === wanted;
-    const waits = [...this.unmatched.values()].find((u) => same(u.providerRef));
-    if (waits) return { provider: waits.provider, unmatchedId: waits.id };
-    const paid = [...this.fundings.values()].find((f) => same(f.providerRef));
-    if (paid) return { provider: paid.provider };
+    const unmatched = [...this.unmatched.values()].find((u) => same(u.providerRef));
+    if (unmatched) return { unmatched, ...(unmatched.appliedTo ? { funding: this.fundings.get(unmatched.appliedTo) } : {}) };
+    const funding = [...this.fundings.values()].find((f) => same(f.providerRef));
+    if (funding) return { funding };
     const held = [...this.held.values()].find((h) => h.outcome !== 'credited' && same(h.payment.providerRef));
-    return held ? { provider: held.payment.provider } : undefined;
+    return held ? { held } : undefined;
+  }
+
+  /** 2027-01-01 — a payment came without a name: the modules may know whose it is (own-receipt.service.ts). Its answer never stops the payment. */
+  private unnamedCame?: (record: UnmatchedPayment) => void;
+  registerUnnamed(tell: (record: UnmatchedPayment) => void): void {
+    this.unnamedCame = tell;
+  }
+
+  /** 2027-01-01 — has this receipt been seen, whoever reported it? One typed from a statement may have come by itself already. */
+  receiptSeen(receipt: string): { provider: string; unmatchedId?: string } | undefined {
+    const hit = this.byReceipt(receipt);
+    if (hit?.unmatched) return { provider: hit.unmatched.provider, unmatchedId: hit.unmatched.id };
+    const provider = hit?.funding?.provider ?? hit?.held?.payment.provider;
+    return provider ? { provider } : undefined;
   }
 
   /**
@@ -642,6 +656,7 @@ export class FundingService {
       ...(namedFundingId ? { namedFundingId } : {}),
     };
     this.unmatched.set(record.id, record);
+    this.unnamedCame?.(record);
     return record;
   }
 

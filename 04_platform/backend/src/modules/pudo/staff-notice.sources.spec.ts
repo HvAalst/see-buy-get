@@ -2,7 +2,7 @@ import { STAFF_AREAS } from '../../foundation/auth/staff-areas.table';
 import { countrySourceOf } from '../../foundation/auth/staff-country-sources';
 import { WORKING_ROLES } from '../../foundation/auth/staff-roles';
 import { staffNoticeSources, type NoticeReads } from './staff-notice.sources';
-import { NOTICE_SCREENS } from './staff-notice.types';
+import { NOTICE_SCREENS, OPENS_PARAM } from './staff-notice.types';
 
 /*
  * 2026-12-05 — WHAT A STAFF NOTICE TELLS IS READ WHERE THE CONSOLE READS IT. Each source names the console's own list: the
@@ -26,12 +26,12 @@ const EVERY: Required<NoticeReads> = {
   // 2026-12-28 — clearing work no agent heard of.
   clearingJobs: { staffWaiting: none },
   gs1: { staffWaiting: none },
-  moves: { staffWaiting: none },
+  moves: { staffWaiting: none, answers: none },
   idDisputes: { staffWaiting: none },
   ratingReviews: { staffWaiting: none },
   stopDesk: { staffWaiting: none },
   joinDesk: { staffWaiting: none, answers: none },
-  handCredits: { unnamed: none, staffWaiting: none, answers: none },
+  handCredits: { unnamed: none, typedNotHere: none, staffWaiting: none, answers: none },
   // 2026-12-30 — what a legal adviser wrote.
   legal: { staffWaiting: none },
   paperReports: { staffWaiting: none },
@@ -140,18 +140,35 @@ describe('staff notice sources', () => {
     expect(read('joined').read(0)).toEqual([expect.objectContaining({ onlyFor: ['op-esther'], alone: true, says: 'back' })]);
   });
 
+  it('2027-01-02 — an account to move opens its own steps, for the first of us and the second; and whoever passed it on hears what became of it', () => {
+    const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const sources = staffNoticeSources({
+      moves: {
+        staffWaiting: () => [{ moveId: 'mv_1', state: 'asked' }, { moveId: 'mv_2', state: 'checked', first }],
+        answers: () => [{ moveId: 'mv_3', at: '2027-01-02T10:00:00.000Z', became: 'not', staffId: 'op-esther' }],
+      },
+    });
+    expect(sources.map((s) => [s.key, s.group, s.screen, s.route, s.at])).toEqual([['account-moves', 'accountmoves', 'accountmoves', 'GET sbg/account-moves', '*'], ['account-moved', 'joined', 'accountmoves', 'GET sbg/account-moves', '*']]);
+    expect(sources[0].read(0)).toEqual([{ id: 'move:mv_1:asked', recordId: 'mv_1', opens: 'mv_1' }, { id: 'move:mv_2:checked', recordId: 'mv_2', opens: 'mv_2', group: 'second', notFor: [first] }]);
+    expect(sources[1].read(0)).toEqual([{ id: 'moved:mv_3:2027-01-02T10:00:00.000Z', recordId: 'mv_3', opens: 'mv_3', onlyFor: ['op-esther'], alone: true, says: 'not' }]);
+    expect(OPENS_PARAM.accountmoves).toBe('moving');
+  });
+
   it('2027-01-01 — a payment without a name opens its steps; one that waits for a second person is told to others than whoever asked', () => {
     const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
     const reads: NoticeReads = {
       handCredits: {
-        unnamed: () => [{ id: 'unm_1', currency: 'KES', at: '2027-01-01T09:00:00.000Z' }],
+        unnamed: () => [{ id: 'unm_1', currency: 'KES', at: '2027-01-01T09:00:00.000Z' }, { id: 'unm_3', currency: 'KES', at: '2027-01-01T09:00:00.000Z', typed: true }],
+        typedNotHere: () => [{ who: 'agent~did:shop:1', receipt: 'RJ84K2LMN0', at: '2027-01-01T08:00:00.000Z', currency: 'KES' }],
         staffWaiting: () => [{ id: 'unm_2', at: '2027-01-01T09:30:00.000Z', currency: 'KES', country: 'KE', first }],
         answers: () => [{ id: 'unm_3', at: '2027-01-01T10:00:00.000Z', became: 'returned', currency: 'KES', staffId: 'op-esther' }],
       },
     };
     const read = (key: string) => staffNoticeSources(reads).find((s) => s.key === key)!;
     expect(read('unnamed-money')).toMatchObject({ group: 'unnamed', screen: 'money', route: 'GET sbg/hand-credits' });
-    expect(read('unnamed-money').read(0)).toEqual([{ id: 'unnamed:unm_1', recordId: 'unm_1', currency: 'KES', opens: 'unm_1', as: 'naming' }]);
+    // One whose number a shop typed since is told once more: somebody waits for it. A number nobody paid with carries no number.
+    expect(read('unnamed-money').read(0)).toEqual([{ id: 'unnamed:unm_1', recordId: 'unm_1', currency: 'KES', opens: 'unm_1', as: 'naming' }, expect.objectContaining({ id: 'unnamed:unm_3:typed', opens: 'unm_3' })]);
+    expect(read('typed-not-here').read(0)).toEqual([{ id: 'typed:agent~did:shop:1:2027-01-01T08:00:00.000Z', recordId: 'agent~did:shop:1', currency: 'KES' }]);
     expect(read('hand-credit-second').read(0)).toEqual([expect.objectContaining({ country: 'KE', opens: 'unm_2', as: 'naming', notFor: [first] })]);
     expect(read('hand-credit-answered').read(0)).toEqual([expect.objectContaining({ currency: 'KES', onlyFor: ['op-esther'], alone: true, says: 'returned' })]);
   });
@@ -290,7 +307,7 @@ describe('staff notice sources', () => {
       // 2026-12-11 — a clearing licence checked once against the authority's list: a different member of staff checks it again.
       licences: { checksWaiting: () => [{ licenceId: 'lic1', country: 'KE', state: 'checking', first }] },
       gs1: { staffWaiting: () => [{ disputeId: 'g1', state: 'proposed', first }] },
-      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'checked', first }] },
+      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'checked', first }], answers: none },
       idDisputes: { staffWaiting: () => [{ disputeId: 'i1', second: true, first }] },
       // 2026-12-27 — a driver objects to a pause of their loads: somebody else than whoever paused looks again.
       ratingReviews: { staffWaiting: () => [{ did: 'd1', reviewId: 'rrv1', objection: true, first }] },
@@ -307,7 +324,7 @@ describe('staff notice sources', () => {
     // 2026-12-31 — a change of a country opens that country, in one tap.
     expect(rows.find((r) => r.key === 'presence')).toMatchObject({ country: 'KE', opens: 'KE' });
     // A first part kept under a name alone (an older record) still keeps the second part from that person.
-    const byName = staffNoticeSources({ moves: { staffWaiting: () => [{ moveId: 'm2', state: 'checked', first: { name: first.name } }] } })[0].read(Date.UTC(2026, 11, 5));
+    const byName = staffNoticeSources({ moves: { staffWaiting: () => [{ moveId: 'm2', state: 'checked', first: { name: first.name } }], answers: none } })[0].read(Date.UTC(2026, 11, 5));
     expect(byName[0].notFor).toEqual([{ name: first.name }]);
   });
 
@@ -501,7 +518,7 @@ describe('staff notice sources', () => {
       fleets: { setupWaiting: () => [{ did: 'fl1', jurisdiction: 'KE', step: 'approve' }, { did: 'fl2', step: 'bond' }] },
       businesses: { checksWaiting: () => [{ entityId: 'b1', country: 'KE', state: 'asked' }] },
       gs1: { staffWaiting: () => [{ disputeId: 'g1', state: 'open' }] },
-      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'asked' }] },
+      moves: { staffWaiting: () => [{ moveId: 'm1', state: 'asked' }], answers: none },
       idDisputes: { staffWaiting: () => [{ disputeId: 'i1', second: false }] },
       ratingReviews: { staffWaiting: () => [{ did: 'd1', reviewId: 'rrv1' }] },
       paperReports: { staffWaiting: () => [{ caseId: 'p1', entityId: 'e1' }] },

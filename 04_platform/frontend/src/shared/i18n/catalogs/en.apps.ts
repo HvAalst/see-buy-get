@@ -41,6 +41,7 @@ import { enShopWeek } from './en.shop-week';
 import { enScreens } from './en.screens';
 import { enComputer } from './en.computer';
 import { enNumbers } from './en.numbers';
+import { enReceipt } from './en.receipt';
 import { enTv } from './en.tv';
 import { enForPartners } from './en.for-partners';
 import { enSeller } from './en.seller';
@@ -95,6 +96,8 @@ export const enApps = {
   ...enComputer,
   // 2026-12-27 — a driver's and a shop's own numbers (shared/numbers/).
   ...enNumbers,
+  // 2027-01-02 — the number on a receipt, said by the Shop and Store apps alike (shared/ReceiptSheet.tsx).
+  ...enReceipt,
   // 2026-12-26 — becoming a partner: the Partner app's landing page and the public site's page for partners say the same.
   ...enForPartners,
 };

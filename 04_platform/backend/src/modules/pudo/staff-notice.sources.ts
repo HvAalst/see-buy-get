@@ -105,7 +105,7 @@ export interface NoticeReads {
   /** 2026-12-28 — clearing work no agent heard of and nobody offered on: somebody of ours looks for an agent there. */
   clearingJobs?: { staffWaiting(now?: number): Array<{ jobId: string; country: string }> };
   gs1?: { staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: First }> };
-  moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }> };
+  moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }>; answers(now?: number): Array<{ moveId: string; at: string; became: 'moved' | 'not'; staffId: string }> };
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
   /** 2026-12-27 — a driver's low rating to decide on, and an objection to a pause: that one for somebody else than whoever paused. */
   ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
@@ -113,7 +113,8 @@ export interface NoticeReads {
   stopDesk?: { staffWaiting(now?: number): Array<{ who: string; stopId: string; what: 'answer' | 'look'; at: string; country?: string; first?: First }> };
   /** 2027-01-01 — payments without a name, those that wait for a second person, and what became of them (hand-credit.service.ts). */
   handCredits?: {
-    unnamed(): Array<{ id: string; currency: string; at: string }>;
+    unnamed(): Array<{ id: string; currency: string; at: string; typed?: boolean }>;
+    typedNotHere(): Array<{ who: string; receipt: string; at: string; currency: string }>;
     staffWaiting(): Array<{ id: string; at: string; currency: string; country?: string; first: First }>;
     answers(now?: number): Array<{ id: string; at: string; became: 'credited' | 'returned' | 'not' | 'back'; currency: string; country?: string; staffId: string }>;
   };
@@ -537,7 +538,16 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       at: '*',
       group: 'accountmoves',
       screen: 'accountmoves',
-      read: (now) => moves.staffWaiting(now).map((m) => (m.state === 'checked' ? { id: `move:${m.moveId}:checked`, recordId: m.moveId, group: 'second' as const, notFor: not(m.first) } : { id: `move:${m.moveId}:asked`, recordId: m.moveId })),
+      read: (now) => moves.staffWaiting(now).map((m) => (m.state === 'checked' ? { id: `move:${m.moveId}:checked`, recordId: m.moveId, opens: m.moveId, group: 'second' as const, notFor: not(m.first) } : { id: `move:${m.moveId}:asked`, recordId: m.moveId, opens: m.moveId })),
+    });
+    // 2027-01-02 — and what became of one they passed on, once, to whoever did.
+    add({
+      key: 'account-moved',
+      route: 'GET sbg/account-moves',
+      at: '*',
+      group: 'joined',
+      screen: 'accountmoves',
+      read: (now) => moves.answers(now).map((a) => ({ id: `moved:${a.moveId}:${a.at}`, recordId: a.moveId, opens: a.moveId, onlyFor: [a.staffId], alone: true, says: a.became })),
     });
   }
   if (r.idDisputes) {
@@ -589,7 +599,9 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
     const desk = r.handCredits;
     const place = { route: 'GET sbg/hand-credits', screen: 'money' as const };
     const where = (x: { country?: string; currency: string }) => (x.country ? { country: x.country } : { currency: x.currency });
-    add({ ...place, key: 'unnamed-money', at: 'items', group: 'unnamed', read: () => desk.unnamed().map((u) => ({ id: `unnamed:${u.id}`, recordId: u.id, currency: u.currency, opens: u.id, as: 'naming' as const })) });
+    add({ ...place, key: 'unnamed-money', at: 'items', group: 'unnamed', read: () => desk.unnamed().map((u) => ({ id: `unnamed:${u.id}${u.typed ? ':typed' : ''}`, recordId: u.id, currency: u.currency, opens: u.id, as: 'naming' as const })) });
+    // A number somebody typed a day ago, or showed with a picture, of a payment that never came: one of us looks for it on the statement.
+    add({ ...place, key: 'typed-not-here', at: 'typed', group: 'unnamed', read: () => desk.typedNotHere().map((x) => ({ id: `typed:${x.who}:${x.at}`, recordId: x.who, currency: x.currency })) });
     add({ ...place, key: 'hand-credit-second', at: 'waits', group: 'second', read: () => desk.staffWaiting().map((w) => ({ id: `handcredit:${w.id}:${w.at}`, recordId: w.id, ...where(w), opens: w.id, as: 'naming' as const, notFor: not(w.first) })) });
     add({
       ...place,

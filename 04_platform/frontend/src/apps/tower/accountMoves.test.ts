@@ -71,24 +71,23 @@ describe('account moves, as the console says them', () => {
     });
 
     it('leads with the PIN having been used since it was asked — that one ends the request', () => {
-      const w = moveWarnings(row({ nationalId: 'differs', account: account({ pinUsedSince: '2026-10-08T10:15:00.000Z', email: 'a…@example.com' }) }), t, when);
-      expect(w.map((x) => x.tone)).toEqual(['danger', 'danger', 'warn']);
+      const w = moveWarnings(row({ nationalId: 'differs', account: account({ pinUsedSince: '2026-10-08T10:15:00.000Z' }) }), t, when);
+      expect(w.map((x) => x.tone)).toEqual(['danger', 'danger']);
       expect(w[0].text).toContain('[2026-10-08T10:15]');
-      expect(w[0].text).toContain('will stop the request instead of moving the account');
+      expect(w[0].text).toContain('this account does not move');
       expect(w[1].text).toContain('not the one this account registered with');
-      expect(w[2].text).toContain('a…@example.com');
     });
 
     it('says none of it once the request is over: they are things to weigh before deciding, not a verdict afterwards', () => {
-      const everything = account({ pinUsedSince: '2026-10-08T10:15:00.000Z', numberChangedAt: '2026-10-08T10:20:00.000Z', email: 'a…@example.com', roles: [], nationalIdOnRecord: false });
-      expect(moveWarnings(row({ state: 'checked', nationalId: 'differs', account: everything }), t, when)).toHaveLength(5);
+      const everything = account({ pinUsedSince: '2026-10-08T10:15:00.000Z', numberChangedAt: '2026-10-08T10:20:00.000Z', roles: [], nationalIdOnRecord: false });
+      expect(moveWarnings(row({ state: 'checked', nationalId: 'differs', account: everything }), t, when)).toHaveLength(4);
       for (const state of ['moved', 'refused', 'stopped', 'lapsed'] as const) expect(moveWarnings(row({ state, nationalId: 'differs', account: everything }), t, when)).toEqual([]);
     });
 
     it('says when there is nothing to check anybody against, and when the number has just been changed already', () => {
       const sender = moveWarnings(row({ account: account({ roles: [], nationalIdOnRecord: false }) }), t, when);
       expect(sender).toHaveLength(1);
-      expect(sender[0]).toMatchObject({ tone: 'warn', text: expect.stringContaining('we hold no ID for it') });
+      expect(sender[0]).toMatchObject({ tone: 'warn', text: expect.stringContaining('We hold no number of an ID card') });
       const changed = moveWarnings(row({ account: account({ numberChangedAt: '2026-10-08T08:00:00.000Z' }) }), t, when);
       expect(changed[0].text).toContain('already changed at [2026-10-08T08:00]');
     });
@@ -108,7 +107,9 @@ describe('account moves, as the console says them', () => {
     const pin = endedWords(row({ state: 'stopped', stoppedBy: 'pin', decidedAt: at }), t, when);
     expect(holder).toContain('said it was not them');
     expect(pin).toContain('PIN was used after this was asked');
-    expect(holder).not.toBe(pin);
+    const call = endedWords(row({ state: 'stopped', stoppedBy: 'call', decidedAt: at }), t, when);
+    expect(call).toContain('said on the phone that they asked for nothing');
+    expect(new Set([holder, pin, call]).size).toBe(3);
     expect(endedWords(row({ state: 'lapsed', decidedAt: at }), t, when)).toContain('nobody decided it in time');
     expect(endedWords(row(), t, when)).toBe('');
   });

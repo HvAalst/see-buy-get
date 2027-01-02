@@ -29,6 +29,7 @@ import {
   toCredit,
   TWO_WORDS,
   wantsIn,
+  whoOf,
   WHY_WORDS,
   type HandDone,
   type HandList,
@@ -38,12 +39,15 @@ import {
   type NameDraft,
   type NameStep,
   type NameWant,
+  type NotFoundWhy,
+  type TypedRow,
 } from '../nameSteps';
 import { countryNameOf } from '../presence';
 import { amount } from '../queues';
 import { stamp, stampDay } from '../stamp';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { Fact, NotYet, OnFoot } from './countryStepCtx';
+import { DocumentStrip, throughDoor } from './DocumentStrip';
 
 /**
  * 2027-01-01 — A PAYMENT THAT CAME WITHOUT A NAME, STEP BY STEP, in place of a list of shops of which one press credited one: what came in, whose
@@ -238,13 +242,25 @@ function Words({ id, label, hint, value, onInput }: { id: string; label: string;
   );
 }
 
-/** Call the shop: its number is asked when this is pressed, and noted. */
+/** 2027-01-02 — what they showed of it, through their own door, and what it is worth: a help to whoever looks, never the proof. */
+function TheirPicture({ who, picture, state, actions }: { who: string; picture: string | undefined; state: Pick<TowerState, 'busyId'>; actions: TowerActions }) {
+  const t = useT();
+  if (!picture) return null;
+  return (
+    <>
+      <DocumentStrip refs={[picture]} state={state} actions={actions} titleKey="tower.nm.pic" emptyKey="tower.nm.pic.gone" goneKey="tower.nm.pic.gone" load={throughDoor(actions, (api, id, v) => api.typedPictureBlob(who, id, v))} />
+      <p class="chint">{t('tower.nm.pic.note')}</p>
+    </>
+  );
+}
+
+/** Call the shop or the store: its number is asked when this is pressed, and noted. */
 function CallTheShop({ s, to, actions }: Pick<Ctx, 's' | 'actions'> & { to: HandPayee }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [dial, setDial] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (to.kind !== 'agent') return null;
+  if (to.kind !== 'agent' && to.kind !== 'vendor') return null;
   if (!to.callHeld) return <p class="chint">{t('tower.st.call.none')}</p>;
   const ask = async () => {
     const client = actions.client();
@@ -267,7 +283,7 @@ function CallTheShop({ s, to, actions }: Pick<Ctx, 's' | 'actions'> & { to: Hand
       ) : (
         <button type="button" class="cbtn cbtn--ghost" disabled={asking} onClick={() => void ask()}>
           <Icon name="phone" size={16} />
-          {t('tower.st.call.shop')}
+          {t(to.kind === 'vendor' ? 'tower.nm.call.store' : 'tower.st.call.shop')}
         </button>
       )}
       <p class="chint">{t('tower.badgePhotos.callNowNote')}</p>
@@ -316,7 +332,8 @@ function forThem(p: HandPayee, currency: string, state: TowerState, t: Translate
   const near = p.signsApart ? t('tower.nm.p.apart', { n: p.signsApart }) : '';
   const same = p.sameSum ? t('tower.nm.p.same') : '';
   const asked = p.askedAt ? t('tower.nm.p.asked', { amount: amount(p.askedAmount, currency), day: stampDay(p.askedAt) }) : '';
-  return [whoLine(p, state, t), near, same, asked, p.askedOver ? t('tower.nm.p.over') : '', p.stopped ? t('tower.nm.p.stopped') : ''].filter(Boolean).join(' · ');
+  const typed = p.typedAt ? t('tower.nm.p.typed', { day: stampDay(p.typedAt) }) : '';
+  return [typed, whoLine(p, state, t), near, same, asked, p.askedOver ? t('tower.nm.p.over') : '', p.stopped ? t('tower.nm.p.stopped') : ''].filter(Boolean).join(' · ');
 }
 
 function WhosePart(c: Ctx) {
@@ -421,8 +438,10 @@ function HowPart(c: Ctx) {
   return (
     <>
       <p>{t('tower.nm.how.lede', { name: d.to.name })}</p>
+      <TheirPicture who={whoOf(d.to)} picture={d.to.picture} state={c.state} actions={c.actions} />
       <div class="twr-choices" role="radiogroup" aria-label={t('tower.nm.how')}>
         {saysItself(d.to) ? <Choice on={d.proof === 'near'} name={t('tower.nm.how.near')} is={t('tower.nm.how.near.is', { n: d.to.signsApart! })} onPick={() => set({ proof: 'near' })} /> : null}
+        {d.to.typedAt ? <Choice on={d.proof === 'own'} name={t('tower.nm.how.own')} is={t('tower.nm.how.own.is', { day: stampDay(d.to.typedAt) })} onPick={() => set({ proof: 'own' })} /> : null}
         <Choice on={d.proof === 'receipt'} name={t('tower.nm.how.receipt')} is={t('tower.nm.how.receipt.is')} onPick={() => set({ proof: 'receipt' })} />
         <Choice on={d.proof === 'word'} name={t('tower.nm.how.word')} is={t('tower.nm.how.word.is')} onPick={() => set({ proof: 'word' })} />
       </div>
@@ -548,6 +567,7 @@ function SecondPart({ row, busy, onYes, onNo, ...c }: Ctx & { row: HandRow; busy
         <RowFacts row={row} state={state} />
         <Fact k={t('tower.nm.f.two')}>{row.because.map((x) => t(TWO_WORDS[x])).join(' · ')}</Fact>
       </dl>
+      {row.to ? <TheirPicture who={whoOf(row.to)} picture={row.picture} state={state} actions={c.actions} /> : null}
       {row.yours || no !== null ? null : (
         <>
           {row.to ? <CallTheShop s={s} to={row.kind === 'unnamed' ? row.to : { ...row.to, kind: 'counter' }} actions={c.actions} /> : null}
@@ -612,7 +632,9 @@ function DecidedPart({ row, busy, onTakeBack, ...c }: Ctx & { row: HandRow; busy
         <CameFacts s={c.s} />
         <RowFacts row={row} state={c.state} />
         <Fact k={t('tower.jn.f.twoOf')}>{decidedBy(row, t)}</Fact>
+        {c.s.alsoTyped?.length ? <Fact k={t('tower.nm.alsoTyped')}>{c.s.alsoTyped.map((p) => [p.name, p.line, stampDay(p.typedAt!)].filter(Boolean).join(' · ')).join(', ')}</Fact> : null}
       </dl>
+      {row.to ? <TheirPicture who={whoOf(row.to)} picture={row.picture} state={c.state} actions={c.actions} /> : null}
       {row.state !== 'credited' || row.kind !== 'unnamed' ? null : why === null ? (
         <div>
           <button type="button" class="cbtn cbtn--ghost" onClick={() => setWhy('')}>
@@ -637,18 +659,91 @@ function DecidedPart({ row, busy, onTakeBack, ...c }: Ctx & { row: HandRow; busy
   );
 }
 
+/**
+ * 2027-01-02 — A NUMBER SOMEBODY TYPED, AND NOTHING CAME: their picture, the way to confirm it at what they asked to pay, and the answer that it is
+ * not there. Before it, whoever paid heard nothing for as long as we looked, and so asked again in a chat.
+ */
+function TypedOne({ x, state, actions, onStatement, onTold }: { x: TypedRow; state: TowerState; actions: TowerActions; onStatement?: (fundingId: string) => void; onTold: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState<NotFoundWhy | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tell = async () => {
+    const client = actions.client();
+    if (!client || !why) return;
+    setBusy(true);
+    setError(null);
+    const me = state.who?.name;
+    const r = (await client.api.notOnStatement(x.who, { receipt: x.receipt, why, ...(me ? { by: me } : {}) })) as unknown as Result<{ told: boolean }>;
+    setBusy(false);
+    if (r.error) return setError(refusalSentence(r.error));
+    onTold();
+  };
+  const fill = { name: x.name, receipt: x.receipt };
+  return (
+    <section class="twr-before" data-typed-one={x.receipt}>
+      <p class="twr-clear__t" dir="auto">
+        {x.name}
+      </p>
+      <p class="chint">{t(KIND_WORDS[x.kind])}</p>
+      <dl class="cons__facts">
+        <Fact k={t('tower.nm.f.receipt')}>
+          <bdi dir="ltr">{x.receipt}</bdi>
+        </Fact>
+        <Fact k={t('tower.nm.typed.at')}>{stamp(x.at)}</Fact>
+        {x.askedAmount === undefined ? null : <Fact k={t('tower.nm.typed.asked')}>{amount(x.askedAmount, x.currency)}</Fact>}
+      </dl>
+      <TheirPicture who={x.who} picture={x.picture} state={state} actions={actions} />
+      {x.fundingId ? null : <p class="chint">{t('tower.nm.typed.noRequest')}</p>}
+      <span class="twr-panelend">
+        {x.fundingId && onStatement && state.funding?.some((f) => f.fundingId === x.fundingId) ? (
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-statement={x.fundingId} onClick={() => onStatement(x.fundingId!)}>
+            {t('tower.money.in.act.confirm')}
+          </button>
+        ) : null}
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t('tower.nm.nf.open')}
+        </button>
+      </span>
+      {open ? (
+        <>
+          <div class="twr-choices" role="radiogroup" aria-label={t('tower.nm.nf.which')}>
+            <Choice on={why === 'notThere'} name={t('tower.nm.nf.notThere')} is={t('tower.nm.nf.notThere.is')} onPick={() => setWhy('notThere')} />
+            <Choice on={why === 'elsewhere'} name={t('tower.nm.nf.elsewhere')} is={t('tower.nm.nf.elsewhere.is')} onPick={() => setWhy('elsewhere')} />
+          </div>
+          {why ? (
+            <BeforeItHappens said={{ what: t(why === 'elsewhere' ? 'tower.nm.nf.whatElse' : 'tower.nm.nf.what', fill), who: t('tower.jn.b.one'), when: `${t('tower.zp.now')}.`, told: t('tower.nm.nf.told'), undo: t(why === 'elsewhere' ? 'tower.nm.nf.undoElse' : 'tower.nm.nf.undo') }}>
+              <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void tell()}>
+                {t('tower.nm.nf.do')}
+              </button>
+            </BeforeItHappens>
+          ) : null}
+        </>
+      ) : null}
+      {error ? (
+        <p class="cerr" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 const decidedBy = (row: HandRow, t: Translate): string => {
   const day = stampDay(row.decidedAt ?? row.at);
+  if (row.proof === 'own' && !row.second && row.by === row.to?.name) return t('tower.nm.by.own', { name: row.by, day });
   return row.second ? t('tower.jn.f.twoOf.is', { first: row.by, second: row.second, day }) : `${row.by}, ${day}`;
 };
 
 /* ---------------------------------------------------------------------------------------------- on “Money” -- */
 
 /** Payments without a name, each with the way into its steps; those that wait for a second person; and what was named, behind a link. */
-export function UnnamedPanel({ state, actions, company }: { state: TowerState; actions: TowerActions; company?: EntityRow }) {
+export function UnnamedPanel({ state, actions, company, onStatement }: { state: TowerState; actions: TowerActions; company?: EntityRow; onStatement?: (fundingId: string) => void }) {
   const t = useT();
   const client = actions.client?.() ?? null;
   const [list, setList] = useState<HandList | null>(null);
+  const [told, setTold] = useState<string | null>(null);
   useEffect(() => {
     if (!client?.api.handCredits) return;
     let live = true;
@@ -663,6 +758,7 @@ export function UnnamedPanel({ state, actions, company }: { state: TowerState; a
   const open = list.items.filter((u) => !u.waits && here(u));
   const waits = list.waits.filter(here);
   const past = list.past.filter(here);
+  const typed = list.typed.filter(here);
   return (
     <>
       {open.length ? (
@@ -703,6 +799,7 @@ export function UnnamedPanel({ state, actions, company }: { state: TowerState; a
                         <span class="ctbl__lbl">{t('tower.nm.f.because')}</span>
                         {t(WHY_WORDS[u.because])}
                         {u.reference ? <bdi dir="ltr">{` (${u.reference})`}</bdi> : null}
+                        {u.typedBy?.length ? <span class="chint">{t('tower.nm.typedBy', { names: u.typedBy.join(', ') })}</span> : null}
                       </td>
                       <td class="ctbl__num">
                         <button type="button" class="cbtn cbtn--sm cbtn--primary" data-open={u.id} onClick={() => openNaming(u.id)}>
@@ -738,6 +835,37 @@ export function UnnamedPanel({ state, actions, company }: { state: TowerState; a
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {/* They say they paid, and nothing came: looked for on the statement, and confirmed at what they asked to pay, or said not to be there. */}
+      {told ? (
+        <p class="twr-done" role="status">
+          <Icon name="check" size={16} />
+          {t('tower.nm.nf.done', { name: told })}
+        </p>
+      ) : null}
+      {typed.length ? (
+        <section class="cons__panel" style="margin-top:18px" data-typed>
+          <div class="cons__panelhead">
+            <span class="cons__panelt">{t('tower.nm.typed')}</span>
+            <span class="ctbl__sub">{typed.length}</span>
+          </div>
+          <p class="cons__lede">{t('tower.nm.typed.lede')}</p>
+          {typed.map((x) => (
+            <TypedOne
+              key={`${x.who}:${x.receipt}`}
+              x={x}
+              state={state}
+              actions={actions}
+              onStatement={onStatement}
+              onTold={() => {
+                setTold(x.name);
+                setList((was) => (was ? { ...was, typed: was.typed.filter((y) => y !== x) } : was));
+                void actions.refresh();
+              }}
+            />
+          ))}
         </section>
       ) : null}
 

@@ -109,6 +109,7 @@ import type {
   VendorLoginView,
   VendorView,
 } from './types';
+import type { OwnReceipt } from '../../lib/sbg/personas/receipts';
 
 export type Screen = 'orders' | 'mint' | 'books' | 'dock' | 'store' | 'notes' | 'connect';
 
@@ -219,6 +220,8 @@ export interface VendorState {
   topUpNeedsPhone: boolean;
   /** 2026-12-23 — the sheet asks the store's address first: its invoices must carry one, and none is given. */
   topUpNeedsAddress: boolean;
+  /** 2027-01-02 — the numbers they typed from their receipts that are not in the balance yet (shared/ReceiptSheet.tsx). */
+  receipts: OwnReceipt[];
   orders: OrderRow[];
   /** The damage claim reports on this store's orders, newest first. Read with the orders. */
   damageReports: DamageReportRow[];
@@ -302,6 +305,7 @@ const INITIAL: VendorState = {
   topUpTerms: null,
   topUpNeedsPhone: true,
   topUpNeedsAddress: false,
+  receipts: [],
   orders: [],
   damageReports: [],
   ordersTotal: 0,
@@ -519,6 +523,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
         topUpNeedsPhone: fundingR.error ? s.topUpNeedsPhone : narrow<{ needsPhone?: boolean | null }>(fundingR.data)?.needsPhone !== false,
         // 2026-12-23 — its address first, where its invoices lack one: asked in the sheet.
         topUpNeedsAddress: fundingR.error ? s.topUpNeedsAddress : narrow<{ needsAddress?: boolean }>(fundingR.data)?.needsAddress === true,
+        receipts: fundingR.error ? s.receipts : (narrow<{ receipts?: OwnReceipt[] }>(fundingR.data)?.receipts ?? []),
         error: null,
         stale: false,
         refreshing: false,
@@ -1517,6 +1522,9 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     [client, creds, run, fail, pushToast],
   );
 
+  /** 2027-01-02 — the numbers on their receipts, as their sheet has them now: it asks the server itself. */
+  const keepReceipts = useCallback((receipts: OwnReceipt[]) => setState((s) => ({ ...s, receipts })), []);
+
   /** Move the store's map pin — the origin ranking and "near your store" all key off it. True once it is kept. */
   const saveLocation = useCallback(
     async (location: { lat: number; lng: number }): Promise<boolean> => {
@@ -1547,7 +1555,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
         const r = await client.api.update(creds.vendorId, { address: said });
         if (r.error) return fail(r.error);
         ok = true;
-        setState((s) => ({ ...s, vendor: s.vendor ? { ...s.vendor, address: said || undefined } : s.vendor }));
+        setState((s) => ({ ...s, ...(said ? { topUpNeedsAddress: false } : {}), vendor: s.vendor ? { ...s.vendor, address: said || undefined } : s.vendor }));
         pushToast({ tone: 'ok', icon: 'check', title: t('vendor.toast.addressSaved') });
       });
       return ok;
@@ -2082,6 +2090,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       printOrderLabel,
       thermalOrderLabel,
       topUp,
+      keepReceipts,
       saveLocation,
       saveAddress,
       openOrder,

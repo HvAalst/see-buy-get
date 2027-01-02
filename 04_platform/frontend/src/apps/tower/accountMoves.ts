@@ -1,3 +1,4 @@
+import type { components } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
 
 /*
@@ -6,41 +7,13 @@ import type { MessageKey, Translate } from '../../shared/i18n';
  * The user, 2026-10-01: "2 seebuyget staff can move an account." It is for somebody with no number, no PIN and no
  * inbox they can read — and it is exactly what somebody after another person's account would ask for. So the screen
  * leads with what there is to CHECK the asker against, and with whatever speaks against them, before any button.
+ *
+ * 2027-01-02 — the check itself goes step by step: moveSteps.ts.
  */
 
-export type MoveState = 'asked' | 'checked' | 'moved' | 'refused' | 'stopped' | 'lapsed';
-
-export interface MoveAccount {
-  since: string;
-  hasPin: boolean;
-  email?: string;
-  roles: Array<{ role: string; name: string; with?: string }>;
-  nationalIdOnRecord: boolean;
-  pinUsedSince?: string;
-  numberChangedAt?: string;
-}
-
-export interface MoveRow {
-  moveId: string;
-  reference: string;
-  state: MoveState;
-  askedAt: string;
-  lapsesAt: string;
-  oldEnds: string;
-  newEnds: string;
-  namesAccount: boolean;
-  nationalId?: 'matches' | 'differs' | 'none_on_record';
-  note?: string;
-  checkedBy?: string;
-  checkedAt?: string;
-  checkedWhat?: string;
-  decidedBy?: string;
-  decidedAt?: string;
-  reason?: string;
-  stoppedBy?: 'holder' | 'pin';
-  checkedByYou?: boolean;
-  account?: MoveAccount;
-}
+export type MoveRow = components['schemas']['MoveRow'];
+export type MoveState = MoveRow['state'];
+export type MoveAccount = components['schemas']['MoveAccount'];
 
 export const MOVE_LABEL: Record<MoveState, MessageKey> = {
   asked: 'tower.moves.state.asked',
@@ -107,7 +80,6 @@ export function moveWarnings(row: MoveRow, t: Translate, when: (iso: string) => 
     ...(row.nationalId === 'differs' ? [{ tone: 'danger' as const, text: t('tower.moves.warn.idDiffers') }] : []),
     ...(a.numberChangedAt ? [{ tone: 'warn' as const, text: t('tower.moves.warn.numberChanged', { when: when(a.numberChangedAt) }) }] : []),
     ...(!a.nationalIdOnRecord ? [{ tone: 'warn' as const, text: t('tower.moves.warn.nothingToCheck') }] : []),
-    ...(a.email ? [{ tone: 'warn' as const, text: t('tower.moves.warn.hasEmail', { email: a.email }) }] : []),
   ];
 }
 
@@ -122,7 +94,7 @@ export function endedWords(row: MoveRow, t: Translate, when: (iso: string) => st
   const at = row.decidedAt ? when(row.decidedAt) : '';
   if (row.state === 'moved') return t('tower.moves.ended.moved', { who: row.decidedBy ?? '', when: at });
   if (row.state === 'refused') return t('tower.moves.ended.refused', { who: row.decidedBy ?? '', when: at });
-  if (row.state === 'stopped') return t(row.stoppedBy === 'pin' ? 'tower.moves.ended.stoppedPin' : 'tower.moves.ended.stoppedHolder', { when: at });
+  if (row.state === 'stopped') return t(row.stoppedBy === 'pin' ? 'tower.moves.ended.stoppedPin' : row.stoppedBy === 'call' ? 'tower.moves.ended.stoppedCall' : 'tower.moves.ended.stoppedHolder', { when: at });
   if (row.state === 'lapsed') return t('tower.moves.ended.lapsed', { when: at });
   return '';
 }

@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { AGREED } from './agreed';
 import { CONTENTS_PNG } from './content-photo';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
 
@@ -117,6 +118,43 @@ describe('money credited on our word — over the wire', () => {
     const list = (await http().get('/v1/sbg/hand-credits').set(first).expect(200)).body;
     expect(list.items.filter((u: { id: string }) => [one.id, two.id].includes(u.id))).toEqual([]);
     expect(list.past.map((p: { id: string; state: string }) => [p.id, p.state])).toEqual(expect.arrayContaining([[one.id, 'credited'], [two.id, 'returned']]));
+
+    // 4b. The shop types the number on its own receipt (own-receipt.controller.ts): in its wallet, by nobody of ours; never for it by staff.
+    const fifth = await asks(405);
+    await came(fifth, `RJE${tag}`, 405, '');
+    const receipts = `/v1/sbg/agents/${shop.did}/receipts`;
+    await http().post(receipts).set(first).send({ receipt: `RJE${tag}` }).expect(403);
+    expect((await http().post(receipts).set(own).send({ receipt: `RJF${tag}` }).expect(200)).body).toMatchObject({ state: 'notYet' });
+    expect(((await funding()) as unknown as { receipts: unknown[] }).receipts).toEqual([expect.objectContaining({ receipt: `RJF${tag}`, state: 'notYet' })]);
+    expect((await http().post(`${receipts}/forget`).set(own).send({ receipt: `RJF${tag}` }).expect(200)).body).toEqual([]);
+    expect((await http().post(receipts).set(own).send({ receipt: `rje ${tag}` }).expect(200)).body).toMatchObject({ state: 'here', found: true, amount: 405 });
+    expect((await funding()).items.find((f) => f.fundingId === fifth.fundingId)?.status).toBe('confirmed');
+
+    // 4c. A store the same, and a picture of the message beside a number nothing came for: for who works with money in its country, every look noted;
+    // it is not on the statement, and the store reads what it can do.
+    const store = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Hana ${tag}`, country: 'KE', address: 'Biashara Street 12, Nairobi', ownerPhone: `+2547${tag}7` }).expect(201)).body as { vendorId: string; secret: string };
+    const hers = bearer((await http().post('/v1/sbg/vendors/login').send(store).expect(201)).body.token.access_token);
+    const typing = `/v1/sbg/vendors/${store.vendorId}/receipts`;
+    await came(await asks(406), `RJH${tag}`, 406, '');
+    await http().post(typing).set(first).send({ receipt: `RJH${tag}` }).expect(403);
+    await http().post(typing).set(own).send({ receipt: `RJH${tag}` }).expect(403);
+    expect((await http().post(typing).set(hers).send({ receipt: `RJH${tag}` }).expect(200)).body).toMatchObject({ state: 'here', found: true, amount: 406 });
+    expect((await http().post(typing).set(hers).send({ receipt: `RJL${tag}` }).expect(200)).body).toMatchObject({ state: 'notYet' });
+    const shot = (await http().post('/v1/sbg/media').set(hers).send({ kind: 'payment_picture', dataUrl: CONTENTS_PNG }).expect(201)).body.mediaId as string;
+    expect((await http().post(`${typing}/picture`).set(hers).send({ receipt: `RJL${tag}`, photoRef: shot }).expect(200)).body).toEqual([expect.objectContaining({ state: 'notYet', picture: shot })]);
+    const who = `vendor~${store.vendorId}`;
+    const typedRows = async (as: Auth) => ((await http().get('/v1/sbg/hand-credits').set(as).expect(200)).body.typed as Array<{ who: string }>).filter((x) => x.who === who);
+    expect(await typedRows(first)).toEqual([expect.objectContaining({ kind: 'vendor', receipt: `RJL${tag}`, picture: shot })]);
+    expect(await typedRows(zara)).toEqual([]);
+    const door = `/v1/sbg/typed-receipts/${who}`;
+    await http().get(`${door}/pictures/${shot}`).set(first).expect(200);
+    for (const not of [zara, sara, own, hers]) expect((await http().get(`${door}/pictures/${shot}`).set(not)).status).toBeGreaterThanOrEqual(403);
+    await http().get(`/v1/sbg/media/${shot}`).set(first).expect(404);
+    await http().get(`/v1/sbg/media/${shot}`).set(hers).expect(200);
+    expect((await http().post(`${door}/not-found`).set(zara).send({ receipt: `RJL${tag}`, why: 'elsewhere' })).status).toBeGreaterThanOrEqual(403);
+    await http().post(`${door}/not-found`).set(first).send({ receipt: `RJL${tag}`, why: 'elsewhere' }).expect(200);
+    expect(await typedRows(first)).toEqual([]);
+    expect((await http().get(`/v1/sbg/vendors/${store.vendorId}/funding`).set(hers).expect(200)).body.receipts).toEqual([expect.objectContaining({ state: 'notFound', why: 'elsewhere', picture: shot })]);
 
     // 5. Read on a statement, above what one of us may credit alone: two of us.
     const large = await asks(900_000);

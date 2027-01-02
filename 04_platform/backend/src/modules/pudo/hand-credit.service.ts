@@ -14,6 +14,7 @@ import { FX_BASE, FxService } from '../../foundation/money/fx.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { HAND_CREDIT_USD, handCreditsSet } from './country-checklist';
+import { countryOfSite } from './country';
 import { formerlyOf, formerNamesNow } from './former-names';
 import {
   FOUND_MOST,
@@ -33,6 +34,8 @@ import {
   type TwoBecause,
   type UnnamedRow,
 } from './hand-credit.types';
+import { MediaService } from './media.service';
+import type { OwnPayer, TypedRow } from './own-receipt.types';
 import { refused } from './notice-words/refuse';
 import { money, said } from './notice-words/say';
 import { StaffReadService } from './staff-reads.service';
@@ -59,6 +62,8 @@ interface HandCase {
   at: string;
   ended?: { became: 'credited' | 'returned' | 'not'; at: string; by: string; reason?: string };
   back?: { at: string; by: string; reason: string };
+  /** What they had sent with their number, where one of us decided: kept with the decision. */
+  picture?: string;
 }
 
 /** 2027-01-01 — MONEY CREDITED ON OUR WORD, step by step and by two of us where it has to be (hand-credit.types.ts says how it goes). */
@@ -74,6 +79,7 @@ export class HandCreditService implements OnModuleInit {
     private readonly staff: OperatorAccountService,
     @Optional() private readonly reads?: StaffReadService,
     @Optional() private readonly fx?: FxService,
+    @Optional() private readonly media?: MediaService,
   ) {}
 
   /** The doors beside this one ask the same of a large sum. */
@@ -82,6 +88,20 @@ export class HandCreditService implements OnModuleInit {
       const above = this.twoAbove(this.countryOf(entityId), currency);
       if (amount > above) throw refused('APPROVAL_BLOCKED', said('refuse.handCredit.twoAbove', { amount: money(`${above} ${currency}`, above, currency) }), { field: 'amount' });
     });
+  }
+
+  /** 2027-01-01 — what shops and stores typed from their own receipts (own-receipt.service.ts). */
+  private typed: (receipt: string) => TypedBy[] = () => [];
+  private notHere: () => TypedRow[] = () => [];
+  registerTyped(read: (receipt: string) => TypedBy[]): void {
+    this.typed = read;
+  }
+  registerNotHere(read: () => TypedRow[]): void {
+    this.notHere = read;
+  }
+  /** For the page, and for the notices of staff. */
+  typedNotHere(): TypedRow[] {
+    return this.notHere().sort((a, b) => a.at.localeCompare(b.at));
   }
 
   /* ------------------------------------------------------------------------------------------- what is read -- */
@@ -97,6 +117,7 @@ export class HandCreditService implements OnModuleInit {
         .filter((c) => c.ended && c.ended.became !== 'not' && c.ended.at >= keptSince(now))
         .sort((a, b) => b.ended!.at.localeCompare(a.ended!.at))
         .map((c) => this.row(c, me)),
+      typed: this.typedNotHere(),
     };
   }
 
@@ -120,7 +141,7 @@ export class HandCreditService implements OnModuleInit {
       likely: over || open ? [] : this.likelyFor(u, actor),
       ...ask,
       ...(last ? { before: last.reason } : c?.ended?.became === 'not' && c.ended.reason ? { before: c.ended.reason } : {}),
-      ...(over ? { decided: this.row(over, me) } : {}),
+      ...(over ? { decided: this.row(over, me), ...some('alsoTyped', this.typers(u).filter((p) => p.id !== over.to?.id)) } : {}),
       seconds: this.secondsFor(open ?? { currency: u.currency }, me),
     };
   }
@@ -134,7 +155,7 @@ export class HandCreditService implements OnModuleInit {
     const here = (country: string | undefined) => Boolean(country && (!mine || mine.includes(country)) && currencyForJurisdiction(country) === u.currency.toUpperCase());
     const shops = this.agents
       .list()
-      .filter((a) => a.status !== 'DRAFT' && a.status !== 'KYC_PENDING' && here(a.country) && (fits(a.shopName, q) || fits(a.zone, q) || formerNamesNow(a).some((n) => fits(n, q))))
+      .filter((a) => a.status !== 'DRAFT' && a.status !== 'KYC_PENDING' && here(countryOfSite(a)) && (fits(a.shopName, q) || fits(a.zone, q) || formerNamesNow(a).some((n) => fits(n, q))))
       .map((a) => ({ ...this.payee('agent', a.did), ...formerlyOf(a) }));
     const stores = this.vendors
       .list()
@@ -148,15 +169,17 @@ export class HandCreditService implements OnModuleInit {
     return same(this.waiting(id).providerRef, receipt);
   }
 
-  /** The number of a shop, for one of us to call it on: asked when it is pressed, kept nowhere, and noted. */
-  reach(id: string, did: string | undefined, actor: IntrospectionResult | undefined, requester: string): HandReach {
+  /** The number of a shop or a store, for one of us to call it on: asked when it is pressed, kept nowhere, and noted. */
+  reach(id: string, who: string | undefined, actor: IntrospectionResult | undefined, requester: string): HandReach {
     this.waiting(id);
-    const shop = did ? this.agents.find(did) : undefined;
+    const shop = who ? this.agents.find(who) : undefined;
+    const store = who && !shop && this.vendors.has(who) ? this.vendors.get(who) : undefined;
     const mine = this.mine(actor);
-    const country = shop?.country ?? '';
-    if (!shop || (mine && !mine.includes(country))) throw refused('NOT_FOUND', said('refuse.handCredit.notHere'));
-    const phone = this.agents.phoneForStaff(shop.did, requester, PURPOSE);
-    if (phone) this.reads?.note(actor, 'GET sbg/hand-credits/:id/reach', `the number of shop~${shop.did}`, Date.now(), country ? [country] : undefined);
+    const site = shop ?? store;
+    const country = site ? countryOfSite(site) : '';
+    if (!site || (mine && !mine.includes(country))) throw refused('NOT_FOUND', said('refuse.handCredit.notHere'));
+    const phone = shop ? this.agents.phoneForStaff(shop.did, requester, PURPOSE) : store?.contactMobile;
+    if (phone) this.reads?.note(actor, 'GET sbg/hand-credits/:id/reach', `the number of ${shop ? 'shop' : 'store'}~${who}`, Date.now(), country ? [country] : undefined);
     return { held: Boolean(phone), ...(phone ? { phone } : {}) };
   }
 
@@ -173,11 +196,65 @@ export class HandCreditService implements OnModuleInit {
     const theirs = asked ? asked.currency : currencyForJurisdiction(to.country);
     if (theirs.toUpperCase() !== u.currency.toUpperCase()) throw refused('AMOUNT_INVALID', said('refuse.funding.currencyMismatch', { paid: u.currency, label: to.name, currency: theirs }));
     if (dto.proof === 'receipt' && !same(u.providerRef, dto.receipt ?? '')) throw refused('VALIDATION_FAILED', said('refuse.handCredit.receiptOther'), { field: 'receipt' });
+    if (dto.proof === 'own' && !this.typers(u).some((p) => p.kind === dto.kind && p.id === dto.payee)) throw refused('VALIDATION_FAILED', said('refuse.handCredit.notTyped'), { field: 'proof' });
     if (dto.proof === 'near' && !this.near(to)) throw refused('VALIDATION_FAILED', said('refuse.handCredit.notNear'), { field: 'proof' });
     const because = this.because(dto.proof, to.country, u.currency, u.amount);
     const why = dto.why?.trim() ?? '';
     if (dto.proof === 'word' && why.length < HAND_WHY_LEAST) throw refused('REASON_REQUIRED', said('refuse.handCredit.sayHow'), { field: 'why' });
     return this.take({ id, kind: 'unnamed', amount: u.amount, currency: u.currency, to, proof: dto.proof, because, ...(why ? { why } : {}), by: signer(by), at: iso(now) }, now);
+  }
+
+  /**
+   * 2027-01-01 — A SHOP OR A STORE TYPED THE NUMBER ON ITS OWN RECEIPT: into its wallet with nobody of ours, where nothing speaks against it. `looks`: one
+   * of us looks first, and finds them first in the steps. The number itself is not written down: taken back, it has to be asked for again.
+   */
+  byThePayer(id: string, who: OwnPayer, receipt: string, now: number = Date.now()): 'here' | 'looks' {
+    const u = this.waiting(id);
+    const them = this.payee(who.kind, who.id);
+    const theirs = them.country ? currencyForJurisdiction(them.country).toUpperCase() === u.currency.toUpperCase() : false;
+    const against =
+      !same(u.providerRef, receipt) || !theirs || u.amount <= 0 || this.asked(id) || Boolean(them.stopped) || Boolean(u.before?.length) || this.because('own', them.country, u.currency, u.amount).length > 0 || this.speaksForAnother(u, who.id);
+    if (against) return 'looks';
+    this.funding.canCredit(who.kind, who.id);
+    // What they asked to pay and still waits is what this pays; asked after this payment, and for another sum, it is about another one.
+    const asked = this.funding.openFor(who.id);
+    const to = asked && asked.currency.toUpperCase() === u.currency.toUpperCase() && (asked.amount === u.amount || asked.openedAt <= u.at) ? this.ofRequest(asked, u) : them;
+    this.execute({ id, kind: 'unnamed', amount: u.amount, currency: u.currency, to, proof: 'own', because: [], by: { name: them.name }, at: iso(now) }, them.name, now, true);
+    return 'here';
+  }
+
+  /** Its reference is, or is nearly, what somebody else was asked to pay with. */
+  private speaksForAnother(u: UnmatchedPayment, did: string): boolean {
+    return this.likelyFor(u, undefined).some((p) => p.id !== did && (this.near(p) || p.fundingId === u.namedFundingId));
+  }
+
+  /** Whoever typed its number in their own app, the first first. */
+  private typers(u: UnmatchedPayment): HandPayee[] {
+    return this.typed(u.providerRef)
+      .filter((x) => (x.kind === 'agent' ? Boolean(this.agents.find(x.id)) : this.vendors.has(x.id)))
+      .map((x) => ({ ...this.payee(x.kind, x.id), typedAt: x.at, ...(x.picture ? { picture: x.picture } : {}) }));
+  }
+
+  /** What whoever it goes to had sent with the number of this payment. */
+  private sentWith(c: Pick<HandCase, 'id' | 'kind' | 'to' | 'receipt'>): string | undefined {
+    const number = c.kind === 'unnamed' ? this.funding.unmatchedPayment(c.id)?.providerRef : c.receipt;
+    return number && c.to ? this.typed(number).find((x) => x.kind === c.to!.kind && x.id === c.to!.id)?.picture : undefined;
+  }
+
+  /** Pictures kept with what was decided, of whoever it was credited to. */
+  picturesOf(who: OwnPayer): string[] {
+    return [...this.cases.values()].filter((c) => c.picture && c.to?.kind === who.kind && c.to.id === who.id).map((c) => c.picture!);
+  }
+
+  /** They closed their account: what they had sent goes, and what was decided stays. */
+  forgetPictures(who: OwnPayer): void {
+    for (const c of [...this.cases.values()]) if (c.picture && c.to?.kind === who.kind && c.to.id === who.id) this.withoutPicture(c);
+  }
+
+  private withoutPicture(c: HandCase): void {
+    if (c.picture) this.media?.dropPaymentPicture(c.picture, c.id);
+    const { picture: _gone, ...rest } = c;
+    this.cases.set(c.id, rest);
   }
 
   /** NOBODY'S OF OURS: it was sent back at the provider, and a second person holds its receipt against the statement. */
@@ -237,9 +314,12 @@ export class HandCreditService implements OnModuleInit {
 
   /* ------------------------------------------------------------------------------------------- what is told -- */
 
-  /** For the notices of staff: what has no name and waits for nobody yet, since when. */
-  unnamed(): Array<{ id: string; currency: string; at: string }> {
-    return this.funding.unmatchedPayments().filter((u) => !this.asked(u.id)).map((u) => ({ id: u.id, currency: u.currency, at: u.at }));
+  /** For the notices of staff: what has no name and waits for nobody yet, since when, and whether a shop typed its number: then somebody waits. */
+  unnamed(): Array<{ id: string; currency: string; at: string; typed?: boolean }> {
+    return this.funding
+      .unmatchedPayments()
+      .filter((u) => !this.asked(u.id))
+      .map((u) => ({ id: u.id, currency: u.currency, at: u.at, ...(this.typed(u.providerRef).length ? { typed: true } : {}) }));
   }
 
   staffWaiting(): Array<{ id: string; at: string; currency: string; country?: string; first: Signer }> {
@@ -279,7 +359,9 @@ export class HandCreditService implements OnModuleInit {
   }
 
   /** Credited, or written down as gone back. The record is made after the money moved: what is refused there is refused here. */
-  private execute(c: HandCase, by: string, now: number): HandDone {
+  private execute(c: HandCase, by: string, now: number, byThemselves = false): HandDone {
+    // Theirs is kept with what one of us decided, as what was written about it is. Found by themselves, nobody needed it.
+    const picture = byThemselves ? undefined : this.sentWith(c);
     const names = c.by.name === by ? by : `${c.by.name}, ${by}`;
     if (c.kind === 'held') this.funding.releaseHeld(c.id, names, now);
     else if (c.kind === 'statement') {
@@ -288,7 +370,8 @@ export class HandCreditService implements OnModuleInit {
     } else if (c.to) this.funding.apply(c.id, { payerKind: c.to.kind, payerDid: c.to.id, ...(c.to.fundingId ? { fundingId: c.to.fundingId } : {}) }, names, now);
     else this.funding.wentBack(c.id, c.receipt!, names, now);
     const became = c.to || c.kind !== 'unnamed' ? ('credited' as const) : ('returned' as const);
-    const made: HandCase = { ...c, ended: { became, at: iso(now), by } };
+    if (picture) this.media?.keepPaymentPicture(picture, new Date(monthsOn(now, HAND_KEEP_MONTHS)), { type: 'payment', id: c.id });
+    const made: HandCase = { ...c, ended: { became, at: iso(now), by }, ...(picture ? { picture } : {}) };
     this.cases.set(c.id, made);
     return { state: became, row: this.row(made, { name: by }) };
   }
@@ -353,14 +436,23 @@ export class HandCreditService implements OnModuleInit {
   private likelyFor(u: UnmatchedPayment, actor: IntrospectionResult | undefined): HandPayee[] {
     const mine = this.mine(actor);
     const paidAt = Date.parse(u.at);
-    return this.funding
+    const typers = this.typers(u);
+    const typedBy = (p: HandPayee) => typers.find((x) => x.kind === p.kind && x.id === p.id);
+    const typed = (p: HandPayee) => {
+      const x = typedBy(p);
+      return x ? { typedAt: x.typedAt, ...(x.picture ? { picture: x.picture } : {}) } : {};
+    };
+    const askers = this.funding
       .list()
       .filter((f) => f.fundingId === u.namedFundingId || f.status === 'awaiting' || ((f.status === 'expired' || f.status === 'failed') && paidAt - Date.parse(f.openedAt) < ASKED_WITHIN_MS))
       .filter((f) => f.currency.toUpperCase() === u.currency.toUpperCase() && Date.parse(f.openedAt) <= paidAt + DAY)
       .map((f) => this.ofRequest(f, u))
-      .filter((p) => !mine || Boolean(p.country && mine.includes(p.country)))
       .filter((p) => !p.askedOver || Boolean(p.signsApart) || p.sameSum || p.fundingId === u.namedFundingId)
-      .sort((a, b) => rank(a, u) - rank(b, u) || Math.abs(a.askedAmount! - u.amount) - Math.abs(b.askedAmount! - u.amount) || b.askedAt!.localeCompare(a.askedAt!))
+      .map((p) => ({ ...p, ...typed(p) }));
+    // Whoever typed its number stands first, also with nothing they asked to pay.
+    return [...typers.filter((x) => !askers.some((p) => p.kind === x.kind && p.id === x.id)), ...askers]
+      .filter((p) => !mine || Boolean(p.country && mine.includes(p.country)))
+      .sort((a, b) => Number(!a.typedAt) - Number(!b.typedAt) || rank(a, u) - rank(b, u) || apart(a, u) - apart(b, u) || (b.askedAt ?? '').localeCompare(a.askedAt ?? ''))
       .slice(0, LIKELY_MOST);
   }
 
@@ -388,7 +480,7 @@ export class HandCreditService implements OnModuleInit {
     const shop = kind === 'agent' ? this.agents.find(id) : undefined;
     const store = kind === 'vendor' && this.vendors.has(id) ? this.vendors.get(id) : undefined;
     if (!f && !shop && !store) throw refused('NOT_FOUND', said('refuse.handCredit.notHere'));
-    const country = shop?.country ?? store?.country ?? (f ? this.countryOf(f.entityId) : undefined);
+    const country = (shop ? countryOfSite(shop) : store?.country) ?? (f ? this.countryOf(f.entityId) : undefined);
     return {
       kind,
       id,
@@ -396,7 +488,7 @@ export class HandCreditService implements OnModuleInit {
       ...(country ? { country, twoAbove: this.twoAbove(country, f?.currency ?? currencyForJurisdiction(country)) } : {}),
       ...(shop?.zone ? { line: shop.zone } : {}),
       ...(shop?.stoppedByStaff ? { stopped: true } : {}),
-      ...(shop && this.agents.hasPhone(id) ? { callHeld: true } : {}),
+      ...((shop && this.agents.hasPhone(id)) || store?.contactMobile ? { callHeld: true } : {}),
     };
   }
 
@@ -432,10 +524,13 @@ export class HandCreditService implements OnModuleInit {
       ...(u.reference ? { reference: u.reference } : {}),
       because: u.why ?? whyBefore(u),
       ...(this.asked(u.id) ? { waits: true } : {}),
+      ...some('typedBy', u.appliedAt || u.returnedAt ? [] : this.typers(u).map((p) => p.name)),
     };
   }
 
   private row(c: HandCase, me: Signer | undefined): HandRow {
+    const sent = c.ended ? c.picture : this.sentWith(c);
+    const picture = sent && this.media?.get(sent)?.status === 'active' ? sent : undefined;
     return {
       id: c.id,
       kind: c.kind,
@@ -452,6 +547,7 @@ export class HandCreditService implements OnModuleInit {
       yours: Boolean(me && sameSigner(c.by, me)),
       ...(c.ended ? { ...(c.ended.by === c.by.name ? {} : { second: c.ended.by }), decidedAt: c.ended.at } : {}),
       ...(c.back ? { backBy: c.back.by, backAt: c.back.at, backWhy: c.back.reason } : {}),
+      ...(picture ? { picture } : {}),
     };
   }
 
@@ -461,18 +557,27 @@ export class HandCreditService implements OnModuleInit {
     for (const c of [...this.cases.values()]) {
       if (!c.ended) {
         if (!this.stands(c)) this.cases.delete(c.id);
-      } else if (c.ended.at >= since) continue;
-      else if (c.ended.became === 'not') this.cases.delete(c.id);
-      else if (c.why || c.back?.reason) this.cases.set(c.id, { ...c, why: undefined, ...(c.back ? { back: { ...c.back, reason: '' } } : {}) });
+        continue;
+      }
+      if (c.ended.at >= since) continue;
+      if (c.picture) this.withoutPicture(c);
+      if (c.ended.became === 'not') this.cases.delete(c.id);
+      else if (c.why || c.back?.reason) this.cases.set(c.id, { ...c, picture: undefined, why: undefined, ...(c.back ? { back: { ...c.back, reason: '' } } : {}) });
     }
   }
 }
 
-const keptSince = (now: number): string => {
+interface TypedBy extends OwnPayer {
+  at: string;
+  picture?: string;
+}
+
+const monthsOn = (now: number, months: number): string => {
   const d = new Date(now);
-  d.setUTCMonth(d.getUTCMonth() - HAND_KEEP_MONTHS);
+  d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString();
 };
+const keptSince = (now: number): string => monthsOn(now, -HAND_KEEP_MONTHS);
 const iso = (now: number): string => new Date(now).toISOString();
 const signer = (by: Signer): Signer => ({ name: by.name, ...(by.key ? { key: by.key } : {}) });
 const same = (ref: string | undefined, typed: string): boolean => Boolean(ref) && normaliseReference(ref!) === normaliseReference(typed);
@@ -482,6 +587,11 @@ function rank(p: HandPayee, u: UnmatchedPayment): number {
   if (p.fundingId === u.namedFundingId) return 0;
   return p.signsApart && p.sameSum ? 1 : p.signsApart ? 2 : p.sameSum ? 3 : 4;
 }
+
+/** How far what they asked to pay is from what came in; nothing asked stands last. */
+const apart = (p: HandPayee, u: UnmatchedPayment): number => (p.askedAmount === undefined ? Number.MAX_SAFE_INTEGER : Math.abs(p.askedAmount - u.amount));
+/** A list of its name, where there is anything in it. */
+const some = <K extends string, T>(key: K, of: T[]): { [P in K]?: T[] } => (of.length ? ({ [key]: of } as { [P in K]?: T[] }) : {});
 
 /** A payment from before why it has no name was kept as a code. */
 const whyBefore = (u: UnmatchedPayment): UnmatchedWhy => (u.amount <= 0 ? 'nothing' : u.reference ? 'unknownReference' : 'noReference');

@@ -437,6 +437,22 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  /**
+   * 2027-01-02 — a picture of a payment (own-receipt.service.ts): kept until a day that is known when it is sent, and a later one where one of us
+   * decided with it. The sweep takes it then, whatever else ran or did not. This kind only.
+   */
+  keepPaymentPicture(mediaId: string, until: Date, link?: MediaLink): void {
+    const ref = this.refs.get(mediaId);
+    if (!ref || ref.status !== 'active' || ref.kind !== 'payment_picture') return;
+    this.refs.set(mediaId, { ...ref, ...(link ? { link } : {}), expiresAt: until.toISOString() });
+  }
+
+  /** …and deleted before that where nobody needs it any more, while it still belongs to what is said here. This kind only. */
+  dropPaymentPicture(mediaId: string, belongsTo: string): void {
+    const ref = this.refs.get(mediaId);
+    if (ref && ref.kind === 'payment_picture' && ref.link?.type === 'payment' && ref.link.id === belongsTo) this.purge(ref);
+  }
+
   /** 2026-12-30 — the picture of goods sold in a chat, once its link and every order on it are long over (sale.service.ts). This kind only. */
   dropGoods(mediaId: string | undefined): void {
     const ref = mediaId ? this.refs.get(mediaId) : undefined;

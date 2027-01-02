@@ -898,6 +898,11 @@ export class WalletGateService {
     return [...this.ledger.values()].filter((e) => (!filter.did || e.did === filter.did) && (!filter.type || e.type === filter.type)).reverse();
   }
 
+  /** 2027-01-02 — what one payment in cost them: the fee that stands beside it in their own register, 0 where there was none. */
+  topUpFeeOf(did: string, entryId: string | undefined): number {
+    return entryId ? (this.entries({ did, type: 'TOP_UP_FEE' }).find((e) => e.entryId === entryId)?.amount ?? 0) : 0;
+  }
+
   // --- earnings register (R4): the shop's OWN ledger, server-side searched / filtered / sorted / paginated ---
 
   agentLedgerPage(did: string, q: AgentLedgerQuery): Page<AgentLedgerRow> {

@@ -351,6 +351,8 @@ function AskStaff({ api }: { api: RecoveryApi }) {
             telephone, and it is all they have. */}
         <CodeCard label={t('account.move.reference')} code={asked.reference} sayLabel={t('account.move.hear')} long />
         <Note tone="info" icon="info" title={t('account.move.whoTitle')} detail={supportLines(asked.support, t as never).join(' · ')} />
+        {/* 2027-01-02 — what the check is made of, so that it is at hand when we call; and what nobody of us asks for. */}
+        <Note tone="info" icon="lock" title={t('account.move.readyTitle')} detail={t('account.move.ready')} />
       </>
     );
   }

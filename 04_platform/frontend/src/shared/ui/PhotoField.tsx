@@ -22,8 +22,11 @@ export interface PhotoFieldProps {
   document?: boolean;
   /** 2026-12-25 — what a paper may be and how large, said under it. Off for the second and later papers of one form: said once is enough. */
   hint?: boolean;
-  /** 2027-01-01 — a picture taken earlier serves as well: a way to the ones already on the phone, while there is none yet. */
-  earlier?: boolean;
+  /**
+   * 2027-01-01 — a picture taken earlier serves as well: a way to the ones already on the phone, while there is none yet. `first` (2027-01-02):
+   * the picture is most often there already (a screenshot), so the button opens those, and the camera stands under it.
+   */
+  earlier?: boolean | 'first';
 }
 
 /**
@@ -78,6 +81,7 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
 
   const camera = usePageCamera((file) => void pick(file), { title: label });
   const done = Boolean(value) && !busy && failed === null;
+  const first = earlier === 'first' && !document && !value;
   return (
     <div class="photo">
       <input
@@ -99,8 +103,8 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
       {camera.view}
       {preview ? <img class="photo__preview" src={preview} alt="" /> : null}
       {pdfName ? <p class="card__note">{t('photo.pdfChosen', { name: pdfName })}</p> : null}
-      <button type="button" class={`photo__btn${done ? ' photo__btn--done' : ''}`} disabled={disabled || busy} onClick={() => input.current?.click()}>
-        <Icon name={busy ? 'clock' : done ? 'check' : 'camera'} size={24} />
+      <button type="button" class={`photo__btn${done ? ' photo__btn--done' : ''}`} disabled={disabled || busy} onClick={() => (first ? fileInput : input).current?.click()}>
+        <Icon name={busy ? 'clock' : done ? 'check' : first ? 'image' : 'camera'} size={24} />
         <span>{busy ? t('photo.uploading') : done ? (pdfName ? t('photo.paperSaved') : t('photo.saved')) : failed !== null ? t('photo.failed') : label}</span>
       </button>
       {document ? (
@@ -141,8 +145,8 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
               if (f) void pick(f);
             }}
           />
-          <button type="button" class="linkbtn" disabled={disabled || busy} onClick={() => fileInput.current?.click()}>
-            <Icon name="image" size={18} class="btn__ic" />{t('photo.chooseEarlier')}
+          <button type="button" class="linkbtn" disabled={disabled || busy} onClick={() => (first ? input : fileInput).current?.click()}>
+            <Icon name={first ? 'camera' : 'image'} size={18} class="btn__ic" />{t(first ? 'photo.takeInstead' : 'photo.chooseEarlier')}
           </button>
         </>
       ) : null}

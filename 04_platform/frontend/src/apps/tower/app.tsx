@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMessageFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMessageFromLink, useOpenMovingFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -77,6 +77,7 @@ import { movesWaiting } from './accountMoves';
 import { disputesWaiting } from './idDisputes';
 import { ratingsWaiting } from './lowRatings';
 import { openJoining } from './joinSteps';
+import { openMoving } from './moveSteps';
 import { openNaming } from './nameSteps';
 import { openStop, stopsWaiting } from './stopSteps';
 import { waitingOnStaff } from './businesses';
@@ -355,6 +356,7 @@ export function App() {
   // 2027-01-01 — and a notice about somebody we stopped opens that stop (openFromLink.ts).
   useOpenStopFromLink(available, actions.go, (who) => openStop({ show: who }));
   useOpenJoiningFromLink(available, actions.go, openJoining);
+  useOpenMovingFromLink(available, actions.go, openMoving);
   // 2027-01-01 — and a notice about a payment without a name opens its steps (openFromLink.ts).
   useOpenNamingFromLink(available, actions.go, openNaming);
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).

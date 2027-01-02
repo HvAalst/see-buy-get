@@ -91,6 +91,8 @@ export function App() {
   // 2026-12-16 — its take-out, asked for by the notices of what became of one (`?go=takeout`): the sheet on the home screen, in one
   // tap, where why it came back is said.
   const [takeOutAsk, setTakeOutAsk] = useState<number | null>(null);
+  // 2027-01-02 — what became of a payment they typed the number of (shared/ReceiptSheet.tsx), from its notice.
+  const [receiptAsk, setReceiptAsk] = useState<number | null>(null);
   // 2026-12-13 — its hand-over sheets, asked for by the notice that a driver said one was short (`?go=handovers`): Records, in one tap.
   const [handOversAsk, setHandOversAsk] = useState<number | null>(null);
   // 2026-12-23 — what it earned, asked for by the notices of the invoices we make for it (`?go=earnings`): Records on Earnings, in one tap.
@@ -116,11 +118,12 @@ export function App() {
         setEarningsAsk(Date.now());
         return;
       }
-      if (key !== 'people' && key !== 'name' && key !== 'pin' && key !== 'hours' && key !== 'takeout') return;
+      if (key !== 'people' && key !== 'name' && key !== 'pin' && key !== 'hours' && key !== 'takeout' && key !== 'receipt') return;
       actions.go('home');
       if (key === 'pin') setPinAsk(Date.now());
       else if (key === 'hours') setHoursAsk(Date.now());
       else if (key === 'takeout') setTakeOutAsk(Date.now());
+      else if (key === 'receipt') setReceiptAsk(Date.now());
       else if (key === 'name') setNameAsk(Date.now());
       else setPeopleAsk(Date.now());
     },
@@ -207,7 +210,7 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} takeInBack={takeInBack} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} did={did} handOversAsk={handOversAsk} earningsAsk={earningsAsk} onEarnings={() => setEarningsAsk(Date.now())} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} hoursAsk={hoursAsk} onHoursShown={() => setHoursAsk(null)} takeOutAsk={takeOutAsk} onTakeOutShown={() => setTakeOutAsk(null)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} takeInBack={takeInBack} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} did={did} handOversAsk={handOversAsk} earningsAsk={earningsAsk} onEarnings={() => setEarningsAsk(Date.now())} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} hoursAsk={hoursAsk} onHoursShown={() => setHoursAsk(null)} receiptAsk={receiptAsk} takeOutAsk={takeOutAsk} onReceiptShown={() => setReceiptAsk(null)} onTakeOutShown={() => setTakeOutAsk(null)} />
         </NavScreen>
       </main>
 
@@ -229,9 +232,9 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, takeInBack, archive, destination, fiscal, sbg, did, handOversAsk, earningsAsk, onEarnings, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, takeOutAsk, onTakeOutShown }: { screen: Screen; state: AgentState; actions: AgentActions; takeInBack: boolean; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; did: string | null; handOversAsk: number | null; earningsAsk: number | null; onEarnings: () => void; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; hoursAsk: number | null; onHoursShown: () => void; takeOutAsk: number | null; onTakeOutShown: () => void }) {
+function ScreenRouter({ screen, state, actions, takeInBack, archive, destination, fiscal, sbg, did, handOversAsk, earningsAsk, onEarnings, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, receiptAsk, onReceiptShown, takeOutAsk, onTakeOutShown }: { screen: Screen; state: AgentState; actions: AgentActions; takeInBack: boolean; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; did: string | null; handOversAsk: number | null; earningsAsk: number | null; onEarnings: () => void; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; hoursAsk: number | null; onHoursShown: () => void; receiptAsk: number | null; onReceiptShown: () => void; takeOutAsk: number | null; onTakeOutShown: () => void }) {
   // A notification or an old link can point one of the shop's people at an owner's screen: the counter is shown instead.
-  if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} hoursAsk={hoursAsk} onHoursShown={onHoursShown} takeOutAsk={takeOutAsk} onTakeOutShown={onTakeOutShown} />;
+  if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} hoursAsk={hoursAsk} onHoursShown={onHoursShown} receiptAsk={receiptAsk} takeOutAsk={takeOutAsk} onReceiptShown={onReceiptShown} onTakeOutShown={onTakeOutShown} />;
   switch (screen) {
     case 'accept':
       return (
@@ -275,7 +278,7 @@ function ScreenRouter({ screen, state, actions, takeInBack, archive, destination
     case 'freight':
       return <FreightScreen state={state} actions={actions} sbg={sbg} />;
     default:
-      return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} hoursAsk={hoursAsk} onHoursShown={onHoursShown} takeOutAsk={takeOutAsk} onTakeOutShown={onTakeOutShown} />;
+      return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} hoursAsk={hoursAsk} onHoursShown={onHoursShown} receiptAsk={receiptAsk} takeOutAsk={takeOutAsk} onReceiptShown={onReceiptShown} onTakeOutShown={onTakeOutShown} />;
   }
 }
 

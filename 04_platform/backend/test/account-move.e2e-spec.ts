@@ -47,14 +47,14 @@ describe('two members of staff move an account, over the wire', () => {
     return (await http().post('/v1/sbg/identity/device').send({ phone }).expect(201)).body.device as string;
   }
 
-  async function aPerson(): Promise<{ phone: string; token: string; device: string }> {
+  async function aPerson(): Promise<{ phone: string; token: string; device: string; email: string }> {
     const phone = aNumber();
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone });
     await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
     const email = `mv-${tag}-${(seq += 1)}@example.com`;
     const mailed = await http().post('/v1/sbg/identity/email/request').send({ email });
     const enrolled = await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201);
-    return { phone, token: enrolled.body.token.access_token, device: enrolled.body.device };
+    return { phone, token: enrolled.body.token.access_token, device: enrolled.body.device, email };
   }
   /** A number somebody holds: confirmed by its code, as the app does before asking. */
   async function aVerifiedNumber(): Promise<string> {
@@ -69,6 +69,14 @@ describe('two members of staff move an account, over the wire', () => {
     const login = await http().post('/v1/sbg/operators/login').send({ email: made.body.email, password: made.body.temporaryPassword }).expect(201);
     return login.body.token.access_token;
   }
+  /** What is found as they are checked: the old number called, no card seen, and the one thing this account can be asked. */
+  async function find(moveId: string, as: string, by: object = {}): Promise<void> {
+    await http().get(`/v1/sbg/account-moves/${moveId}/reach?which=old`).set(bearer(as)).expect(200);
+    await http().post(`/v1/sbg/account-moves/${moveId}/called`).set(bearer(as)).send({ said: 'noAnswer', ...by }).expect(200);
+    await http().post(`/v1/sbg/account-moves/${moveId}/card`).set(bearer(as)).send({ seen: 'none', ...by }).expect(200);
+    await http().post(`/v1/sbg/account-moves/${moveId}/answer`).set(bearer(as)).send({ question: 'email', right: true, ...by }).expect(200);
+  }
+  const WHY = 'No card with them; the shop next door knows them.';
   const idOf = async (reference: string, as: string) => ((await http().get('/v1/sbg/account-moves').set(bearer(as)).expect(200)).body.items as Array<{ reference: string; moveId: string }>).find((m) => m.reference === reference)!.moveId;
 
   it('is asked by anybody, read back by its reference, checked by one member of staff and approved by another', async () => {
@@ -112,12 +120,32 @@ describe('two members of staff move an account, over the wire', () => {
 
     // One checks; that one cannot approve; another does.
     await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(brian)).send({}).expect(400);
+    // 2027-01-02 — a word that it was checked is not enough: the old number is called first, and something is asked that only they know.
+    expect((await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(amina)).send({ what: 'Saw their ID at the Nairobi office.' }).expect(400)).body.detail).toMatch(/^Call the old number first/);
+    for (const door of ['called', 'card', 'answer']) await http().post(`/v1/sbg/account-moves/${moveId}/${door}`).set(bearer(holder.token)).send({}).expect(403);
+    await http().get(`/v1/sbg/account-moves/${moveId}/reach?which=old`).set(bearer(holder.token)).expect(403);
+    await http().post(`/v1/sbg/account-moves/${moveId}/called`).set(bearer(amina)).send({ said: 'maybe' }).expect(400);
+    await http().post(`/v1/sbg/account-moves/${moveId}/answer`).set(bearer(amina)).send({ question: 'plate', right: true }).expect(400);
+    await http().post(`/v1/sbg/account-moves/${moveId}/answer`).set(bearer(amina)).send({ question: 'email', right: 'yes' }).expect(400);
+    // Their file: what we hold, for one of us alone, and noted in the name of whoever opens it.
+    await http().get(`/v1/sbg/account-moves/${moveId}/file`).expect(401);
+    await http().get(`/v1/sbg/account-moves/${moveId}/file`).set(bearer(holder.token)).expect(403);
+    const file = await http().get(`/v1/sbg/account-moves/${moveId}/file`).set(bearer(amina)).expect(200);
+    expect([file.body, file.headers['cache-control']]).toEqual([{ email: holder.email, idEnds: [], licences: [], payoutEnds: [], parcels: [], parcelsMore: 0, photos: [] }, 'private, no-store']);
+    const old = await http().get(`/v1/sbg/account-moves/${moveId}/reach?which=old`).set(bearer(amina)).expect(200);
+    expect([old.body, old.headers['cache-control']]).toEqual([{ held: true, phone: holder.phone }, 'private, no-store']);
+    await find(moveId, amina);
     await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(amina)).send({}).expect(400);
-    const checked = await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(amina)).send({ what: 'Saw their ID at the Nairobi office.' }).expect(200);
-    expect(checked.body).toMatchObject({ state: 'checked', checkedBy: `amina ${tag}`, checkedByYou: true });
+    const checked = await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(amina)).send({ what: WHY }).expect(200);
+    expect(checked.body).toMatchObject({ state: 'checked', checkedBy: `amina ${tag}`, checkedByYou: true, differs: ['few'], checkedWhat: WHY });
+    expect(JSON.stringify(checked.body)).not.toContain(holder.email);
     expect((await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(amina)).send({}).expect(409)).body.detail).toMatch(/A second member of staff has to approve/);
     // Somebody typing another name over the same sign-in is still the same person.
     await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(amina)).send({ by: 'Somebody Else' }).expect(409);
+    // The second one on a check of their own.
+    expect((await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(brian)).send({}).expect(400)).body.detail).toMatch(/^Call the new number yourself/);
+    expect((await http().get(`/v1/sbg/account-moves/${moveId}/reach?which=new`).set(bearer(brian)).expect(200)).body).toEqual({ held: true, phone: newPhone });
+    expect((await http().post(`/v1/sbg/account-moves/${moveId}/answer`).set(bearer(brian)).send({ question: 'email', right: true }).expect(200)).body.checks).toMatchObject({ newCalled: true, ownCheck: true });
     const moved = await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(brian)).send({}).expect(200);
     expect(moved.body).toMatchObject({ state: 'moved', decidedBy: `brian ${tag}`, checkedBy: `amina ${tag}` });
 
@@ -151,7 +179,8 @@ describe('two members of staff move an account, over the wire', () => {
     const other = await aPerson();
     const first = await http().post('/v1/sbg/identity/move-requests').send({ oldPhone: holder.phone, newPhone: await aVerifiedNumber() }).expect(201);
     const firstId = await idOf(first.body.reference, amina);
-    await http().post(`/v1/sbg/account-moves/${firstId}/check`).set(bearer(amina)).send({ what: 'Saw an ID card.' }).expect(200);
+    await find(firstId, amina);
+    await http().post(`/v1/sbg/account-moves/${firstId}/check`).set(bearer(amina)).send({ what: WHY }).expect(200);
     await http().post('/v1/sbg/account/move-requests/stop').expect(401);
     expect((await http().post('/v1/sbg/account/move-requests/stop').set(bearer(other.token)).expect(200)).body).toEqual({ stopped: 0 });
     await http().post('/v1/sbg/account/move-requests/stop').set(bearer(amina)).expect(403);
@@ -163,7 +192,8 @@ describe('two members of staff move an account, over the wire', () => {
     // By signing in with the PIN — the one thing the asker said they could not do. Staff are told why, and nothing moves.
     const second = await http().post('/v1/sbg/identity/move-requests').send({ oldPhone: other.phone, newPhone: await aVerifiedNumber() }).expect(201);
     const secondId = await idOf(second.body.reference, amina);
-    await http().post(`/v1/sbg/account-moves/${secondId}/check`).set(bearer(amina)).send({ what: 'Saw an ID card.' }).expect(200);
+    await find(secondId, amina);
+    await http().post(`/v1/sbg/account-moves/${secondId}/check`).set(bearer(amina)).send({ what: WHY }).expect(200);
     await new Promise((r) => setTimeout(r, 5));
     await http().post('/v1/sbg/identity/login').send({ phone: other.phone, pin: '48261', device: other.device }).expect(201);
     expect((await http().get(`/v1/sbg/account-moves/${secondId}`).set(bearer(brian)).expect(200)).body.account.pinUsedSince).toEqual(expect.any(String));
@@ -177,8 +207,11 @@ describe('two members of staff move an account, over the wire', () => {
     const holder = await aPerson();
     const asked = await http().post('/v1/sbg/identity/move-requests').send({ oldPhone: holder.phone, newPhone: await aVerifiedNumber() }).expect(201);
     const moveId = await idOf(asked.body.reference, setupKey);
-    await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(setupKey)).send({ what: 'Saw an ID card.', by: 'Amina Otieno' }).expect(200);
+    await find(moveId, setupKey, { by: 'Amina Otieno' });
+    await http().post(`/v1/sbg/account-moves/${moveId}/check`).set(bearer(setupKey)).send({ what: WHY, by: 'Amina Otieno' }).expect(200);
     await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(setupKey)).send({ by: 'Amina Otieno' }).expect(409);
+    await http().get(`/v1/sbg/account-moves/${moveId}/reach?which=new&by=Brian%20Kamau`).set(bearer(setupKey)).expect(200);
+    await http().post(`/v1/sbg/account-moves/${moveId}/answer`).set(bearer(setupKey)).send({ question: 'email', right: true, by: 'Brian Kamau' }).expect(200);
     expect((await http().post(`/v1/sbg/account-moves/${moveId}/approve`).set(bearer(setupKey)).send({ by: 'Brian Kamau' }).expect(200)).body).toMatchObject({ state: 'moved', checkedBy: 'Amina Otieno', decidedBy: 'Brian Kamau' });
   });
 });

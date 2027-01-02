@@ -1,17 +1,17 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
-import { MOVE_LABEL, MOVE_TONE, endedWords, idWords, isOpen, moveStep, moveSub, moveWarnings, roleLines, type MoveRow } from '../accountMoves';
+import { MOVE_LABEL, MOVE_TONE, endedWords, idWords, isOpen, moveSub, roleLines, type MoveRow } from '../accountMoves';
+import { onMovingAsk, takeMovingAsk } from '../moveSteps';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import type { SbgError } from '../../../lib/sbg';
 import { stamp } from '../stamp';
 import { Queue } from '../Queue';
-
-const when = (iso: string) => stamp(iso);
+import { Fact } from './countryStepCtx';
+import { FoundFacts, MoveDiffersList, MoveSteps } from './MoveSteps';
 
 /**
  * ACCOUNT MOVES — somebody with no number, no PIN and no inbox they can read has asked for their account to be moved
@@ -24,14 +24,28 @@ const when = (iso: string) => stamp(iso);
  * It is also exactly what somebody after another person's account would ask for. So a request opens on what there is
  * to check the asker against and on whatever speaks against them — the account's PIN used since it was asked, an ID
  * that differs — before it offers anything to press.
+ *
+ * 2027-01-02 — one that waits on us opens its steps (MoveSteps.tsx): the old number called first, their card, what only they know, and a second
+ * person who makes a check of their own. One that is over opens what was found and how it ended.
  */
 export function AccountMovesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.accountMoves;
-  const [open, setOpen] = useState<string | null>(null);
+  // Which one, and whether it was still open as it was opened: its steps stay on the screen once it is decided in them.
+  const [open, setOpen] = useState<{ moveId: string; steps: boolean } | null>(null);
+  const [asked, setAsked] = useState<string | null>(takeMovingAsk);
+  useEffect(() => onMovingAsk(() => setAsked(takeMovingAsk())), []);
+  const show = (moveId: string) => setOpen({ moveId, steps: isOpen(rows?.find((r) => r.moveId === moveId) ?? { state: 'asked' }) });
+  // From a notice: as soon as the list is there, which says whether it still waits.
+  useEffect(() => {
+    if (!asked || !rows) return;
+    show(asked);
+    setAsked(null);
+  }, [asked, rows]);
   const waiting = rows?.filter(isOpen) ?? [];
   const rest = rows?.filter((r) => !isOpen(r)) ?? [];
 
+  if (open?.steps) return <MoveSteps key={open.moveId} state={state} actions={actions} moveId={open.moveId} onLeave={() => setOpen(null)} />;
   return (
     <>
       <header class="cons__head">
@@ -44,7 +58,7 @@ export function AccountMovesScreen({ state, actions }: { state: TowerState; acti
           <span class="cons__panelt">{t('tower.moves.waitingTitle')}</span>
           {rows ? <span class="chint">{t('tower.moves.waitingCount', { n: waiting.length })}</span> : null}
         </div>
-        {rows === null ? <p class="cons__empty">{t('tower.imports.loading')}</p> : waiting.length === 0 ? <p class="cons__empty">{t('tower.moves.waitingNone')}</p> : <Rows rows={waiting} onOpen={setOpen} />}
+        {rows === null ? <p class="cons__empty">{t('tower.imports.loading')}</p> : waiting.length === 0 ? <p class="cons__empty">{t('tower.moves.waitingNone')}</p> : <Rows rows={waiting} onOpen={show} />}
       </section>
 
       {rest.length ? (
@@ -53,11 +67,11 @@ export function AccountMovesScreen({ state, actions }: { state: TowerState; acti
             <span class="cons__panelt">{t('tower.moves.doneTitle')}</span>
             <span class="chint">{t('tower.moves.doneCount', { n: rest.length })}</span>
           </div>
-          <Rows rows={rest} onOpen={setOpen} />
+          <Rows rows={rest} onOpen={show} />
         </section>
       ) : null}
 
-      {open ? <MoveDetail moveId={open} state={state} actions={actions} onClose={() => setOpen(null)} /> : null}
+      {open ? <MoveDetail moveId={open.moveId} actions={actions} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
@@ -82,43 +96,28 @@ function Rows({ rows, onOpen }: { rows: MoveRow[]; onOpen: (moveId: string) => v
   );
 }
 
-function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state: TowerState; actions: TowerActions; onClose: () => void }) {
+/** One that is over: what they asked, what was found and by whom, and how it ended. */
+function MoveDetail({ moveId, actions, onClose }: { moveId: string; actions: TowerActions; onClose: () => void }) {
   const t = useT();
   const client = actions.client();
-  const me = state.who?.name;
   const [row, setRow] = useState<MoveRow | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [what, setWhat] = useState('');
-  const [reason, setReason] = useState('');
 
   // The account behind a request is read one request at a time: it is somebody's, and the list does not carry it.
-  const load = useCallback(async () => {
-    if (!client) return;
-    const r = await client.api.accountMove(moveId);
-    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.moves.unread'));
-    setRow(r.data as unknown as MoveRow);
-  }, [client, moveId]);
-
   useEffect(() => {
     setRow(null);
     setError(null);
-    setWhat('');
-    setReason('');
-    void load();
-  }, [load]);
-
-  const act = async (key: string, fn: () => Promise<{ data?: unknown; error?: SbgError | null }>) => {
-    setBusy(key);
-    setError(null);
-    const r = await fn();
-    setBusy(null);
-    // A refusal may itself have ended the request (its PIN was used since): read it again either way.
-    if (r.error) setError(refusalSentence(r.error));
-    await load();
-    await actions.refresh();
-    return !r.error;
-  };
+    if (!client) return undefined;
+    let live = true;
+    void client.api.accountMove(moveId).then((r) => {
+      if (!live) return;
+      if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.moves.unread'));
+      setRow(r.data as unknown as MoveRow);
+    });
+    return () => {
+      live = false;
+    };
+  }, [moveId, Boolean(client)]);
 
   if (!row) {
     return (
@@ -127,10 +126,6 @@ function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state
       </ConsoleDetail>
     );
   }
-  const step = moveStep(row, me);
-  const warnings = moveWarnings(row, t, when);
-  const a = row.account;
-
   return (
     <ConsoleDetail openKey={moveId} title={row.reference} onClose={onClose}>
       <section class="cons__panel">
@@ -139,109 +134,48 @@ function MoveDetail({ moveId, state, actions, onClose }: { moveId: string; state
           <span class={ctag(MOVE_TONE[row.state])}>{t(MOVE_LABEL[row.state])}</span>
         </div>
         <dl class="cons__facts">
-          <Fact k={t('tower.moves.fact.asked')} v={when(row.askedAt)} />
-          {isOpen(row) ? <Fact k={t('tower.moves.fact.lapses')} v={when(row.lapsesAt)} /> : null}
-          <Fact k={t('tower.moves.fact.from')} v={t('tower.moves.fact.ends', { ends: row.oldEnds })} />
-          <Fact k={t('tower.moves.fact.to')} v={t('tower.moves.fact.endsProved', { ends: row.newEnds })} />
-          <Fact k={t('tower.moves.fact.id')} v={idWords(row, t)} />
-          {row.note ? <Fact k={t('tower.moves.fact.note')} v={row.note} /> : null}
-          {row.checkedBy ? <Fact k={t('tower.moves.fact.checked')} v={t('tower.moves.fact.checkedBy', { who: row.checkedBy, when: row.checkedAt ? when(row.checkedAt) : '' })} hint={row.checkedWhat} /> : null}
-          {!isOpen(row) ? <Fact k={t('tower.moves.fact.ended')} v={endedWords(row, t, when)} hint={row.reason} /> : null}
+          <Fact k={t('tower.moves.fact.ended')}>
+            {endedWords(row, t, stamp)}
+            {row.reason ? (
+              <span class="chint" dir="auto">
+                {row.reason}
+              </span>
+            ) : null}
+          </Fact>
+          <Fact k={t('tower.moves.fact.asked')}>{stamp(row.askedAt)}</Fact>
+          <Fact k={t('tower.moves.fact.from')}>{t('tower.moves.fact.ends', { ends: row.oldEnds })}</Fact>
+          <Fact k={t('tower.moves.fact.to')}>{t('tower.moves.fact.endsProved', { ends: row.newEnds })}</Fact>
+          <Fact k={t('tower.moves.fact.id')}>{idWords(row, t)}</Fact>
+          {row.note ? (
+            <Fact k={t('tower.moves.fact.note')}>
+              <span dir="auto">{row.note}</span>
+            </Fact>
+          ) : null}
+          {row.account ? <Fact k={t('tower.moves.fact.who')}>{roleLines(row.account, t).join(' · ')}</Fact> : null}
         </dl>
-        <p class="chint">{t('tower.moves.numbersHint')}</p>
       </section>
 
-      <section class="cons__panel">
-        <div class="cons__panelhead">
-          <span class="cons__panelt">{t('tower.moves.accountTitle')}</span>
-        </div>
-        {!row.namesAccount ? (
-          <p class="cons__caveat">{t('tower.moves.noAccount')}</p>
-        ) : a ? (
-          <>
-            <dl class="cons__facts">
-              <Fact k={t('tower.moves.fact.who')} v={roleLines(a, t).join(' · ')} />
-              <Fact k={t('tower.moves.fact.since')} v={a.since.slice(0, 10)} />
-              <Fact k={t('tower.moves.fact.idOnRecord')} v={t(a.nationalIdOnRecord ? 'tower.moves.fact.idYes' : 'tower.moves.fact.idNo')} />
-              <Fact k={t('tower.moves.fact.email')} v={a.email ?? t('tower.moves.fact.emailNone')} />
-              <Fact k={t('tower.moves.fact.pin')} v={t(a.hasPin ? 'tower.moves.fact.pinYes' : 'tower.moves.fact.pinNo')} />
-            </dl>
-            {/* What speaks against moving it, before anything to press. */}
-            {warnings.map((w) => (
-              <p class={w.tone === 'danger' ? 'cerr' : 'cons__caveat'} key={w.text}>
-                {w.text}
-              </p>
-            ))}
-          </>
-        ) : null}
-      </section>
-
-      {isOpen(row) ? (
+      {row.checks?.called || row.checks?.card || row.checks?.answers.length || row.checkedBy ? (
         <section class="cons__panel">
           <div class="cons__panelhead">
-            <span class="cons__panelt">{t('tower.moves.decideTitle')}</span>
+            <span class="cons__panelt">{t('tower.mv.foundTitle')}</span>
           </div>
-          {step === 'check' ? (
-            <>
-              <p class="cons__lede">{t('tower.moves.checkLede')}</p>
-              <label class="cfield">
-                <span class="cfield__label">{t('tower.moves.checkWhat')}</span>
-                <textarea class="cinput" rows={3} maxLength={500} value={what} onInput={(e) => setWhat((e.target as HTMLTextAreaElement).value)} />
-                <span class="chint">{t('tower.moves.checkHint')}</span>
-              </label>
-              <div class="twr-panelend">
-                <button type="button" class="cbtn cbtn--primary" disabled={busy !== null || !what.trim()} onClick={() => void act('check', () => client!.api.checkAccountMove(row.moveId, what.trim(), me) as never)}>
-                  {t('tower.moves.checkCta')}
-                </button>
-              </div>
-            </>
-          ) : null}
-          {step === 'approve' ? (
-            <>
-              <p class="cons__lede">{t('tower.moves.approveLede', { who: row.checkedBy ?? '', ends: row.newEnds })}</p>
-              <div class="twr-panelend">
-                <button type="button" class="cbtn cbtn--primary" disabled={busy !== null} onClick={() => void act('approve', () => client!.api.approveAccountMove(row.moveId, me) as never)}>
-                  {t('tower.moves.approveCta')}
-                </button>
-              </div>
-            </>
-          ) : null}
-          {/* The one who checked it is told the approval is somebody else's — not invited to give it. */}
-          {step === 'other' ? <p class="cons__caveat">{t('tower.moves.otherApproves')}</p> : null}
-          {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-          <label class="cfield" style="margin-top:12px">
-            <span class="cfield__label">{t('tower.moves.refuseWhy')}</span>
-            <input class="cinput" maxLength={500} value={reason} onInput={(e) => setReason((e.target as HTMLInputElement).value)} />
-            <span class="chint">{t('tower.moves.refuseHint')}</span>
-          </label>
-          <div class="twr-panelend">
-            <button
-              type="button"
-              class="cbtn cbtn--danger"
-              disabled={busy !== null || !reason.trim()}
-              onClick={async () => {
-                if (await act('refuse', () => client!.api.refuseAccountMove(row.moveId, reason.trim(), me) as never)) setReason('');
-              }}
-            >
-              {t('tower.moves.refuseCta')}
-            </button>
-          </div>
+          {row.differs?.length ? <MoveDiffersList differs={row.differs} /> : null}
+          <dl class="cons__facts">
+            {row.checkedBy ? (
+              <Fact k={t('tower.moves.fact.checked')}>
+                {t('tower.moves.fact.checkedBy', { who: row.checkedBy, when: row.checkedAt ? stamp(row.checkedAt) : '' })}
+                {row.checkedWhat ? (
+                  <span class="chint" dir="auto">
+                    {row.checkedWhat}
+                  </span>
+                ) : null}
+              </Fact>
+            ) : null}
+            {row.checks ? <FoundFacts c={row.checks} /> : null}
+          </dl>
         </section>
-      ) : error ? (
-        <p class="cerr"><Abbreviated text={error} /></p>
       ) : null}
     </ConsoleDetail>
-  );
-}
-
-function Fact({ k, v, hint }: { k: string; v: string; hint?: string }) {
-  return (
-    <div class="cons__fact">
-      <dt class="cons__factk">{k}</dt>
-      <dd class="cons__factv">
-        {v}
-        {hint ? <span class="chint">{hint}</span> : null}
-      </dd>
-    </div>
   );
 }

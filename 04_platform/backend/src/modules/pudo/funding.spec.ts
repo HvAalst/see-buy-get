@@ -344,6 +344,8 @@ describe('a shop’s float rests on a confirmed payment', () => {
         expect(books.balance(ke(), ACCOUNT_CODES.PAYABLE_TAX)).toBe(-3.2);
         expect(books.balances(ke()).balanced).toBe(true);
         expect(gate.entries({ did: a.did }).find((r) => r.type === 'TOP_UP_FEE')).toMatchObject({ sign: '-', amount: 23.2 });
+        // 2027-01-02 — and the bell says what landed, not what was paid: 476.80 stands in the wallet.
+        expect(notifications.inboxFor(a.did).find((n) => n.kind === 'money_in')?.body).toBe('KES 476.80 is in your wallet. You paid KES 500.00, and the top-up fee is KES 23.20.');
         // A store pays it the same way.
         const store = vendors.register({ name: 'Soko Online', country: 'KE', location: { lat: -1.3, lng: 36.8 } });
         const asked = await funding.open({ payerKind: 'vendor', payerDid: store.vendorId, amount: 500 });
@@ -418,7 +420,7 @@ describe('a shop’s float rests on a confirmed payment', () => {
 
       const told = notifications.inboxFor(vendors.get(store.vendorId).did!);
       expect(told.map((n) => n.kind)).toContain('money_in');
-      expect(told[0].body).toContain('2000.00');
+      expect(told[0].body).toContain('KES 2000.00');
     });
   });
 

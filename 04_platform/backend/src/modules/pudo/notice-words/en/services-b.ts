@@ -151,13 +151,18 @@ export const EN_SERVICES_B = {
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Your payment came through',
   'fundingPayers.shopIn.body': '{amount} is in your wallet. You can scan again.',
+  'fundingPayers.shopIn.fee': '{lands} is in your wallet. You paid {amount}, and the top-up fee is {fee}.',
   'fundingPayers.shopBack.title': 'A payment was taken back',
   'fundingPayers.shopBack.body': '{amount} was returned by the payment provider.',
   'fundingPayers.notTheirs.body': '{amount} was credited to you by mistake: somebody else had paid it. Nothing you paid yourself was touched.',
   'fundingPayers.storeIn.title': 'Your payment came through',
   'fundingPayers.storeIn.body': '{amount} is on your balance. Labels are unblocked.',
+  'fundingPayers.storeIn.fee': '{lands} is on your balance. You paid {amount}, and the top-up fee is {fee}.',
   'fundingPayers.storeBack.title': 'A payment was taken back',
   'fundingPayers.storeBack.body': '{amount} was returned by the payment provider.',
+  'ownReceipt.notFound.title': 'We looked for your payment',
+  'ownReceipt.notFound.body': 'Number {receipt} is not on our statement. Open the app to see what you can do.',
+  'ownReceipt.notFound.elsewhere': 'Payment {receipt} went to another number, not to ours. Ask the service you paid with to get it back, today.',
 
   // receiver-mail-bounce.service.ts
   'receiverMailBounce.load.title': 'The code email for {code} did not arrive',

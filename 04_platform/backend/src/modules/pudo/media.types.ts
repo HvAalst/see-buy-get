@@ -87,6 +87,11 @@ export const MEDIA_KINDS = [
   'goods',
   /** 2027-01-01 — what somebody stopped by staff sends with their answer (stop-desk.service.ts): the goods, the place, a paper. Opened through the stop. */
   'stop_answer',
+  /**
+   * 2027-01-02 — a picture of a payment that did not reach us, or came without a name: the message, or the paper receipt (own-receipt.types.ts). Sent
+   * with the number on it, for whoever of us looks; proof of nothing by itself. Opened through whoever sent it.
+   */
+  'payment_picture',
 ] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
@@ -104,7 +109,7 @@ export type MediaStatus = 'active' | 'expired';
 /** What a media item is attached to — drives who may see it and when its retention clock starts. */
 export interface MediaLink {
   /** `fleet` — a fleet OPERATOR's own papers (its transport licence, its cover), sent from the fleet app. */
-  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub' | 'vendor' | 'stop';
+  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub' | 'vendor' | 'stop' | 'payment';
   id: string;
 }
 
@@ -207,6 +212,7 @@ export const KIND_RETENTION: Record<MediaKind, RetentionClass> = {
   job_card: 'vehicle-record',
   gs1_licence: 'dispute-evidence',
   stop_answer: 'dispute-evidence', // 2027-01-01 — one side of a decision about somebody's work: kept while the stop runs, its clock from the day it is over
+  payment_picture: 'dispute-evidence', // 2027-01-02 — its own clock from the day it is sent: as long as the number is looked for, or as the decision is kept (MediaService.keepPaymentPicture)
   tamper: 'shipment-proof', // round 35 — what was found under the tamper protocol, kept with the unit's other proof
   invoice: 'shipment-proof', // 2026-11-18 — the invoice a parcel abroad is declared from: kept with its other proof
   packing_list: 'shipment-proof', // 2026-12-24 — a paper that travelled with the load: kept with its photographs

@@ -204,7 +204,7 @@ function Photos({ s, state, actions, refs, titleKey, large }: Ctx & { refs: stri
 }
 
 /** One question with two answers, each with what it means. */
-function YesNo({ id, q, yes, no, on, onPick }: { id: string; q: string; yes: string; no: string; on: boolean | undefined; onPick: (v: boolean) => void }) {
+export function YesNo({ id, q, yes, no, on, onPick }: { id: string; q: string; yes: string; no: string; on: boolean | undefined; onPick: (v: boolean) => void }) {
   const t = useT();
   return (
     <>
@@ -220,7 +220,7 @@ function YesNo({ id, q, yes, no, on, onPick }: { id: string; q: string; yes: str
 }
 
 /** Something that stands in the way, or is to be looked at once more. */
-const Warn = ({ children }: { children: ComponentChildren }) => (
+export const Warn = ({ children }: { children: ComponentChildren }) => (
   <p class="cerr" role="status">
     {children}
   </p>
@@ -638,7 +638,7 @@ function DecidePart({ busy, onLetIn, onSecond, onBack, ...c }: Ctx & Ends) {
 }
 
 /** Who can be the second: the first few by name. */
-const namesSaid = (names: string[], t: Translate): string => (names.length > 4 ? t('tower.jn.b.someOf', { names: names.slice(0, 4).join(', '), n: names.length - 4 }) : t('tower.jn.b.oneOf', { names: names.join(', ') }));
+export const namesSaid = (names: string[], t: Translate): string => (names.length > 4 ? t('tower.jn.b.someOf', { names: names.slice(0, 4).join(', '), n: names.length - 4 }) : t('tower.jn.b.oneOf', { names: names.join(', ') }));
 
 /** It waits for a second person: what the first found, the photo it is about once more, and the two ways. The first may send it back alone. */
 function SecondPart({ waits, busy, onSecond, onBack, ...c }: Ctx & { waits: JoinRow } & Omit<Ends, 'onLetIn'>) {

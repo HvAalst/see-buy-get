@@ -29,6 +29,7 @@ import type { AgentView, DayHours, Weekday, WeeklyHours } from '../types';
 import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
+import { PaidNotHere, ReceiptRows, ReceiptSheet } from '../../../shared/ReceiptSheet';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import { StoppedCard } from '../../../shared/StoppedCard';
 import type { SbgClient } from '../../../lib/sbg';
@@ -62,6 +63,9 @@ export interface HomeScreenProps {
   /** 2026-12-15 (E6) — its hours, asked for by the notice that they are below a shop's least (`?go=hours`): opened once. */
   hoursAsk?: number | null;
   onHoursShown?: () => void;
+  /** 2027-01-02 — a payment they typed the number of, asked for by its notice (`?go=receipt`): opened once. */
+  receiptAsk?: number | null;
+  onReceiptShown?: () => void;
   /** 2026-12-16 — its take-out, asked for by the notices of what became of one (`?go=takeout`): the sheet opened once. */
   takeOutAsk?: number | null;
   onTakeOutShown?: () => void;
@@ -95,7 +99,7 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
   { key: 'sat', labelKey: 'agent.hours.day.sat' },
 ];
 
-type SheetKind = 'topup' | 'takeout' | 'cashup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | 'screens' | null;
+type SheetKind = 'topup' | 'receipt' | 'takeout' | 'cashup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | 'screens' | null;
 
 /**
  * WHERE MY SHOP SAYS OPEN OR CLOSED, what the shop does about it: "Close for now" (asked first) or "Reopen the shop" — and,
@@ -121,7 +125,7 @@ export function ShopOpenActions({ agent, busy, onCloseAsk, actions }: { agent: A
  * each edited in its own slide-up sheet. Backed entirely by what the shop already exposes; the heavier
  * dashboard sections (staff, payouts, forecasts) are deliberately out of scope.
  */
-export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, takeOutAsk, onTakeOutShown }: HomeScreenProps) {
+export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, receiptAsk, onReceiptShown, takeOutAsk, onTakeOutShown }: HomeScreenProps) {
   const t = useT();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const agent = state.agent;
@@ -197,6 +201,12 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
     onTakeOutShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeOutAsk]);
+  useEffect(() => {
+    if (receiptAsk == null) return;
+    if (!staff) setSheet('receipt');
+    onReceiptShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiptAsk]);
 
   // Refresh the shelf occupancy each time the cockpit is shown (Home re-mounts on navigation), so a bag just
   // received or a pickup just handed over shows the new free-slot count — not a stale first-mount snapshot.
@@ -322,6 +332,9 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         </button>
       ) : null}
 
+      {/* 2027-01-01 — a number they typed from their receipt whose payment is not in the wallet: what became of it, where they look for it. */}
+      <ReceiptRows receipts={state.receipts} kind="agent" onOpen={() => setSheet('receipt')} />
+
       {/* The same ask as the store's, and for a sharper reason: a shopkeeper who has paid at a kiosk is
           standing at their own counter unable to scan, and the alternative to being told is refreshing. */}
       <PushPrompt
@@ -415,7 +428,19 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         <ReadAloud text={() => homeSummary(state.agent, state.gate, t)} label={t('agent.readAloud')} />
       </div>
 
-      <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} start={topUpBy} />
+      <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} start={topUpBy} onReceipt={staff ? undefined : () => setSheet('receipt')} />
+      {!staff ? (
+        <ReceiptSheet
+          open={sheet === 'receipt'}
+          onClose={() => setSheet(null)}
+          sbg={sbg ?? null}
+          payer={agent ? { kind: 'agent', id: agent.did } : null}
+          currency={agent?.currency}
+          receipts={state.receipts}
+          onReceipts={actions.keepReceipts}
+          onArrived={() => void actions.refresh()}
+        />
+      ) : null}
       {!staff ? <TakeOutSheet open={sheet === 'takeout'} onClose={() => setSheet(null)} view={state.takeOut} busy={state.busy === 'takeout'} onAsk={actions.askTakeOut} onCancel={actions.cancelTakeOut} /> : null}
       {sheet === 'cashup' ? (
         <CashUpSheet
@@ -520,7 +545,7 @@ function SettingRow({ icon, title, sub, onClick }: { icon: IconName; title: stri
  * offers nothing else, because there is nothing else to do. With none, it asks for an amount.
  * `start` (2026-12-27): asked for from the cash-up, the amount to start from — anew each time it is asked.
  */
-export function TopUpSheet({ open, onClose, state, actions, start }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; start?: { amount: number } | null }) {
+export function TopUpSheet({ open, onClose, state, actions, start, onReceipt }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; start?: { amount: number } | null; onReceipt?: () => void }) {
   const t = useT();
   const [amount, setAmount] = useState('50');
   useEffect(() => {
@@ -575,6 +600,7 @@ export function TopUpSheet({ open, onClose, state, actions, start }: { open: boo
         <Button variant="outline" chevron={false} busy={state.refreshing} onClick={() => void actions.refresh()}>
           {t('agent.home.topUpCheck')}
         </Button>
+        {waiting.checking ? null : <PaidNotHere byPhone={state.topUpNeedsPhone} onReceipt={onReceipt} />}
         <Button variant="link" icon="close" onClick={onClose}>
           {t('agent.home.notNow')}
         </Button>
@@ -629,6 +655,7 @@ export function TopUpSheet({ open, onClose, state, actions, start }: { open: boo
       >
         {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'agent.home.askAmountPush' : 'agent.home.askAmount', { amount: money(value, currency) }) : t('agent.home.addMoney')}
       </Button>
+      <PaidNotHere byPhone={state.topUpNeedsPhone} onReceipt={onReceipt} />
       <Button variant="link" icon="close" onClick={onClose}>
         {t('agent.home.notNow')}
       </Button>

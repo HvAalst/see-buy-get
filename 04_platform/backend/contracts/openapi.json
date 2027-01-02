@@ -7902,6 +7902,339 @@
         ]
       }
     },
+    "/v1/sbg/agents/{did}/receipts": {
+      "post": {
+        "operationId": "OwnReceipt.say",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnReceipt"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/receipts/forget": {
+      "post": {
+        "operationId": "OwnReceipt.forget",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnReceipt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "One they typed wrong, taken off.",
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/receipts/picture": {
+      "post": {
+        "operationId": "OwnReceipt.show",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPictureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnReceipt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "A picture of the message or the receipt, beside the number; or the one that stands there taken off.",
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/receipts": {
+      "post": {
+        "operationId": "OwnReceipt.storeSays",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnReceipt"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/receipts/forget": {
+      "post": {
+        "operationId": "OwnReceipt.storeForgets",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnReceipt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/receipts/picture": {
+      "post": {
+        "operationId": "OwnReceipt.storeShows",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPictureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnReceipt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/typed-receipts/{who}/pictures/{mediaId}": {
+      "get": {
+        "operationId": "OwnReceipt.picture",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The picture somebody sent with a number, for staff who work with money, in that one's country: only theirs, while we keep it, and every look is\nin \"What staff opened\" (the same rules as staff-pictures.controller.ts).",
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
+    "/v1/sbg/typed-receipts/{who}/not-found": {
+      "post": {
+        "operationId": "OwnReceipt.notFound",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotFoundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDone"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One of us looked on the statement, and it is not there.",
+        "tags": [
+          "OwnReceipt"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/hold": {
       "post": {
         "operationId": "PartnerStaff.hold",
@@ -48611,6 +48944,215 @@
         ]
       }
     },
+    "/v1/sbg/account-moves/{moveId}/reach": {
+      "get": {
+        "operationId": "AccountMove.reach",
+        "parameters": [
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "which",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "old",
+                "new"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveReach"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One of its two numbers, asked when somebody presses to call it: the old one first, and the new one by whoever decides.",
+        "tags": [
+          "AccountMove"
+        ]
+      }
+    },
+    "/v1/sbg/account-moves/{moveId}/file": {
+      "get": {
+        "operationId": "AccountMove.file",
+        "parameters": [
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveFile"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Their file: what we hold, to hold what they show and say against. Noted in the name of whoever opens it.",
+        "tags": [
+          "AccountMove"
+        ]
+      }
+    },
+    "/v1/sbg/account-moves/{moveId}/called": {
+      "post": {
+        "operationId": "AccountMove.called",
+        "parameters": [
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveCalledDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What came of calling the old number. Its holder answers and asked for nothing: the request is over.",
+        "tags": [
+          "AccountMove"
+        ]
+      }
+    },
+    "/v1/sbg/account-moves/{moveId}/card": {
+      "post": {
+        "operationId": "AccountMove.card",
+        "parameters": [
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Their card, held against the account: the same or not.",
+        "tags": [
+          "AccountMove"
+        ]
+      }
+    },
+    "/v1/sbg/account-moves/{moveId}/answer": {
+      "post": {
+        "operationId": "AccountMove.answer",
+        "parameters": [
+          {
+            "name": "moveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What they answered to something only the holder knows: what we hold or not, and never what they said.",
+        "tags": [
+          "AccountMove"
+        ]
+      }
+    },
     "/v1/sbg/account-moves/{moveId}/check": {
       "post": {
         "operationId": "AccountMove.check",
@@ -48646,7 +49188,7 @@
             }
           }
         },
-        "summary": "The first member of staff: who is asking was checked, and this is what was checked. Moves nothing.",
+        "summary": "The first member of staff passes it on, on what was found. Moves nothing.",
         "tags": [
           "AccountMove"
         ]
@@ -48687,7 +49229,7 @@
             }
           }
         },
-        "summary": "The second, different member of staff approves — and the account moves.",
+        "summary": "The second, different member of staff approves, after a check of their own — and the account moves.",
         "tags": [
           "AccountMove"
         ]
@@ -76991,6 +77533,13 @@
           "waits": {
             "type": "boolean",
             "description": "It waits for a second person."
+          },
+          "typedBy": {
+            "description": "Who typed its number in their own app.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -77058,6 +77607,14 @@
           "stopped": {
             "type": "boolean"
           },
+          "typedAt": {
+            "type": "string",
+            "description": "They typed the number of this payment in their own app, and when."
+          },
+          "picture": {
+            "type": "string",
+            "description": "The picture of the payment they sent with that number."
+          },
           "callHeld": {
             "type": "boolean",
             "description": "We hold a number to call them on."
@@ -77114,7 +77671,8 @@
             "enum": [
               "receipt",
               "near",
-              "word"
+              "word",
+              "own"
             ],
             "type": "string"
           },
@@ -77159,6 +77717,10 @@
           },
           "backWhy": {
             "type": "string"
+          },
+          "picture": {
+            "type": "string",
+            "description": "The picture whoever it was credited to had sent, kept as long as what one of us wrote."
           }
         },
         "required": [
@@ -77172,6 +77734,53 @@
           "by",
           "at",
           "yours"
+        ]
+      },
+      "TypedRow": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "description": "Who typed it, as their doors name them: agent~id or vendor~id."
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "receipt": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fundingId": {
+            "type": "string",
+            "description": "What they asked to pay, where that still waits."
+          },
+          "askedAmount": {
+            "type": "number"
+          },
+          "picture": {
+            "type": "string",
+            "description": "The picture they sent with it."
+          }
+        },
+        "required": [
+          "who",
+          "kind",
+          "name",
+          "receipt",
+          "at",
+          "currency"
         ]
       },
       "HandList": {
@@ -77194,12 +77803,20 @@
             "items": {
               "$ref": "#/components/schemas/HandRow"
             }
+          },
+          "typed": {
+            "description": "Numbers somebody typed a day ago or more, or sent a picture with, that no payment has.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedRow"
+            }
           }
         },
         "required": [
           "items",
           "waits",
-          "past"
+          "past",
+          "typed"
         ]
       },
       "HandSheet": {
@@ -77238,6 +77855,13 @@
             "type": "boolean",
             "description": "It waits for a second person."
           },
+          "typedBy": {
+            "description": "Who typed its number in their own app.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "kind": {
             "enum": [
               "unnamed",
@@ -77274,6 +77898,13 @@
                 "$ref": "#/components/schemas/HandRow"
               }
             ]
+          },
+          "alsoTyped": {
+            "description": "Credited to one, and its number was typed by another.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandPayee"
+            }
           },
           "seconds": {
             "description": "Who else of us may be the second person.",
@@ -77375,7 +78006,8 @@
             "enum": [
               "receipt",
               "near",
-              "word"
+              "word",
+              "own"
             ],
             "type": "string"
           },
@@ -77523,6 +78155,137 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "OwnReceiptDto": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The number on the receipt of what they paid."
+          }
+        },
+        "required": [
+          "receipt"
+        ]
+      },
+      "OwnReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was typed."
+          },
+          "state": {
+            "enum": [
+              "here",
+              "checking",
+              "looks",
+              "notYet",
+              "notFound",
+              "other",
+              "back",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "What arrived. Absent where it is not theirs, or not here."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number",
+            "description": "The top-up fee that came off it: what it put in the wallet is the amount less this. Absent where there was none."
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when it is in the wallet."
+          },
+          "found": {
+            "type": "boolean",
+            "description": "This number put it there just now."
+          },
+          "why": {
+            "enum": [
+              "notThere",
+              "elsewhere"
+            ],
+            "type": "string",
+            "description": "What one of us found."
+          },
+          "picture": {
+            "type": "string",
+            "description": "The picture they sent with it."
+          }
+        },
+        "required": [
+          "receipt",
+          "at",
+          "state"
+        ]
+      },
+      "OwnPictureDto": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The number on the receipt of what they paid."
+          },
+          "photoRef": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A picture they uploaded themselves (POST sbg/media, kind `payment_picture`). Absent: the one that stands there is taken off."
+          }
+        },
+        "required": [
+          "receipt"
+        ]
+      },
+      "NotFoundDto": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The number on the receipt of what they paid."
+          },
+          "why": {
+            "enum": [
+              "notThere",
+              "elsewhere"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "receipt",
+          "why"
+        ]
+      },
+      "NotFoundDone": {
+        "type": "object",
+        "properties": {
+          "told": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "told"
         ]
       },
       "PartnerHoldDto": {
@@ -132336,10 +133099,6 @@
       "MoveAccount": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "description": "The recovery email, masked. The asker says they cannot read it."
-          },
           "roles": {
             "type": "array",
             "items": {
@@ -132370,6 +133129,189 @@
           "since",
           "hasPin",
           "nationalIdOnRecord"
+        ]
+      },
+      "MoveCalled": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "enum": [
+              "noAnswer",
+              "notInUse",
+              "another",
+              "theirsYes",
+              "theirsNo"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "said",
+          "by",
+          "at"
+        ]
+      },
+      "MoveCard": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "enum": [
+              "office",
+              "video",
+              "none"
+            ],
+            "type": "string"
+          },
+          "sameName": {
+            "type": "boolean"
+          },
+          "sameNumber": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seen",
+          "by",
+          "at"
+        ]
+      },
+      "MoveAnswer": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "enum": [
+              "email",
+              "payout",
+              "parcel",
+              "licence",
+              "licenceUntil"
+            ],
+            "type": "string"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "right",
+          "by",
+          "at"
+        ]
+      },
+      "MoveChecks": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "description": "The names the account is on, as they were given to us.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "payout",
+                "parcel",
+                "licence",
+                "licenceUntil"
+              ]
+            }
+          },
+          "called": {
+            "$ref": "#/components/schemas/MoveCalled"
+          },
+          "card": {
+            "$ref": "#/components/schemas/MoveCard"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveAnswer"
+            }
+          },
+          "differs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "number",
+                "typed",
+                "few"
+              ]
+            }
+          },
+          "seconds": {
+            "description": "Who else of us can be the second.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "numberHeld": {
+            "type": "boolean",
+            "description": "The number of an identity document is on record: whether the one on the card ends the same is asked."
+          },
+          "oldHeld": {
+            "type": "boolean",
+            "description": "The old number can be called."
+          },
+          "wrongLeft": {
+            "type": "number",
+            "description": "How many more wrong answers there may be. None left: it can only be refused."
+          },
+          "rightLeft": {
+            "type": "number",
+            "description": "How many more right answers it needs to be as it should be."
+          },
+          "mayPass": {
+            "type": "boolean",
+            "description": "It may go to a second member of staff: with why, where `differs` names something."
+          },
+          "newCalled": {
+            "type": "boolean",
+            "description": "For the second member of staff: they opened the new number, and made a check of their own, since the first one passed it on."
+          },
+          "ownCheck": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "names",
+          "questions",
+          "answers",
+          "differs",
+          "seconds",
+          "numberHeld",
+          "oldHeld",
+          "wrongLeft",
+          "rightLeft",
+          "mayPass",
+          "newCalled",
+          "ownCheck"
         ]
       },
       "MoveRow": {
@@ -132415,11 +133357,25 @@
           "reason": {
             "type": "string"
           },
+          "differs": {
+            "type": "array",
+            "description": "What was not as it should be when it went to the second member of staff.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "number",
+                "typed",
+                "few"
+              ]
+            }
+          },
           "stoppedBy": {
-            "description": "Stopped from the account itself: its `holder` said no, signed in — or its `pin` was used after this was asked.",
+            "description": "Stopped from the account itself: its `holder` said no, signed in; its `pin` was used after this was asked; or its holder said so when we `call`ed.",
             "enum": [
               "holder",
-              "pin"
+              "pin",
+              "call"
             ],
             "type": "string"
           },
@@ -132429,6 +133385,9 @@
           },
           "account": {
             "$ref": "#/components/schemas/MoveAccount"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/MoveChecks"
           },
           "moveId": {
             "type": "string"
@@ -132483,12 +133442,198 @@
           "waiting"
         ]
       },
+      "MoveReach": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "held"
+        ]
+      },
+      "MoveFileLicence": {
+        "type": "object",
+        "properties": {
+          "ends": {
+            "type": "string",
+            "description": "The last signs of its number."
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day it is valid, where we hold one."
+          }
+        }
+      },
+      "MoveFileParcel": {
+        "type": "object",
+        "properties": {
+          "parcelId": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parcelId",
+          "acceptedAt"
+        ]
+      },
+      "MoveFilePhoto": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string"
+          },
+          "mediaId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "did",
+          "mediaId"
+        ]
+      },
+      "MoveFile": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "idEnds": {
+            "description": "The last signs of the number of each identity document on it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "licences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveFileLicence"
+            }
+          },
+          "payoutEnds": {
+            "description": "The last four digits of each number or account they are paid on, other than the number they sign in with.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parcels": {
+            "description": "Their latest parcels that are old enough to ask about, the newest first; and how many older ones there are.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveFileParcel"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveFilePhoto"
+            }
+          },
+          "parcelsMore": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "idEnds",
+          "licences",
+          "payoutEnds",
+          "parcels",
+          "photos",
+          "parcelsMore"
+        ]
+      },
+      "MoveCalledDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "enum": [
+              "noAnswer",
+              "notInUse",
+              "another",
+              "theirsYes",
+              "theirsNo"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "said"
+        ]
+      },
+      "MoveCardDto": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "enum": [
+              "office",
+              "video",
+              "none"
+            ],
+            "type": "string"
+          },
+          "sameName": {
+            "type": "boolean",
+            "description": "Whether the name on the card is the name on the account."
+          },
+          "sameNumber": {
+            "type": "boolean",
+            "description": "Whether the number on the card ends as the one on record."
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "seen"
+        ]
+      },
+      "MoveAnswerDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "enum": [
+              "email",
+              "payout",
+              "parcel",
+              "licence",
+              "licenceUntil"
+            ],
+            "type": "string"
+          },
+          "right": {
+            "type": "boolean",
+            "description": "Whether what they answered is what we hold. What they answered is not sent, and so not kept. The last one said of a question is what stands."
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "question",
+          "right"
+        ]
+      },
       "CheckMoveDto": {
         "type": "object",
         "properties": {
           "what": {
             "type": "string",
-            "description": "What was checked, and how: the ID seen, the questions answered. Kept on the request.",
+            "description": "Why it goes on, where something is not as it should be. Kept on the request: the second member of staff reads it.",
             "maxLength": 500
           },
           "by": {
@@ -132496,10 +133641,7 @@
             "description": "Sandbox only: the name of the member of staff, where the shared key is in use.",
             "maxLength": 80
           }
-        },
-        "required": [
-          "what"
-        ]
+        }
       },
       "ApproveMoveDto": {
         "type": "object",
@@ -133932,7 +135074,8 @@
               "invoice",
               "packing_list",
               "goods",
-              "stop_answer"
+              "stop_answer",
+              "payment_picture"
             ],
             "type": "string"
           },
