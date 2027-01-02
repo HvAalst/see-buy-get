@@ -14,4 +14,6 @@ export const RU_BELL: Partial<Record<keyof typeof EN_BELL, string>> = {
   'payout.bankChanged.what': 'Выплаты теперь идут на счёт {account}. На него ничего не выплачивается до {until}.',
   'payout.bankChanged.nextPin': 'Если это были не вы, сразу смените PIN-код, затем снова укажите свой счёт в Настройках.',
   'payout.bankChanged.nextPassword': 'Если это были не вы, сразу смените пароль, затем снова укажите свой счёт в Настройках.',
+  'payout.notArrived.title': '{amount}: деньги до вас не дошли',
+  'payout.notArrived.body': 'Ваш номер для выплат их не принял. Проверьте, верен ли он: это уведомление открывает нужное место. Мы всё ещё должны вам эту сумму, она уйдёт со следующей выплатой.',
 };

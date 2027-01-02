@@ -381,6 +381,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/hand-credits': list({ at: 'items', row: { currency: 'currency' } }, { at: 'waits', row: { of: 'hand-credit', id: 'id' } }, { at: 'past', row: { of: 'hand-credit', id: 'id' } }, { at: 'typed', row: { of: 'typed-receipt', id: 'who' } }),
   'GET sbg/typed-receipts/:who/pictures/:mediaId': record('typed-receipt', 'who'),
   'POST sbg/typed-receipts/:who/not-found': record('typed-receipt', 'who'),
+  // 2027-01-02 — what one of us said of a payment we made, waiting for a second person: of the country that pays.
+  'GET sbg/payout-answers': list({ at: 'waits', row: { of: 'payout', id: 'payoutId' } }),
   'GET sbg/hand-credits/:id': record('hand-credit', 'id'),
   'GET sbg/hand-credits/:id/find': record('hand-credit', 'id'),
   'GET sbg/hand-credits/:id/reach': record('hand-credit', 'id'),

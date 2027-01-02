@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
+import { FUNDING_ACTIONS, MORNING_RUN, PAYOUT_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, payoutAsks, payoutHow, payoutTone, payoutWho, runSummary, waitsForRail } from './settlement';
 
 /**
  * Paying people.
@@ -19,11 +19,9 @@ const t = ((key: string, params?: Record<string, string | number>) =>
 describe('the one honest next step', () => {
   it('offers exactly one path forward from each state the rail defines', () => {
     expect(PAYOUT_ACTIONS.requested.map((a) => a.action)).toEqual(['submit']);
-    // Settled and failed are the RAIL speaking, so both are offered from submitted and neither from
-    // anywhere else.
-    expect(PAYOUT_ACTIONS.submitted.map((a) => a.action)).toEqual(['settle', 'fail']);
-    // Money that left and came back is a new fact, not an undo.
-    expect(PAYOUT_ACTIONS.settled.map((a) => a.action)).toEqual(['reverse']);
+    // 2027-01-02 — what became of it is said step by step, never with one press.
+    expect(PAYOUT_ACTIONS.submitted).toEqual([]);
+    expect(PAYOUT_ACTIONS.settled).toEqual([]);
     expect(PAYOUT_ACTIONS.failed).toEqual([]);
     expect(PAYOUT_ACTIONS.reversed).toEqual([]);
     // 2026-12-16 — stopped before it was sent: nothing went, nothing to do.
@@ -36,12 +34,16 @@ describe('the one honest next step', () => {
     expect(PAYOUT_ACTIONS['held_by_the_bank'] ?? []).toEqual([]);
   });
 
-  it('carries a reason on the two endings that need one', () => {
-    // "Failed" and "reversed" are things that happened TO a payment; the record has to say what the rail
-    // said, or the next person reading it cannot tell a bank rejection from an operator's slip.
-    expect(PAYOUT_ACTIONS.submitted.find((a) => a.action === 'fail')?.reasonKey).toBeTruthy();
-    expect(PAYOUT_ACTIONS.settled[0].reasonKey).toBeTruthy();
-    expect(PAYOUT_ACTIONS.requested[0].reasonKey).toBeUndefined();
+  it('opens the steps where there is something to say, and nowhere else', () => {
+    const now = Date.parse('2027-01-02T12:00:00Z');
+    const sent = { status: 'submitted', submittedAt: '2027-01-02T10:00:00Z' };
+    expect(payoutAsks(sent, now)).toEqual({ labelKey: 'tower.po.open', primary: true });
+    // M-Pesa is still answering it by itself.
+    expect(payoutAsks({ ...sent, railRef: 'orig-1' }, now)).toBeNull();
+    expect(payoutAsks({ ...sent, railRef: 'orig-1', railNote: 'M-Pesa’s queue timed out' }, now)?.labelKey).toBe('tower.po.open');
+    expect(payoutAsks({ status: 'settled' }, now)).toEqual({ labelKey: 'tower.money.act.reverse', primary: false });
+    expect(payoutAsks({ ...sent, waitsFor: 'paid' }, now)?.labelKey).toBe('tower.jn.panel');
+    for (const status of ['requested', 'failed', 'reversed', 'cancelled', 'held_by_the_bank']) expect(payoutAsks({ status }, now)).toBeNull();
   });
 
   it('is not green until the money has actually left', () => {
@@ -182,14 +184,6 @@ describe('how a payout is paid', () => {
   });
 });
 
-describe('paid, for a payout that went through M-Pesa', () => {
-  it('asks for M-Pesa’s receipt only for one sent through M-Pesa itself, and only to mark it paid', () => {
-    expect(needsReceipt({ railRef: 'orig-1' }, 'settle')).toBe(true);
-    expect(needsReceipt({ railRef: 'orig-1' }, 'fail')).toBe(false);
-    expect(needsReceipt({}, 'settle')).toBe(false);
-  });
-});
-
 describe('a payout M-Pesa is working on', () => {
   const sent = { status: 'submitted', railRef: 'orig-1', submittedAt: '2026-10-18T10:00:00Z' };
   const at = (iso: string) => Date.parse(iso);
@@ -223,7 +217,7 @@ describe('a shop’s take-out on the Money screen', () => {
   it('every other payout, and a take-out already handed over, keeps the table’s steps', () => {
     expect(payoutActionsFor({ status: 'requested' }).map((a) => a.action)).toEqual(['submit']);
     expect(payoutActionsFor({ status: 'requested', owed: 'payable.person' }).map((a) => a.action)).toEqual(['submit']);
-    expect(payoutActionsFor({ status: 'submitted', owed: 'payable.agent' }).map((a) => a.action)).toEqual(['settle', 'fail']);
+    expect(payoutActionsFor({ status: 'submitted', owed: 'payable.agent' })).toEqual([]);
     expect(payoutActionsFor({ status: 'held_by_the_bank', owed: 'payable.agent' })).toEqual([]);
   });
 });

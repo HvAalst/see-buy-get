@@ -400,6 +400,32 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The pass-on fee of every hub a parcel goes through on its way is in the price its sender pays, and is held at the figure it was sold at: the hub is paid that, whatever it charges by the time the bag passes."
     ]
   },
+  // 2027-01-02 — PayoutSteps.tsx, from a company’s Money (MoneyScreen.tsx).
+  {
+    id: "console-payout-answer",
+    apps: [
+      "console"
+    ],
+    title: "What became of a payment we made",
+    summary: "A payment we sent was paid, did not go, or came back. In three steps you say which, from the statement and never from what somebody tells you. Where the money can go out once more, a second person looks too.",
+    steps: [
+      "Open the company and its Money. In the row of the payment, press “Say what became of it”. For one that was paid and is back in our account, press “It came back”.",
+      "Read who is paid and how much, and choose “It was paid” or “It did not go”. Press “Next”.",
+      "Open the M-Pesa portal, or the statement of the account we pay from, and look for the payment there. Type “Its number on the statement” and “The amount on the statement”. The steps say whether it is the same amount.",
+      "Did no money leave our account? Choose “No money left our account”, and say why.",
+      "Read what happens, and press the button under it. Where two of us are needed, a colleague is asked in the bell, and looks at the statement before reading what you found."
+    ],
+    notes: [
+      "One that did not go, or that came back, is paid again in the next run. That is why a second person always looks at those two. One that was paid needs a second person only above the amount its country sets.",
+      "The second person types the last four signs of the number on the statement. They have to be the same as yours.",
+      "A number closes one payment only. Typed for a second one, it is refused: it is the line of another payment.",
+      "M-Pesa answers by itself what goes through M-Pesa. The button comes only where M-Pesa said nothing for a day, or could not tell.",
+      "Is their number not right, or closed? Where M-Pesa pays it, they read that in their app and are asked to look at it. Elsewhere you ask them yourself before the next run.",
+      "Money that came back can also stand under “Money we cannot put a name to”. The steps close it there in the same act. Was it credited to somebody already? Then that is taken back first.",
+      "Did less come back than was paid? Leave it as it is, and tell whoever keeps our books.",
+      "Who said it, who looked and when is kept with the payment."
+    ]
+  },
   // 2027-01-02 — CodeSteps.tsx, from “Find a parcel” (SupportScreen.tsx).
   {
     id: "console-new-code",
@@ -1241,7 +1267,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Open The companies, under Setup, open the company, then Money. Only staff who hold the money role see it.",
       "Read the top first: “Cash held”, “Owed to everybody”, “Cover (held − owed)” and “Credit out with shops”.",
       "Payouts: the system raises a run every morning on the company’s own clock, and emails the money staff when it has payouts in it; or press “Run today’s payouts”. A run skips anybody the cover cannot carry, and says who and why.",
-      "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, record it with “The rail paid it” or “The rail refused it”.",
+      "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, or left without an answer, press “Say what became of it”, and the steps take you past the statement.",
       "The network’s ledger, under Money and figures, is no single company’s: every country’s money as it moves. Under it, a line counts the closed fleets still owed money; press “Show them”. Each shows its country, what it is owed in its own currency, and since when it closed. Press “Propose final settlement” and say why. A different member of staff who holds the money role presses “Approve and pay”; it is paid once, through the country’s payout rail, to the destination on record. Either may press “Decline”, with why.",
       "Under “Money coming in”: each top-up a shop or a store asked for, with the reference it quotes. Press “Confirm from a statement” and give the “Provider reference” and “What actually arrived”; or “Nobody paid it”, or “It came back”.",
       "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Find whose it is”: the steps open in place of the page. The next article goes through them.",

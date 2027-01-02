@@ -49,4 +49,6 @@ export const EN_BELL = {
   'payout.bankChanged.what': 'Payouts now go to the account {account}. Nothing is paid to it before {until}.',
   'payout.bankChanged.nextPin': 'If it was not you, change your PIN straight away, then set your own account again in Settings.',
   'payout.bankChanged.nextPassword': 'If it was not you, change the password straight away, then set your own account again in Settings.',
+  'payout.notArrived.title': '{amount} did not reach you',
+  'payout.notArrived.body': 'Your payout number did not take it. Look whether it is right: this notice opens the place. We still owe it to you, and it goes with the next payment.',
 } as const;

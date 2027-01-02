@@ -261,6 +261,23 @@ export function useOpenNamingFromLink<S extends string>(offered: readonly S[], g
 }
 
 /**
+ * 2027-01-02 — A NOTICE ABOUT A PAYMENT WE MADE OPENS WHAT BECAME OF IT (the second person's part, or why it stands open again):
+ * `?go=money&payout=<payment>`. Only for somebody offered Money; anybody else is left where they are.
+ */
+export function useOpenPayoutFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (id: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('money' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('payout', (id) => {
+      latest.current.open(id);
+      latest.current.go('money' as S);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */

@@ -5,11 +5,13 @@ import { useT } from '../../../shared/i18n';
 import { amount } from '../queues';
 import { countryInView } from '../countryMoney';
 import { countryNameOf } from '../presence';
-import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow } from '../settlement';
+import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, payoutAsks, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { homeOf, onNamingAsk, takeNamingAsk } from '../nameSteps';
 import { NameSteps, UnnamedPanel } from './NameSteps';
+import { onPayoutAsk, openPayout, takePayoutAsk } from '../payoutSteps';
+import { PayoutSteps, PayoutWaitsPanel } from './PayoutSteps';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { PartnerOwedFold } from './PartnerOwedFold';
 import { PartnerStatementsFold } from './PartnerStatementsFold';
@@ -50,21 +52,23 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
   // 2026-12-25 — the company this page is about is the one that is open (its own sidebar names it): no second chooser here.
   const company = openCompanyOf(state);
   const client = actions.client();
-  // M-Pesa's receipt, asked in the row before an M-Pesa payout is said to be paid.
-  const [receiptFor, setReceiptFor] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState('');
   // 2027-01-01 — one payment whose owner is looked for, step by step, in place of the page: from its row, or from a notice about it.
   const mayName = isOperator && holds(state.who?.roles, 'money');
   const [naming, setNaming] = useState<string | null>(takeNamingAsk);
   useEffect(() => onNamingAsk(() => setNaming(takeNamingAsk())), []);
+  // 2027-01-02 — and one payment we made, whose end one of us says, the same way.
+  const [saying, setSaying] = useState<string | null>(takePayoutAsk);
+  useEffect(() => onPayoutAsk(() => setSaying(takePayoutAsk())), []);
   // …and a number a shop typed that no payment has: read on the statement, it is confirmed at what the shop asked to pay.
   const [onPaper, setOnPaper] = useState<FundingRow | null>(null);
-  const leaveNaming = (currency?: string) => {
+  const leaveSteps = (currency?: string) => {
     setNaming(null);
+    setSaying(null);
     const home = homeOf(currency, company, state.entities ?? []);
     if (home) void actions.enterCompany(home, 'money');
   };
-  if (naming && mayName) return <NameSteps key={naming} state={state} actions={actions} id={naming} onLeave={leaveNaming} />;
+  if (naming && mayName) return <NameSteps key={naming} state={state} actions={actions} id={naming} onLeave={leaveSteps} />;
+  if (saying && mayName) return <PayoutSteps key={saying} state={state} actions={actions} id={saying} onLeave={leaveSteps} />;
 
   return (
     <>
@@ -94,6 +98,7 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
           <NoCompanyOpen state={state} actions={actions} />
           {/* A payment without a name is no company's yet. */}
           {mayName ? <UnnamedPanel state={state} actions={actions} /> : null}
+          {mayName ? <PayoutWaitsPanel state={state} actions={actions} /> : null}
         </>
       ) : (
         <>
@@ -113,6 +118,7 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
       {/* 2027-01-01 — payments without a name, and what waits for a second person of ours: each opens its steps (NameSteps.tsx). Above the
           rest, as somebody is waiting for that money; at a company, what came in its own money. */}
       {mayName ? <UnnamedPanel state={state} actions={actions} company={company} onStatement={(id) => setOnPaper(state.funding?.find((f) => f.fundingId === id) ?? null)} /> : null}
+      {mayName ? <PayoutWaitsPanel state={state} actions={actions} company={company} /> : null}
       {onPaper ? <ConfirmFundingSheet ask={{ row: onPaper, action: 'confirm' }} onClose={() => setOnPaper(null)} state={state} actions={actions} /> : null}
 
       {/* 2026-12-25 — a partner company's money, here with the rest of its money and no longer in its record: what it owes each hand,
@@ -162,7 +168,7 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
             <p>{t('tower.money.emptyBody')}</p>
           </div>
         ) : (
-          <Listing rows={state.payouts} words={(row) => [row.payeeDid, row.day, row.providerRef, row.status, payoutStateWord(row, t), row.amount, row.railNote]}>
+          <Listing rows={state.payouts} words={(row) => [row.payeeName, row.payeeDid, row.day, row.providerRef, row.status, payoutStateWord(row, t), row.amount, row.railNote]}>
             {(shown) => (
           <table class="ctbl ctbl--stack">
             <thead>
@@ -176,10 +182,12 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
               </tr>
             </thead>
             <tbody>
-              {shown.map((row) => (
+              {shown.map((row) => {
+                const asks = mayName ? payoutAsks(row) : null;
+                return (
                 <tr key={row.payoutId}>
                   <td>
-                    <span class="ctbl__mono">{row.payeeDid?.slice(0, 22) ?? '—'}…</span>
+                    {row.payeeName ? <span dir="auto">{row.payeeName}</span> : <span class="ctbl__mono">{row.payeeDid?.slice(0, 22) ?? '—'}…</span>}
                     {row.owed === 'payable.person' ? <span class="ctag ctag--info" style="display:inline-block;margin-inline-start:6px">{t('tower.money.personRefund')}</span> : null}
                     {/* 2026-12-15 (E2) — a shop taking out what it earned, approved here as every payout is. */}
                     {row.owed === 'payable.agent' ? <span class="ctag ctag--info" style="display:inline-block;margin-inline-start:6px">{t('tower.money.shopTakeOut')}</span> : null}
@@ -206,38 +214,11 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
                     {row.providerRef || '—'}
                   </td>
                   <td class="ctbl__num">
-                    {/* ONE action per state, because there is only ever one honest next step: a payout
-                        that has been requested is submitted, a submitted one either settles or fails,
-                        and a settled one can only be reversed. */}
-                    {isOperator && receiptFor === row.payoutId ? (
-                      <span class="twr-clear__act">
-                        <input
-                          class="cinput"
-                          aria-label={t('tower.money.receipt')}
-                          placeholder={t('tower.money.receipt')}
-                          value={receipt}
-                          maxLength={40}
-                          onInput={(e) => setReceipt((e.target as HTMLInputElement).value)}
-                        />
-                        <button
-                          type="button"
-                          class="cbtn cbtn--sm cbtn--primary"
-                          disabled={state.busyId === row.payoutId || receipt.trim().length < 6}
-                          onClick={async () => {
-                            await actions.movePayout(row.payoutId, 'settle', undefined, receipt.trim());
-                            setReceiptFor(null);
-                            setReceipt('');
-                          }}
-                        >
-                          {t('tower.money.receiptConfirm')}
-                        </button>
-                        <button type="button" class="cbtn cbtn--sm cbtn--ghost" onClick={() => setReceiptFor(null)}>
-                          {t('common.back')}
-                        </button>
-                      </span>
-                    ) : isOperator && waitsForRail(row) ? (
+                    {/* ONE way on per state. A payout that was raised is sent; 2027-01-02 — what became of one that was sent,
+                        or of one that was paid, is said step by step (payoutSteps.ts), where one press closed it. */}
+                    {!isOperator ? null : waitsForRail(row) && !row.waitsFor ? (
                       <span class="ctbl__sub">{t('tower.money.waitsForMpesa')}</span>
-                    ) : isOperator ? (
+                    ) : (
                       <span class="twr-clear__act">
                         {payoutActionsFor(row).map((act) => (
                           <button
@@ -245,23 +226,22 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails, onPar
                             type="button"
                             class={`cbtn cbtn--sm ${act.tone === 'danger' ? 'cbtn--danger' : 'cbtn--ghost'}`}
                             disabled={state.busyId === row.payoutId}
-                            onClick={() => {
-                              if (needsReceipt(row, act.action)) {
-                                setReceiptFor(row.payoutId);
-                                setReceipt('');
-                                return;
-                              }
-                              void actions.movePayout(row.payoutId, act.action, act.reasonKey ? t(act.reasonKey) : undefined);
-                            }}
+                            onClick={() => void actions.movePayout(row.payoutId, act.action, act.reasonKey ? t(act.reasonKey) : undefined)}
                           >
                             {t(act.labelKey)}
                           </button>
                         ))}
+                        {asks ? (
+                          <button type="button" class={`cbtn cbtn--sm ${asks.primary ? 'cbtn--primary' : 'cbtn--ghost'}`} onClick={() => openPayout(row.payoutId)}>
+                            {t(asks.labelKey)}
+                          </button>
+                        ) : null}
                       </span>
-                    ) : null}
+                    )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
             )}

@@ -420,7 +420,7 @@ function Payouts() {
   );
 }
 
-/** "With the rail": one M-Pesa answers by itself; one paid by hand is marked by the rail's own answer (MoneyScreen). */
+/** "With the rail": one M-Pesa answers by itself; what became of one paid by hand is said step by step (MoneyScreen, PayoutSteps). */
 function WithTheRail() {
   const t = useT();
   const sent = { tone: 'info' as const, words: t('tower.money.state.submitted') };
@@ -435,11 +435,8 @@ function WithTheRail() {
           <span class="ctbl__sub">{t('tower.money.waitsForMpesa')}</span>
         </Payout>
         <Payout payee="did:sbg:fleet:91be04…" how={t('tower.money.how.byHand')} amount={KES(18750)} state={sent} who={who}>
-          <button type="button" class="cbtn cbtn--sm cbtn--ghost" onClick={nothing}>
-            {t('tower.money.act.settle')}
-          </button>
-          <button type="button" class="cbtn cbtn--sm cbtn--danger" onClick={nothing}>
-            {t('tower.money.act.fail')}
+          <button type="button" class="cbtn cbtn--sm cbtn--primary" onClick={nothing}>
+            {t('tower.po.open')}
           </button>
         </Payout>
       </section>

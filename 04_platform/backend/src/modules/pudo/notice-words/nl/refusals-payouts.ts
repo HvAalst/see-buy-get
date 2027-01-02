@@ -81,6 +81,16 @@ export const NL_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.handCredit.somebodyElse': 'U vroeg erom, dus iemand anders zegt ja. Nee zeggen mag u zelf.',
   'refuse.handCredit.waitsForSecond': 'Dit wacht al op een tweede persoon. Open het opnieuw om te zien wie vroeg en waarom.',
   'refuse.handCredit.changedSince': 'Dit is veranderd sinds u het opende. Open het opnieuw en lees wat er nu staat.',
+  'refuse.payoutAnswer.notNow': 'Deze betaling is intussen veranderd, dus dat past niet meer. Open haar opnieuw en lees hoe het ervoor staat.',
+  'refuse.payoutAnswer.sayWhy': 'Kies waarom',
+  'refuse.payoutAnswer.lookFirst': 'Kijk eerst op het afschrift: niemand zegt dat het niet is gegaan zonder te hebben gezien dat er geen geld van onze rekening af ging',
+  'refuse.payoutAnswer.giveNumber': 'Typ het nummer zoals het op het afschrift staat',
+  'refuse.payoutAnswer.otherSum': 'Dat is niet het bedrag van deze betaling, {amount}. Kijk of het de regel van een andere is.',
+  'refuse.payoutAnswer.numberOfItself': 'Dat is het nummer waarmee het betaald is. Typ het nummer van de regel waar het geld weer binnenkwam.',
+  'refuse.payoutAnswer.numberElsewhere': 'Een andere betaling van ons is met dat nummer afgesloten. Eén regel op een afschrift is één betaling: zoek die van deze.',
+  'refuse.payoutAnswer.cameIn': 'Dat geld kwam binnen als betaling en staat op iemands naam. Haal het daar eerst terug, onder “Geld”, anders telt het twee keer.',
+  'refuse.payoutAnswer.endsOther': 'Je collega las een ander nummer. Kijk nog een keer op het afschrift, of zeg dat het niet zo is.',
+  'refuse.payoutAnswer.throughSteps': 'Wat er van een betaling werd, zeg je nu stap voor stap. Laad deze pagina opnieuw en open de betaling in de lijst.',
 
   'refuse.fundingPayers.shopNotApproved': 'Deze winkel is nog niet goedgekeurd — hij kan geen saldo aanhouden',
 

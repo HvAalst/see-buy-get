@@ -34,6 +34,12 @@ export type PayoutCancelledBy = (typeof PAYOUT_CANCELLED_BY)[number];
 /** The statuses that mean money may still be on its way — one of these open bars a second payout. */
 export const IN_FLIGHT: PayoutStatus[] = ['requested', 'submitted'];
 
+/** One of us, by name and by what their sign-in answers to. */
+export class PayoutSigner {
+  name: string;
+  key?: string;
+}
+
 export class Payout {
   payoutId: string;
   /** The sister that owes it. Its books are where the drawdown posts. */
@@ -85,6 +91,13 @@ export class Payout {
   cancelReason?: string;
   /** The rail's own reference. The thing you quote when somebody says they were not paid. */
   providerRef?: string;
+  /** 2027-01-02 — the number of the money that came back: its own line on the statement, never the one it was paid with. */
+  returnRef?: string;
+  /**
+   * 2027-01-02 — WHICH OF US SAID WHAT BECAME OF IT, where one of us did (payout-answer.service.ts): whoever looked, and the second person where
+   * there was one. Nothing where the rail said it.
+   */
+  saidBy?: PayoutSigner[];
   /** Our id for the request to a live rail (M-Pesa's OriginatorConversationID): present once it was sent through one. */
   railRef?: string;
   /**

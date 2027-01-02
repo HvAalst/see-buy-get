@@ -44,4 +44,6 @@ export const FR_BELL: Record<keyof typeof EN_BELL, string> = {
   'payout.bankChanged.what': 'Les versements vont désormais sur le compte {account}. Rien n’y est versé avant le {until}.',
   'payout.bankChanged.nextPin': 'Si ce n’était pas vous, changez votre code PIN immédiatement, puis redéfinissez votre propre compte dans Paramètres.',
   'payout.bankChanged.nextPassword': 'Si ce n’était pas vous, changez le mot de passe immédiatement, puis redéfinissez votre propre compte dans Paramètres.',
+  'payout.notArrived.title': '{amount} ne vous est pas parvenu',
+  'payout.notArrived.body': 'Votre numéro de versement ne l’a pas accepté. Vérifiez s’il est bon : cette notification ouvre le bon endroit. Nous vous le devons toujours, et il part avec le prochain paiement.',
 };

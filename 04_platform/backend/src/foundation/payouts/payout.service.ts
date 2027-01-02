@@ -502,10 +502,29 @@ export class PayoutService {
    */
   failByHand(payoutId: string, reason: string, now: number = Date.now()): Payout {
     const payout = this.require(payoutId);
-    if (payout.status === 'submitted' && payout.railRef && !payout.railNote && now - Date.parse(payout.submittedAt ?? payout.requestedAt) < DAY_MS) {
-      throw refused('CONFLICT', said('refuse.payout.mpesaNotAnswered'));
-    }
+    if (this.railMayAnswerUntil(payout, now)) throw refused('CONFLICT', said('refuse.payout.mpesaNotAnswered'));
     return this.fail(payoutId, reason, now);
+  }
+
+  /** Until when a live rail may still answer this one, so that nobody says meanwhile that it did not go. Nothing where nobody waits for one. */
+  railMayAnswerUntil(payout: Pick<Payout, 'status' | 'railRef' | 'railNote' | 'submittedAt' | 'requestedAt'>, now: number = Date.now()): string | undefined {
+    if (payout.status !== 'submitted' || !payout.railRef || payout.railNote) return undefined;
+    const until = Date.parse(payout.submittedAt ?? payout.requestedAt) + DAY_MS;
+    return now < until ? new Date(until).toISOString() : undefined;
+  }
+
+  /**
+   * 2027-01-02 — ONE OF US, OR TWO, SAID WHAT BECAME OF IT (payout-answer.service.ts, where it is asked how they know): the same three moves as
+   * before, and who said so stays with the payout. Refused where it moved meanwhile: M-Pesa may have answered first.
+   */
+  saidByHand(payoutId: string, said_: { became: 'paid' | 'failed' | 'back'; ref?: string; reason?: string }, by: Signer[], now: number = Date.now()): Payout {
+    return allOrNothing(() => {
+      if (this.require(payoutId).status !== (said_.became === 'back' ? 'settled' : 'submitted')) throw refused('INVALID_STATE', said('refuse.payoutAnswer.notNow'));
+      const payout = said_.became === 'paid' ? this.settleByHand(payoutId, said_.ref, now) : said_.became === 'failed' ? this.failByHand(payoutId, said_.reason ?? '', now) : this.reverse(payoutId, said_.reason ?? '', now);
+      if (said_.became === 'back' && said_.ref) payout.returnRef = said_.ref;
+      payout.saidBy = by.map((s) => ({ name: s.name, ...(s.key ? { key: s.key } : {}) }));
+      return this.save(payout);
+    });
   }
 
   /**

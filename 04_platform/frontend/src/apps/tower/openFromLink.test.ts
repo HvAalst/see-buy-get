@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMovingFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMovingFromLink, useOpenNamingFromLink, useOpenPayoutFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -276,6 +276,24 @@ describe('a staff notice’s link', () => {
       expect(linkLeadsTo(link) === 'naming').toBe(opens);
       followLink(link);
       expect(open.mock.calls).toEqual(opens ? [['pay_1f2e3d4c']] : []);
+      expect(go.mock.calls).toEqual(opens ? [['money']] : []);
+      await run.stop();
+    }
+  });
+
+  // 2027-01-02 — a notice about a payment we made, where a second person looks, opens what became of it.
+  it('a notice about a payment we made opens its steps under Money — only for somebody offered that page', async () => {
+    const link = '/?go=money&payout=po_1f2e3d4c';
+    for (const [offered, opens] of [[['money'], true], [['cases'], false]] as Array<[string[], boolean]>) {
+      const go = vi.fn();
+      const open = vi.fn();
+      const run = await runHook(() => {
+        useOpenFromLink(offered, go);
+        useOpenPayoutFromLink(offered, go, open);
+      });
+      expect(linkLeadsTo(link) === 'payout').toBe(opens);
+      followLink(link);
+      expect(open.mock.calls).toEqual(opens ? [['po_1f2e3d4c']] : []);
       expect(go.mock.calls).toEqual(opens ? [['money']] : []);
       await run.stop();
     }

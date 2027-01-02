@@ -14,4 +14,6 @@ export const PL_BELL: Partial<Record<keyof typeof EN_BELL, string>> = {
   'payout.bankChanged.what': 'Wypłaty idą teraz na konto {account}. Nic nie zostanie wypłacone na to konto przed {until}.',
   'payout.bankChanged.nextPin': 'Jeśli to nie ty, zmień PIN od razu, a potem ustaw swoje konto ponownie w Ustawieniach.',
   'payout.bankChanged.nextPassword': 'Jeśli to nie ty, zmień hasło od razu, a potem ustaw swoje konto ponownie w Ustawieniach.',
+  'payout.notArrived.title': '{amount} nie dotarło do ciebie',
+  'payout.notArrived.body': 'Twój numer do wypłat tego nie przyjął. Sprawdź, czy jest poprawny: to powiadomienie otwiera właściwe miejsce. Nadal jesteśmy ci to winni, a kwota pójdzie z następną wypłatą.',
 };

@@ -32,6 +32,7 @@ const EVERY: Required<NoticeReads> = {
   stopDesk: { staffWaiting: none },
   joinDesk: { staffWaiting: none, answers: none },
   handCredits: { unnamed: none, typedNotHere: none, staffWaiting: none, answers: none },
+  payoutAnswers: { staffWaiting: none, answers: none },
   // 2026-12-30 — what a legal adviser wrote.
   legal: { staffWaiting: none },
   paperReports: { staffWaiting: none },
@@ -171,6 +172,20 @@ describe('staff notice sources', () => {
     expect(read('typed-not-here').read(0)).toEqual([{ id: 'typed:agent~did:shop:1:2027-01-01T08:00:00.000Z', recordId: 'agent~did:shop:1', currency: 'KES' }]);
     expect(read('hand-credit-second').read(0)).toEqual([expect.objectContaining({ country: 'KE', opens: 'unm_2', as: 'naming', notFor: [first] })]);
     expect(read('hand-credit-answered').read(0)).toEqual([expect.objectContaining({ currency: 'KES', onlyFor: ['op-esther'], alone: true, says: 'returned' })]);
+  });
+
+  it('2027-01-02 — what one of us said of a payment we made opens its steps for somebody else, and what became of that goes to whoever said it', () => {
+    const first = { name: 'Esther Mwangi', key: 'operator:op-esther' };
+    const reads: NoticeReads = {
+      payoutAnswers: {
+        staffWaiting: () => [{ id: 'pay_1', at: '2027-01-02T09:30:00.000Z', first }],
+        answers: () => [{ id: 'pay_2', at: '2027-01-02T10:00:00.000Z', became: 'not', staffId: 'op-esther' }],
+      },
+    };
+    const read = (key: string) => staffNoticeSources(reads).find((s) => s.key === key)!;
+    expect(read('payout-second')).toMatchObject({ group: 'second', screen: 'money', route: 'GET sbg/payout-answers', at: 'waits' });
+    expect(read('payout-second').read(0)).toEqual([{ id: 'payout:pay_1:2027-01-02T09:30:00.000Z', recordId: 'pay_1', opens: 'pay_1', as: 'payout', notFor: [first] }]);
+    expect(read('payout-answered').read(0)).toEqual([{ id: 'payoutsaid:pay_2:2027-01-02T10:00:00.000Z', recordId: 'pay_2', opens: 'pay_2', as: 'payout', onlyFor: ['op-esther'], alone: true, says: 'payoutNot' }]);
   });
 
   it('a new Terms version waiting for a second person: told as one, on Terms and notices, never to its writer, each version a new thing', () => {

@@ -60,6 +60,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   joining: ['joining'],
   // 2027-01-01 — one payment without a name, or one that waits for a second person of ours, in the console.
   naming: ['naming'],
+  // 2027-01-02 — what became of one payment we made, in the console.
+  payout: ['payout'],
   // 2027-01-02 — one account somebody wants moved to another number, in the console.
   moving: ['moving'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.

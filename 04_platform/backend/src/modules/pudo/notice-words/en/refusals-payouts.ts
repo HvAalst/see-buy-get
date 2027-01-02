@@ -83,6 +83,16 @@ export const EN_REFUSALS_PAYOUTS = {
   'refuse.handCredit.somebodyElse': 'You asked for it, so somebody else says yes. You may say no yourself.',
   'refuse.handCredit.waitsForSecond': 'This waits for a second person already. Open it again to see who asked and why.',
   'refuse.handCredit.changedSince': 'This changed since you opened it. Open it again and read what stands there now.',
+  'refuse.payoutAnswer.notNow': 'This payment moved meanwhile, so that no longer fits. Open it again and read where it stands.',
+  'refuse.payoutAnswer.sayWhy': 'Choose why',
+  'refuse.payoutAnswer.lookFirst': 'Look at the statement first: nobody says that it did not go before they saw that no money left our account',
+  'refuse.payoutAnswer.giveNumber': 'Type its number, as it stands on the statement',
+  'refuse.payoutAnswer.otherSum': 'That is not the amount of this payment, {amount}. See whether it is the line of another one.',
+  'refuse.payoutAnswer.numberOfItself': 'That is the number it was paid with. Type the one of the line where the money came in again.',
+  'refuse.payoutAnswer.numberElsewhere': 'Another payment of ours was closed with that number. One line on a statement is one payment: look for the one of this payment.',
+  'refuse.payoutAnswer.cameIn': 'That money came in as a payment and is credited to somebody. Take it back there first, under “Money”, or it would count twice.',
+  'refuse.payoutAnswer.endsOther': 'Your colleague read another number. Look at the statement once more, or say that it is not so.',
+  'refuse.payoutAnswer.throughSteps': 'What became of a payment is said step by step now. Reload this page and open the payment in the list.',
 
   'refuse.fundingPayers.shopNotApproved': 'This shop is not approved yet — it cannot hold a balance',
 

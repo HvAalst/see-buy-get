@@ -47,4 +47,6 @@ export const AM_BELL: Record<keyof typeof EN_BELL, string> = {
   'payout.bankChanged.what': 'ክፍያዎች አሁን ወደ ሂሳብ {account} ይሄዳሉ። ከ{until} በፊት ምንም አይከፈልበትም።',
   'payout.bankChanged.nextPin': 'እርስዎ ካልሆኑ፣ ወዲያውኑ ፒንዎን ይቀይሩ፣ ከዚያም የራስዎን ሂሳብ በቅንብሮች ውስጥ እንደገና ያስገቡ።',
   'payout.bankChanged.nextPassword': 'እርስዎ ካልሆኑ፣ ወዲያውኑ የይለፍ ቃሉን ይቀይሩ፣ ከዚያም የራስዎን ሂሳብ በቅንብሮች ውስጥ እንደገና ያስገቡ።',
+  'payout.notArrived.title': '{amount} አልደረሰዎትም',
+  'payout.notArrived.body': 'የክፍያ መቀበያ ቁጥርዎ አልተቀበለውም። ትክክል መሆኑን ይመልከቱ፦ ይህ ማሳወቂያ ቦታውን ይከፍታል። ገና ዕዳ አለብን፣ ከሚቀጥለው ክፍያ ጋር ይሄዳል።',
 };

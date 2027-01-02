@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMessageFromLink, useOpenMovingFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenJoiningFromLink, useOpenMessageFromLink, useOpenMovingFromLink, useOpenNamingFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenPayoutFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink, useOpenTextFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -79,6 +79,7 @@ import { ratingsWaiting } from './lowRatings';
 import { openJoining } from './joinSteps';
 import { openMoving } from './moveSteps';
 import { openNaming } from './nameSteps';
+import { openPayout } from './payoutSteps';
 import { openStop, stopsWaiting } from './stopSteps';
 import { waitingOnStaff } from './businesses';
 import { businessesWaiting } from './gs1Disputes';
@@ -359,6 +360,8 @@ export function App() {
   useOpenMovingFromLink(available, actions.go, openMoving);
   // 2027-01-01 — and a notice about a payment without a name opens its steps (openFromLink.ts).
   useOpenNamingFromLink(available, actions.go, openNaming);
+  // 2027-01-02 — and one about a payment we made opens what became of it (openFromLink.ts).
+  useOpenPayoutFromLink(available, actions.go, openPayout);
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
   useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
   // 2026-12-31 — and a notice that a price card waits opens that company's steps for zones and prices, at the approval (openFromLink.ts).

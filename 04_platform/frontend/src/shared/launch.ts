@@ -171,6 +171,8 @@ export interface LaunchIntent {
    * whose it is, or for a second person, opens its steps in one tap. The payment's own id, never a name or a sum.
    */
   naming?: string;
+  /** 2027-01-02 — A PAYMENT WE MADE, in the console (`?payout=<payment>`, beside `?go=money`): what became of it waits for a second person, or was answered. */
+  payout?: string;
   /**
    * 2027-01-02 — AN ACCOUNT SOMEBODY WANTS MOVED, in the console (`?moving=<request>`, beside `?go=accountmoves`): a staff notice that it waits to be
    * checked, or for a second person, opens its steps.
@@ -253,7 +255,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'order' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'authorise' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'company' | 'message' | 'steps' | 'partnermoney' | 'newcomer' | 'naming' | 'moving' | 'invoices') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'order' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'authorise' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'company' | 'message' | 'steps' | 'partnermoney' | 'newcomer' | 'naming' | 'payout' | 'moving' | 'invoices') => {
     const v = p.get(k)?.trim();
     return v && ID.test(v) ? v : undefined;
   };
@@ -300,10 +302,11 @@ export function intentOf(href: string): LaunchIntent | null {
   const asks = p.get('joining')?.trim();
   const joining = asks && /^(shop|hub|driver)~[\w:.-]{1,120}$/.test(asks) ? asks : undefined;
   const naming = id('naming');
+  const payout = id('payout');
   const moving = id('moving');
   const screen = tvCodeOf(p.get('screen')) ?? undefined;
   const computer = computerCodeOf(p.get('computer')) ?? undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !order && !load && !run && !exported && !imported && !clear && !clearjob && !authorise && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !company && !message && !steps && !partnermoney && !invoices && !rate && !doc && !newcomer && !stop && !joining && !naming && !moving && !screen && !computer) return null;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !order && !load && !run && !exported && !imported && !clear && !clearjob && !authorise && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !company && !message && !steps && !partnermoney && !invoices && !rate && !doc && !newcomer && !stop && !joining && !naming && !payout && !moving && !screen && !computer) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -340,6 +343,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(stop ? { stop } : {}),
     ...(joining ? { joining } : {}),
     ...(naming ? { naming } : {}),
+    ...(payout ? { payout } : {}),
     ...(moving ? { moving } : {}),
     ...(screen ? { screen } : {}),
     ...(computer ? { computer } : {}),
@@ -394,6 +398,7 @@ export interface LaunchKinds {
   stop: string;
   joining: string;
   naming: string;
+  payout: string;
   moving: string;
   screen: string;
   computer: string;
@@ -405,8 +410,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), order: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), authorise: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), company: new Set(), message: new Set(), steps: new Set(), partnermoney: new Set(), invoices: new Set(), rate: new Set(), doc: new Set(), newcomer: new Set(), stop: new Set(), joining: new Set(), naming: new Set(), moving: new Set(), screen: new Set(), computer: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], order: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], authorise: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], company: [], message: [], steps: [], partnermoney: [], invoices: [], rate: [], doc: [], newcomer: [], stop: [], joining: [], naming: [], moving: [], screen: [], computer: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), order: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), authorise: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), company: new Set(), message: new Set(), steps: new Set(), partnermoney: new Set(), invoices: new Set(), rate: new Set(), doc: new Set(), newcomer: new Set(), stop: new Set(), joining: new Set(), naming: new Set(), payout: new Set(), moving: new Set(), screen: new Set(), computer: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], order: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], authorise: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], company: [], message: [], steps: [], partnermoney: [], invoices: [], rate: [], doc: [], newcomer: [], stop: [], joining: [], naming: [], payout: [], moving: [], screen: [], computer: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -454,6 +459,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('stop', intent.stop);
   deliverKind('joining', intent.joining);
   deliverKind('naming', intent.naming);
+  deliverKind('payout', intent.payout);
   deliverKind('moving', intent.moving);
   deliverKind('screen', intent.screen);
   deliverKind('computer', intent.computer);
@@ -524,8 +530,9 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
 // 2027-01-01 — and one stop before the list of them: `?go=stopped&stop=driver~<id>` opens it.
 // 2027-01-01 — and somebody who asks to join before the page they stand on: `?go=approvals&joining=shop~<id>` opens their steps.
 // 2027-01-01 — and a payment without a name before the page of money: `?go=money&naming=<payment>` opens its steps.
+// 2027-01-02 — and a payment we made, before that page too: `?go=money&payout=<payment>` opens what became of it.
 // 2027-01-02 — and an account somebody wants moved before the page of them: `?go=accountmoves&moving=<request>` opens its steps.
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'authorise', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'company', 'message', 'steps', 'partnermoney', 'doc', 'newcomer', 'stop', 'joining', 'naming', 'moving', 'go'] as const;
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'authorise', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'company', 'message', 'steps', 'partnermoney', 'doc', 'newcomer', 'stop', 'joining', 'naming', 'payout', 'moving', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

@@ -44,4 +44,6 @@ export const AR_BELL: Record<keyof typeof EN_BELL, string> = {
   'payout.bankChanged.what': 'تُصرف المستحقات الآن إلى الحساب {account}. لا يُدفع إليه شيء قبل {until}.',
   'payout.bankChanged.nextPin': 'إذا لم تكن أنت من فعل ذلك، فغيّر رمز PIN فورًا، ثم حدّد حسابك مرة أخرى في الإعدادات.',
   'payout.bankChanged.nextPassword': 'إذا لم تكن أنت من فعل ذلك، فغيّر كلمة المرور فورًا، ثم حدّد حسابك مرة أخرى في الإعدادات.',
+  'payout.notArrived.title': 'لم يصلك {amount}',
+  'payout.notArrived.body': 'لم يقبله رقم صرف مستحقاتك. انظر إن كان صحيحًا: يفتح هذا الإشعار المكان. ما زلنا ندين لك به، ويذهب مع الدفعة التالية.',
 };

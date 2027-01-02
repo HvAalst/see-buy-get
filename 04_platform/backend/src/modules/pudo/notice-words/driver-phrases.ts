@@ -13,7 +13,7 @@
  */
 export const DRIVER_PHRASES: readonly string[] = [
   // The bell, and what a notice is made of.
-  'bell', 'welcome.tap', 'welcome.driver', 'payout.bankChanged',
+  'bell', 'welcome.tap', 'welcome.driver', 'payout.bankChanged', 'payout.notArrived',
   // Loads, bags, shifts, vehicles, papers: what the network tells whoever drives.
   'dispatch', 'dispatch2', 'dispatchService', 'board', 'vehicle', 'bag', 'code', 'declaration', 'pickupAhead', 'bagOffer', 'savedTrip', 'papersWatch',
   'personLoadPay.priceAccepted', 'personLoadPay.lapsedDriver', 'personLoadPay.why', 'personLoadPay.routed', 'mdp.checkInShortDriver', 'mdp.loadOut',

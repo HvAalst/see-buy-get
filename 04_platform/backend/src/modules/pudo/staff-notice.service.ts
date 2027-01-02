@@ -84,6 +84,7 @@ import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
 import { JoinDeskService } from './join-desk.service';
 import { HandCreditService } from './hand-credit.service';
+import { PayoutAnswerService } from './payout-answer.service';
 import { StopDeskService } from './stop-desk.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { documentKey } from '../../foundation/documents/documents.types';
@@ -175,6 +176,9 @@ const NAMED_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   returned: ['staffNotice.namedReturned.title', 'staffNotice.namedReturned.body'],
   not: ['staffNotice.namedNot.title', 'staffNotice.namedNot.body'],
   back: ['staffNotice.namedBack.title', 'staffNotice.namedBack.body'],
+  // 2027-01-02 — and what they said of a payment we made (payout-answer.service.ts).
+  payoutDone: ['staffNotice.payoutDone.title', 'staffNotice.payoutDone.body'],
+  payoutNot: ['staffNotice.payoutNot.title', 'staffNotice.payoutNot.body'],
 };
 
 /** 2026-12-29 — what a partner's contacts are told of it, each on its own. */
@@ -360,6 +364,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() joinDesk?: JoinDeskService,
     // 2027-01-01 — money credited on our word: a payment without a name, and one that waits for a second person.
     @Optional() handCredits?: HandCreditService,
+    // 2027-01-02 — what one of us said of a payment we made, waiting for a second person.
+    @Optional() payoutAnswers?: PayoutAnswerService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -420,6 +426,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       stopDesk,
       joinDesk,
       handCredits,
+      payoutAnswers,
       legal,
       paperReports,
       papers,
@@ -753,7 +760,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // 2027-01-01 — a payment they named. Whose it is, and how much, stands on the page it opens.
     if (i.group === 'named') {
       const [title, text] = NAMED_WORDS[i.says ?? ''] ?? NAMED_WORDS.credited;
-      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens, 'naming');
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen, undefined, i.opens, i.as ?? 'naming');
     }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
@@ -830,7 +837,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney' | 'joining' | 'naming'): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices' | 'partnermoney' | 'joining' | 'naming' | 'payout'): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
     // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
     // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.

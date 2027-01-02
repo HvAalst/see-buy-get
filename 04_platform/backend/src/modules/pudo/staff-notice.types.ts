@@ -122,7 +122,8 @@ export interface WaitingItem {
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one: a partner's money, step by step. */
   // 2027-01-01 — and somebody who asks to join, step by step (`?go=approvals&joining=<kind~id>`): `record` there is a fleet office's line.
   // 2027-01-01 — and money credited on our word, step by step (`?go=money&naming=<id>`).
-  as?: 'partnermoney' | 'joining' | 'naming';
+  // 2027-01-02 — and what became of a payment we made, step by step (`?go=money&payout=<id>`).
+  as?: 'partnermoney' | 'joining' | 'naming' | 'payout';
 }
 
 /**

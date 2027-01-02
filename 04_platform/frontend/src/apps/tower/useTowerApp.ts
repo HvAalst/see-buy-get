@@ -593,7 +593,7 @@ export interface TowerActions {
    */
   refuseSiteName(kind: 'shop' | 'hub', id: string, reason: string): Promise<{ refused: string; shownAs: string } | { error: SbgError } | null>;
   runPayouts(): Promise<void>;
-  movePayout(payoutId: string, action: PayoutAction, reason?: string, providerRef?: string): Promise<void>;
+  movePayout(payoutId: string, action: PayoutAction, reason?: string): Promise<void>;
   /**
    * Move one funding request along. The provider reference is what a confirmation cannot do without; `reference` is what they are pretended to have
    * typed, where we stand in for the provider. 2027-01-01 — a large sum read on a statement waits for a second person of ours (hand-credit).
@@ -2591,12 +2591,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadMoney(client, entityId);
       },
       /** Move one payout along the rail. Nothing here moves money; it records what the rail said. */
-      movePayout: async (payoutId: string, action: PayoutAction, reason?: string, providerRef?: string) => {
+      movePayout: async (payoutId: string, action: PayoutAction, reason?: string) => {
         const client = clientRef.current;
         const entityId = stateRef.current.entityId;
         if (!client || !entityId) return;
         setState((s) => ({ ...s, busyId: payoutId, queueError: null }));
-        const { error } = await client.api.movePayout(payoutId, action, { reason, providerRef, by: stateRef.current.who?.name });
+        const { error } = await client.api.movePayout(payoutId, action, { reason, by: stateRef.current.who?.name });
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
           // 2026-12-17 (s4) — refused because it moved meanwhile (a shop cancelled its take-out before it was sent, or another

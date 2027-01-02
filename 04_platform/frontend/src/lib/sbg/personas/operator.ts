@@ -397,6 +397,12 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/typed-receipts/{who}/pictures/{mediaId}', { params: { path: { who, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
     /** One of us looked for it on the statement, and it is not there: whoever typed it hears so. */
     notOnStatement: (who: string, body: components['schemas']['NotFoundDto']) => sbg.request((c) => c.POST('/v1/sbg/typed-receipts/{who}/not-found', { params: { path: { who } }, body })),
+    /** 2027-01-02 — what became of a payment we made, step by step: its sheet, what one of us says, the second person, and a no. */
+    payoutWaits: () => sbg.request((c) => c.GET('/v1/sbg/payout-answers')),
+    payoutAnswer: (payoutId: string) => sbg.request((c) => c.GET('/v1/sbg/payouts/{payoutId}/answer', { params: { path: { payoutId } } })),
+    sayPayout: (payoutId: string, body: components['schemas']['PayoutAnswerDto']) => sbg.request((c) => c.POST('/v1/sbg/payouts/{payoutId}/answer', { params: { path: { payoutId } }, body })),
+    payoutSecond: (payoutId: string, body: components['schemas']['PayoutSecondDto']) => sbg.request((c) => c.POST('/v1/sbg/payouts/{payoutId}/answer/second', { params: { path: { payoutId } }, body })),
+    payoutNot: (payoutId: string, body: components['schemas']['PayoutNotDto']) => sbg.request((c) => c.POST('/v1/sbg/payouts/{payoutId}/answer/not', { params: { path: { payoutId } }, body })),
     nameSecond: (id: string, body: components['schemas']['HandSecondDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/second', { params: { path: { id } }, body })),
     nameNot: (id: string, body: components['schemas']['HandNotDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/not', { params: { path: { id } }, body })),
     takeNameBack: (id: string, body: components['schemas']['HandBackDto']) => sbg.request((c) => c.POST('/v1/sbg/hand-credits/{id}/back', { params: { path: { id } }, body })),

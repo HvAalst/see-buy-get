@@ -47,4 +47,6 @@ export const NL_BELL: Record<keyof typeof EN_BELL, string> = {
   'payout.bankChanged.what': 'Uitbetalingen gaan nu naar de rekening {account}. Er wordt niets naar betaald vóór {until}.',
   'payout.bankChanged.nextPin': 'Was jij het niet, verander dan meteen je pincode en stel daarna je eigen rekening opnieuw in bij Instellingen.',
   'payout.bankChanged.nextPassword': 'Was jij het niet, verander dan meteen het wachtwoord en stel daarna je eigen rekening opnieuw in bij Instellingen.',
+  'payout.notArrived.title': '{amount} is niet bij je aangekomen',
+  'payout.notArrived.body': 'Je uitbetalingsnummer nam het niet aan. Kijk of het klopt: deze melding opent de plek. Je hebt het nog tegoed, en het gaat mee met de volgende betaling.',
 };

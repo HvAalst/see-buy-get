@@ -8099,6 +8099,175 @@
         ]
       }
     },
+    "/v1/sbg/payout-answers": {
+      "get": {
+        "operationId": "PayoutAnswer.waits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutWaits"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PayoutAnswer"
+        ]
+      }
+    },
+    "/v1/sbg/payouts/{payoutId}/answer": {
+      "get": {
+        "operationId": "PayoutAnswer.sheet",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSheet"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PayoutAnswer"
+        ]
+      },
+      "post": {
+        "operationId": "PayoutAnswer.say",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSaid"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PayoutAnswer"
+        ]
+      }
+    },
+    "/v1/sbg/payouts/{payoutId}/answer/second": {
+      "post": {
+        "operationId": "PayoutAnswer.second",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutSecondDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSaid"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PayoutAnswer"
+        ]
+      }
+    },
+    "/v1/sbg/payouts/{payoutId}/answer/not": {
+      "post": {
+        "operationId": "PayoutAnswer.notThis",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutNotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSaid"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PayoutAnswer"
+        ]
+      }
+    },
     "/v1/sbg/agents/{did}/receipts": {
       "post": {
         "operationId": "OwnReceipt.say",
@@ -78570,6 +78739,401 @@
           "reason"
         ]
       },
+      "PayoutWaitRow": {
+        "type": "object",
+        "properties": {
+          "payoutId": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "person",
+              "partner",
+              "gone"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "became": {
+            "enum": [
+              "paid",
+              "failed",
+              "back"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "payoutId",
+          "kind",
+          "amount",
+          "currency",
+          "became",
+          "by",
+          "at",
+          "yours"
+        ]
+      },
+      "PayoutWaits": {
+        "type": "object",
+        "properties": {
+          "waits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutWaitRow"
+            }
+          }
+        },
+        "required": [
+          "waits"
+        ]
+      },
+      "PayoutAnswerRow": {
+        "type": "object",
+        "properties": {
+          "became": {
+            "enum": [
+              "paid",
+              "failed",
+              "back"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waits",
+              "done",
+              "not"
+            ],
+            "type": "string"
+          },
+          "because": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "again",
+                "sum"
+              ]
+            }
+          },
+          "why": {
+            "enum": [
+              "number",
+              "closed",
+              "refused",
+              "nothing",
+              "recalled"
+            ],
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Its number on the statement. Never while it waits: the second person reads it there themselves."
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The reader said it."
+          },
+          "second": {
+            "type": "string",
+            "description": "The second person."
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "not": {
+            "enum": [
+              "notThere",
+              "otherSum",
+              "otherPayee",
+              "there",
+              "mine"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "became",
+          "state",
+          "because",
+          "by",
+          "at",
+          "yours"
+        ]
+      },
+      "PayoutSheet": {
+        "type": "object",
+        "properties": {
+          "payoutId": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string",
+            "description": "The company of ours that pays."
+          },
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet",
+              "person",
+              "partner",
+              "gone"
+            ],
+            "type": "string"
+          },
+          "payee": {
+            "type": "string",
+            "description": "Whoever is paid, as they are known here."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "submitted",
+              "settled",
+              "failed",
+              "reversed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "mpesa",
+              "by_hand"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "The number it was sent to, masked as the payment keeps it."
+          },
+          "day": {
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Its number, once it was paid."
+          },
+          "note": {
+            "type": "string",
+            "description": "What M-Pesa left unsaid."
+          },
+          "takeOut": {
+            "type": "boolean",
+            "description": "A shop took this out of its balance: where it does not arrive, it is in the balance again."
+          },
+          "waitsUntil": {
+            "type": "string",
+            "description": "M-Pesa may still answer: before this nobody says that it did not go."
+          },
+          "twoAbove": {
+            "type": "number",
+            "description": "Above this, two of us say that it was paid."
+          },
+          "ask": {
+            "description": "What was said of it and waits for a second person.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAnswerRow"
+              }
+            ]
+          },
+          "last": {
+            "description": "What was said of it last, once that is over.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayoutAnswerRow"
+              }
+            ]
+          },
+          "seconds": {
+            "description": "Who can be the second person.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "payoutId",
+          "company",
+          "kind",
+          "amount",
+          "currency",
+          "status",
+          "day",
+          "twoAbove",
+          "seconds"
+        ]
+      },
+      "PayoutAnswerDto": {
+        "type": "object",
+        "properties": {
+          "became": {
+            "enum": [
+              "paid",
+              "failed",
+              "back"
+            ],
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Paid or back: its number, as it stands on the statement.",
+            "minLength": 6,
+            "maxLength": 60
+          },
+          "amount": {
+            "type": "number",
+            "description": "Paid or back: its amount, as it stands there.",
+            "minimum": 1
+          },
+          "why": {
+            "description": "Not gone or back: why.",
+            "enum": [
+              "number",
+              "closed",
+              "refused",
+              "nothing",
+              "recalled"
+            ],
+            "type": "string"
+          },
+          "nothingLeft": {
+            "type": "boolean",
+            "description": "Not gone: they looked, and no money left our account."
+          },
+          "by": {
+            "type": "string",
+            "description": "Who says it, typed: on a laptop's shared staff key only.",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "became"
+        ]
+      },
+      "PayoutSaid": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "done",
+              "waits",
+              "again"
+            ],
+            "type": "string"
+          },
+          "sheet": {
+            "$ref": "#/components/schemas/PayoutSheet"
+          }
+        },
+        "required": [
+          "state",
+          "sheet"
+        ]
+      },
+      "PayoutSecondDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When the first said it: what they read is what they agree with.",
+            "maxLength": 40
+          },
+          "ends": {
+            "type": "string",
+            "description": "Paid or back: how its number ends on the statement they look at themselves.",
+            "maxLength": 12
+          },
+          "nothingLeft": {
+            "type": "boolean",
+            "description": "Not gone: they looked too, and no money left our account."
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "PayoutNotDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "why": {
+            "enum": [
+              "notThere",
+              "otherSum",
+              "otherPayee",
+              "there",
+              "mine"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "at",
+          "why"
+        ]
+      },
       "OwnReceiptDto": {
         "type": "object",
         "properties": {
@@ -108288,6 +108852,20 @@
           "masked"
         ]
       },
+      "PayoutSigner": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "Payout": {
         "type": "object",
         "properties": {
@@ -108413,6 +108991,17 @@
           "providerRef": {
             "type": "string",
             "description": "The rail's own reference. The thing you quote when somebody says they were not paid."
+          },
+          "returnRef": {
+            "type": "string",
+            "description": "2027-01-02 — the number of the money that came back: its own line on the statement, never the one it was paid with."
+          },
+          "saidBy": {
+            "description": "2027-01-02 — WHICH OF US SAID WHAT BECAME OF IT, where one of us did (payout-answer.service.ts): whoever looked, and the second person where\nthere was one. Nothing where the rail said it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutSigner"
+            }
           },
           "railRef": {
             "type": "string",

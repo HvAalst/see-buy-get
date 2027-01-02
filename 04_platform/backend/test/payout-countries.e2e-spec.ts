@@ -127,6 +127,50 @@ describe('a payout run is its company’s country’s, and takes two, over the w
     expect(app.get(PayoutService).list({ payeeDid: courier })[0].status).toBe('settled');
   });
 
+  it('2027-01-02 — what became of one is said from the statement, by two of us where the money can go out again; another country’s staff find none of it', async () => {
+    const { kioko, wanjiru, abebe } = await colleagues();
+    const sent = async (amount: number): Promise<{ courier: string; id: string }> => {
+      const courier = await aCourierOwed(amount);
+      const raised = (await http().post(`/v1/sbg/entities/${ke}/payouts/run`).set(bearer(kioko)).send({}).expect(201)).body.raised as Array<{ payeeDid: string; payoutId: string }>;
+      const id = raised.find((p) => p.payeeDid === courier)!.payoutId;
+      await http().post(`/v1/sbg/payouts/${id}/submit`).set(bearer(wanjiru)).send({}).expect(201);
+      return { courier, id };
+    };
+    const answer = (who: string, id: string, body: object, part = '') => http().post(`/v1/sbg/payouts/${id}/answer${part}`).set(bearer(who)).send(body);
+    const status = (id: string) => app.get(PayoutService).get(id).status;
+    const ref = `SJK${digits()}QP`;
+
+    const paid = await sent(260);
+    notFound(await http().get(`/v1/sbg/payouts/${paid.id}/answer`).set(bearer(abebe)));
+    notFound(await answer(abebe, paid.id, { became: 'paid', ref, amount: 260 }));
+    expect((await http().get(`/v1/sbg/payouts/${paid.id}/answer`).set(bearer(kioko)).expect(200)).body).toMatchObject({ payee: 'Otieno', kind: 'driver', amount: 260, status: 'submitted', raisedBy: `kioko ${tag}` });
+    // The list names who each one is for.
+    const listed = (await http().get(`/v1/sbg/entities/${ke}/payouts`).set(bearer(kioko)).expect(200)).body.items as Array<{ payoutId: string; payeeName?: string }>;
+    expect(listed.find((p) => p.payoutId === paid.id)?.payeeName).toBe('Otieno');
+    expect((await answer(kioko, paid.id, { became: 'paid', ref, amount: 2600 })).body.code).toBe('AMOUNT_INVALID');
+    expect(status(paid.id)).toBe('submitted');
+    expect((await answer(kioko, paid.id, { became: 'paid', ref, amount: 260 }).expect(200)).body.state).toBe('done');
+    expect(status(paid.id)).toBe('settled');
+
+    // The same number closes no other payment. This one did not go: a second person looks, and is never the first.
+    const gone = await sent(270);
+    expect((await answer(kioko, gone.id, { became: 'paid', ref, amount: 270 })).body.code).toBe('CONFLICT');
+    const asked = (await answer(kioko, gone.id, { became: 'failed', why: 'nothing', nothingLeft: true }).expect(200)).body;
+    expect([asked.state, status(gone.id)]).toEqual(['waits', 'submitted']);
+    const waits = async (who: string) => ((await http().get('/v1/sbg/payout-answers').set(bearer(who)).expect(200)).body.waits as Array<{ payoutId: string }>).map((w) => w.payoutId);
+    expect(await waits(wanjiru)).toContain(gone.id);
+    expect(await waits(abebe)).toEqual([]);
+    const at = asked.sheet.ask.at as string;
+    notFound(await answer(abebe, gone.id, { at, nothingLeft: true }, '/second'));
+    expect((await answer(kioko, gone.id, { at, nothingLeft: true }, '/second')).body.code).toBe('FORBIDDEN');
+    expect((await answer(wanjiru, gone.id, { at, nothingLeft: true }, '/second').expect(200)).body.sheet).toMatchObject({ status: 'failed', last: { by: `kioko ${tag}`, second: `wanjiru ${tag}` } });
+
+    // And the one that was paid came back, with a number of its own.
+    const back = (await answer(wanjiru, paid.id, { became: 'back', ref: `BACK${digits()}`, amount: 260, why: 'closed' }).expect(200)).body;
+    const no = (await answer(kioko, paid.id, { at: back.sheet.ask.at, why: 'notThere' }, '/not').expect(200)).body;
+    expect([no.state, status(paid.id)]).toEqual(['again', 'settled']);
+  });
+
   it('the run the system raises at six is sent by one colleague of that country — never by another country’s', async () => {
     const { kioko, abebe } = await colleagues();
     const courier = await aCourierOwed(140);

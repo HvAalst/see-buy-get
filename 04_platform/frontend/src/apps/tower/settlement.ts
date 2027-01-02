@@ -13,6 +13,10 @@ import type { MessageKey, Translate } from '../../shared/i18n';
 export interface PayoutRow {
   payoutId: string;
   payeeDid?: string;
+  /** 2027-01-02 — who it is for, by name: an id says nothing to whoever looks for it on a statement. */
+  payeeName?: string;
+  /** 2027-01-02 — what one of us said of it, waiting for a second person. */
+  waitsFor?: 'paid' | 'failed' | 'back';
   amount?: number;
   currency?: string;
   day?: string;
@@ -42,7 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * M-PESA IS WORKING ON IT: sent through M-Pesa itself, nothing unsaid, and less than a day ago. Its own result settles or
  * fails it, so the row offers staff nothing to press (the server would refuse a "failed" anyway). Once M-Pesa says it could
- * not tell, or a day passes in silence, the buttons come back — "paid" then asks for M-Pesa's receipt.
+ * not tell, or a day passes in silence, one of us says what became of it, step by step (payoutSteps.ts).
  */
 export function waitsForRail(row: Pick<PayoutRow, 'status' | 'railRef' | 'railNote' | 'submittedAt'>, now: number = Date.now()): boolean {
   if (row.status !== 'submitted' || !row.railRef || row.railNote) return false;
@@ -51,11 +55,15 @@ export function waitsForRail(row: Pick<PayoutRow, 'status' | 'railRef' | 'railNo
 }
 
 /**
- * "PAID" ON A PAYOUT THAT WENT THROUGH M-PESA asks for M-Pesa's own receipt from its portal: a payment staff say was made
- * and nobody can point at cannot be reconciled. By hand, or in a sandbox, it is pressed as ever.
+ * 2027-01-02 — THE WAY INTO THE STEPS for what became of it (payoutSteps.ts), where there is something to say: one on its way that M-Pesa is not
+ * answering by itself, one that was paid and may have come back, and one that waits for a second person. In place of three buttons of which one
+ * press closed it. Nothing for any other state.
  */
-export function needsReceipt(row: Pick<PayoutRow, 'railRef'>, action: PayoutAction): boolean {
-  return action === 'settle' && Boolean(row.railRef);
+export function payoutAsks(row: Pick<PayoutRow, 'status' | 'railRef' | 'railNote' | 'submittedAt' | 'waitsFor'>, now: number = Date.now()): { labelKey: MessageKey; primary: boolean } | null {
+  if (row.status !== 'submitted' && row.status !== 'settled') return null;
+  if (row.waitsFor) return { labelKey: 'tower.jn.panel', primary: true };
+  if (row.status === 'settled') return { labelKey: 'tower.money.act.reverse', primary: false };
+  return waitsForRail(row, now) ? null : { labelKey: 'tower.po.open', primary: true };
 }
 
 /**
@@ -96,25 +104,21 @@ export function morningRunLine(run: MorningRun | null, t: Translate): string | n
   return run.lastRanOn ? t('tower.money.morning.ran', { at: run.at, day: run.lastRanOn }) : t('tower.money.morning.notYet', { at: run.at });
 }
 
-export type PayoutAction = 'submit' | 'settle' | 'fail' | 'reverse';
+export type PayoutAction = 'submit' | 'fail';
 
 /**
  * THE ONE HONEST NEXT STEP for each state, and never more than one path forward.
  *
- * A payout that has been raised can only be handed to the rail. One the rail has is either settled or
- * failed by the rail — those two are the rail speaking, not us. And a settled one can only be reversed,
- * because money that left and came back is a new fact rather than an undo.
+ * A payout that has been raised can only be handed to the rail. What became of one the rail has, or of one
+ * that was paid, is no press of a button: 2027-01-02 — it is said step by step (payoutAsks above).
  *
  * A state this build has never heard of gets NO buttons: offering an action against a status we cannot
  * reason about is how somebody advances a payment nobody understands.
  */
 export const PAYOUT_ACTIONS: Record<string, Array<{ action: PayoutAction; labelKey: MessageKey; tone?: 'danger'; reasonKey?: MessageKey }>> = {
   requested: [{ action: 'submit', labelKey: 'tower.money.act.submit' }],
-  submitted: [
-    { action: 'settle', labelKey: 'tower.money.act.settle' },
-    { action: 'fail', labelKey: 'tower.money.act.fail', tone: 'danger', reasonKey: 'tower.money.reason.failed' },
-  ],
-  settled: [{ action: 'reverse', labelKey: 'tower.money.act.reverse', tone: 'danger', reasonKey: 'tower.money.reason.reversed' }],
+  submitted: [],
+  settled: [],
   failed: [],
   reversed: [],
   // 2026-12-16 — stopped before it was sent: nothing went, so nothing is left to do with it.

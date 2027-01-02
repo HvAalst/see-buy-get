@@ -257,6 +257,7 @@ import { CarrierInviteService } from './carrier-invite.service';
 import { PartnerContactService } from './partner-contact.service';
 import { SaleService } from './sale.service';
 import { OwnReceiptService } from './own-receipt.service';
+import { PayoutAnswerService } from './payout-answer.service';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -606,6 +607,8 @@ export class SbgController {
     @Optional() private readonly sales?: SaleService,
     // 2027-01-01 — the numbers a shop or a store typed from its receipts (own-receipt.service.ts).
     @Optional() private readonly ownReceipts?: OwnReceiptService,
+    // 2027-01-02 — who each payout is for by name, and what one of us said of it that waits for a second (payout-answer.service.ts).
+    @Optional() private readonly payoutAnswers?: PayoutAnswerService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -3073,6 +3076,14 @@ export class SbgController {
   }
 
   /**
+   * 2027-01-02 — WHAT BECAME OF ONE IS SAID STEP BY STEP (payout-answer.controller.ts), where it is asked what the statement says. The three doors
+   * below stand in for the rail on a sandbox, and are closed anywhere else.
+   */
+  private onlyTheRail(): void {
+    if (!isSandbox()) throw refused('INVALID_STATE', said('refuse.payoutAnswer.throughSteps'));
+  }
+
+  /**
    * The rail says it landed — the one call that moves money in the books.
    *
    * Operator-gated because in the sandbox a person presses it. In a live deployment this is what the
@@ -3082,6 +3093,7 @@ export class SbgController {
   @Roles('operator')
   @Post('payouts/:payoutId/settle')
   settlePayout(@Param('payoutId') payoutId: string, @Body() dto: PayoutSettleDto) {
+    this.onlyTheRail();
     return this.payouts.settleByHand(payoutId, dto.providerRef);
   }
 
@@ -3089,6 +3101,8 @@ export class SbgController {
   @Roles('operator')
   @Post('payouts/:payoutId/fail')
   failPayout(@Param('payoutId') payoutId: string, @Body() dto: PayoutFailureDto) {
+    // One only raised, which a shop asked for itself, is refused here before it is sent: nothing went.
+    if (this.payouts.get(payoutId).status !== 'requested') this.onlyTheRail();
     return this.payouts.failByHand(payoutId, dto.reason);
   }
 
@@ -3096,6 +3110,7 @@ export class SbgController {
   @Roles('operator')
   @Post('payouts/:payoutId/reverse')
   reversePayout(@Param('payoutId') payoutId: string, @Body() dto: PayoutFailureDto) {
+    this.onlyTheRail();
     return this.payouts.reverse(payoutId, dto.reason);
   }
 
@@ -3113,7 +3128,10 @@ export class SbgController {
   listPayouts(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult) {
     this.requireReach(actor, entityId);
     // When the system last raised this company's morning run, by its own clock's day: staff see whether six o'clock came.
-    return { items: this.payouts.list({ entityId }), morningRun: { at: '06:00', lastRanOn: this.morningRun?.lastRanOn(entityId) ?? null } };
+    const all = this.payouts.list({ entityId });
+    // 2027-01-02 — a company that reads its own is not told who of us raised, sent or answered for one.
+    const items = actor.role !== 'operator' ? all.map(({ requestedBy: _raised, approvedBy: _sent, saidBy: _said, ...rest }) => rest) : this.payoutAnswers ? this.payoutAnswers.beside(all) : all;
+    return { items, morningRun: { at: '06:00', lastRanOn: this.morningRun?.lastRanOn(entityId) ?? null } };
   }
 
   /**

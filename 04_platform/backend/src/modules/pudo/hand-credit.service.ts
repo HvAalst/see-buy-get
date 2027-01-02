@@ -417,7 +417,7 @@ export class HandCreditService implements OnModuleInit {
   }
 
   /** What the country set; else about HAND_CREDIT_USD dollars in its money, rounded to two figures; no rate for it: always two. */
-  private twoAbove(country: string | undefined, currency: string): number {
+  twoAbove(country: string | undefined, currency: string): number {
     const set = handCreditsSet(country);
     if (set !== undefined) return set;
     try {
@@ -506,7 +506,11 @@ export class HandCreditService implements OnModuleInit {
   }
 
   private secondsFor(c: { to?: HandPayee; currency: string }, me: Signer | undefined): string[] {
-    const where = c.to?.country ? [c.to.country] : countriesPaying(c.currency);
+    return this.moneyStaffIn(c.to?.country ? [c.to.country] : countriesPaying(c.currency), me);
+  }
+
+  /** Who of us works with money in one of these countries, and is not whoever reads. */
+  moneyStaffIn(where: readonly string[], me: Signer | undefined): string[] {
     return this.staff
       .onStaff()
       .filter((p) => staffMay(p.roles, 'money') && (holdsEvery(p.countries) || where.some((x) => p.countries?.includes(x))) && !(me && sameSigner(me, { name: p.name, key: operatorKey(p.operatorId) })))

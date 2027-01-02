@@ -26,9 +26,9 @@ export const en: TrainingWords = {
       title: '“With the rail”: only its answer changes the books',
       body: 'A payout sent says “With the rail” until the rail answers. By M-Pesa, the answer marks it paid or failed by itself, and a failed payout stays owed for the next run. It can be marked failed by hand only once the rail has said something or a day has gone by: a guess could pay the same money twice.',
       steps: [
-        'Paid by hand: press “The rail paid it” and give the rail’s own reference, such as the M-Pesa receipt. A payee’s word is not a reference.',
-        'Refused by the rail: press “The rail refused it”.',
-        'A paid payout that comes back: press “It came back”. It is kept as its own entry beside the first, which stays as it was.',
+        'Paid by hand, or no answer for a day: press “Say what became of it”. Look at the statement, and type the number and the amount that stand there. A payee’s word is not a reference.',
+        'It did not go: say so in the same steps, and why. A second person looks at the statement too, because the next run pays it again.',
+        'A paid payout that comes back: press “It came back”. A second person looks here as well. It is kept as its own entry beside the first, which stays as it was.',
       ],
       remember: 'Wait for the rail: never mark, fail or pay a payout on a guess, and never from the office cash.',
     },
@@ -145,10 +145,10 @@ export const en: TrainingWords = {
       options: {
         cash: {
           say: 'Pay the driver from the office cash, and mark the payout paid.',
-          then: '“Mark it paid” asks for the M-Pesa receipt, which this payment does not have. Cash handed over outside the books is money nobody can find later.',
+          then: '“It was paid” asks for its number on the statement, which this payment does not have. Cash handed over outside the books is money nobody can find later.',
         },
         fail: {
-          say: 'Press “The rail refused it”, so that the next run pays them again.',
+          say: 'Say that it did not go, so that the next run pays them again.',
           then: 'Refused: a payout is failed by hand only once the rail has said something, or a day has gone by. A guess here could pay the same money twice.',
         },
         wait: {

@@ -40,7 +40,7 @@ export interface SourceRow {
    */
   opens?: string;
   /** 2026-12-31 — what the address calls that row, where it is not its screen's usual one (WaitingItem.as). */
-  as?: 'partnermoney' | 'joining' | 'naming';
+  as?: 'partnermoney' | 'joining' | 'naming' | 'payout';
   /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
   alone?: boolean;
   /** 2026-12-29 — which of its group's sentences says it (WaitingItem.says). */
@@ -117,6 +117,11 @@ export interface NoticeReads {
     typedNotHere(): Array<{ who: string; receipt: string; at: string; currency: string }>;
     staffWaiting(): Array<{ id: string; at: string; currency: string; country?: string; first: First }>;
     answers(now?: number): Array<{ id: string; at: string; became: 'credited' | 'returned' | 'not' | 'back'; currency: string; country?: string; staffId: string }>;
+  };
+  /** 2027-01-02 — what one of us said of a payment we made, waiting for a second person, and what became of that (payout-answer.service.ts). */
+  payoutAnswers?: {
+    staffWaiting(): Array<{ id: string; at: string; first: First }>;
+    answers(now?: number): Array<{ id: string; at: string; became: 'done' | 'not'; staffId: string }>;
   };
   /** 2027-01-01 — who waits for a second person before they are let in, and what became of it, to whoever asked (join-desk.service.ts). */
   joinDesk?: {
@@ -610,6 +615,14 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'named',
       read: (now) => desk.answers(now).map((a) => ({ id: `named:${a.id}:${a.at}`, recordId: a.id, ...where(a), opens: a.id, as: 'naming' as const, onlyFor: [a.staffId], alone: true, says: a.became })),
     });
+  }
+  // 2027-01-02 — WHAT BECAME OF A PAYMENT WE MADE (payout-answer.service.ts): told at once to somebody else than whoever said it, opening its steps
+  // at the second person; and what became of that, once, to whoever said it.
+  if (r.payoutAnswers) {
+    const desk = r.payoutAnswers;
+    const place = { route: 'GET sbg/payout-answers', at: 'waits', screen: 'money' as const };
+    add({ ...place, key: 'payout-second', group: 'second', read: () => desk.staffWaiting().map((w) => ({ id: `payout:${w.id}:${w.at}`, recordId: w.id, opens: w.id, as: 'payout' as const, notFor: not(w.first) })) });
+    add({ ...place, key: 'payout-answered', group: 'named', read: (now) => desk.answers(now).map((a) => ({ id: `payoutsaid:${a.id}:${a.at}`, recordId: a.id, opens: a.id, as: 'payout' as const, onlyFor: [a.staffId], alone: true, says: a.became === 'done' ? 'payoutDone' : 'payoutNot' })) });
   }
   // 2027-01-01 — SOMEBODY WHO ASKS TO JOIN, AND SOMETHING IS NOT THE SAME (join-desk.service.ts): told at once to somebody else than whoever
   // asked, opening their steps at the second person; and what became of it, once, to whoever asked.

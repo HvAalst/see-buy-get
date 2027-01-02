@@ -81,6 +81,16 @@ export const AM_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.handCredit.somebodyElse': 'የጠየቁት እርስዎ ስለሆኑ አዎ የሚለው ሌላ ሰው ነው። አይ ማለት ግን እርስዎ ይችላሉ።',
   'refuse.handCredit.waitsForSecond': 'ይህ አስቀድሞ ሁለተኛ ሰው እየጠበቀ ነው። ማን እንደጠየቀና ለምን እንደሆነ ለማየት እንደገና ይክፈቱት።',
   'refuse.handCredit.changedSince': 'ይህ ከከፈቱት በኋላ ተቀይሯል። እንደገና ይክፈቱትና አሁን ያለውን ያንብቡ።',
+  'refuse.payoutAnswer.notNow': 'ይህ ክፍያ በዚህ መሃል ተቀይሯል፣ ስለዚህ ያ አይገጥምም። እንደገና ይክፈቱትና የት እንዳለ ያንብቡ።',
+  'refuse.payoutAnswer.sayWhy': 'ለምን እንደሆነ ይምረጡ',
+  'refuse.payoutAnswer.lookFirst': 'መጀመሪያ መግለጫውን ይመልከቱ፦ ከሂሳባችን ገንዘብ እንዳልወጣ ሳያይ ማንም አልሄደም አይልም',
+  'refuse.payoutAnswer.giveNumber': 'ቁጥሩን በመግለጫው ላይ እንዳለ ይጻፉ',
+  'refuse.payoutAnswer.otherSum': 'ያ የዚህ ክፍያ መጠን አይደለም፣ {amount}። የሌላ ክፍያ መስመር መሆኑን ይመልከቱ።',
+  'refuse.payoutAnswer.numberOfItself': 'ያ የተከፈለበት ቁጥር ነው። ገንዘቡ እንደገና የገባበትን መስመር ቁጥር ይጻፉ።',
+  'refuse.payoutAnswer.numberElsewhere': 'ሌላ የእኛ ክፍያ በዚያ ቁጥር ተዘግቷል። በመግለጫ ላይ አንድ መስመር አንድ ክፍያ ነው፦ የዚህን ክፍያ ይፈልጉ።',
+  'refuse.payoutAnswer.cameIn': 'ያ ገንዘብ እንደ ክፍያ ገብቶ ለአንድ ሰው ተመዝግቧል። መጀመሪያ እዚያ “ገንዘብ” ስር ይመልሱት፣ አለበለዚያ ሁለት ጊዜ ይቆጠራል።',
+  'refuse.payoutAnswer.endsOther': 'ባልደረባዎ ሌላ ቁጥር አንብቧል። መግለጫውን አንድ ጊዜ እንደገና ይመልከቱ፣ ወይም እንደዚያ እንዳልሆነ ይናገሩ።',
+  'refuse.payoutAnswer.throughSteps': 'አንድ ክፍያ ምን እንደሆነ አሁን ደረጃ በደረጃ ይነገራል። ይህን ገጽ እንደገና ይጫኑና ክፍያውን በዝርዝሩ ውስጥ ይክፈቱ።',
 
   'refuse.fundingPayers.shopNotApproved': 'ይህ ሱቅ ገና አልጸደቀም — ቀሪ ሂሳብ መያዝ አይችልም',
 

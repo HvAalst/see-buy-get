@@ -47,4 +47,6 @@ export const SW_BELL: Record<keyof typeof EN_BELL, string> = {
   'payout.bankChanged.what': 'Malipo sasa yanaenda kwenye akaunti {account}. Hakuna kinacholipwa humo kabla ya {until}.',
   'payout.bankChanged.nextPin': 'Ikiwa si wewe, badilisha PIN yako mara moja, kisha weka tena akaunti yako mwenyewe kwenye Mipangilio.',
   'payout.bankChanged.nextPassword': 'Ikiwa si wewe, badilisha nenosiri mara moja, kisha weka tena akaunti yako mwenyewe kwenye Mipangilio.',
+  'payout.notArrived.title': '{amount} hazikukufikia',
+  'payout.notArrived.body': 'Nambari yako ya malipo haikuzipokea. Angalia kama ni sahihi: arifa hii inafungua mahali pake. Bado tunakudaiwa, na zitakwenda na malipo yanayofuata.',
 };

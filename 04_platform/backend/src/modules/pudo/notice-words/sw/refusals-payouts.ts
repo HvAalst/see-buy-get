@@ -81,6 +81,16 @@ export const SW_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'refuse.handCredit.somebodyElse': 'Wewe uliomba, kwa hiyo mtu mwingine anasema ndiyo. Unaweza kusema hapana mwenyewe.',
   'refuse.handCredit.waitsForSecond': 'Hii tayari inasubiri mtu wa pili. Ifungue tena uone nani aliomba na kwa nini.',
   'refuse.handCredit.changedSince': 'Hii imebadilika tangu uifungue. Ifungue tena usome kilichopo sasa.',
+  'refuse.payoutAnswer.notNow': 'Malipo haya yamebadilika wakati huo, kwa hiyo hilo halifai tena. Yafungue tena usome yalipofikia.',
+  'refuse.payoutAnswer.sayWhy': 'Chagua kwa nini',
+  'refuse.payoutAnswer.lookFirst': 'Angalia taarifa kwanza: hakuna anayesema hayakwenda kabla ya kuona kwamba hakuna pesa zilizotoka kwenye akaunti yetu',
+  'refuse.payoutAnswer.giveNumber': 'Andika nambari yake, kama ilivyo kwenye taarifa',
+  'refuse.payoutAnswer.otherSum': 'Hicho siyo kiasi cha malipo haya, {amount}. Angalia kama ni mstari wa malipo mengine.',
+  'refuse.payoutAnswer.numberOfItself': 'Hiyo ni nambari iliyotumika kulipa. Andika ile ya mstari ambapo pesa ziliingia tena.',
+  'refuse.payoutAnswer.numberElsewhere': 'Malipo yetu mengine yalifungwa kwa nambari hiyo. Mstari mmoja kwenye taarifa ni malipo mamoja: tafuta ule wa malipo haya.',
+  'refuse.payoutAnswer.cameIn': 'Pesa hizo ziliingia kama malipo na zimewekwa kwa mtu. Zirudishe huko kwanza, chini ya “Pesa”, la sivyo zitahesabiwa mara mbili.',
+  'refuse.payoutAnswer.endsOther': 'Mwenzako alisoma nambari nyingine. Angalia taarifa mara moja tena, au sema kwamba si hivyo.',
+  'refuse.payoutAnswer.throughSteps': 'Kilichotokea kwa malipo sasa husemwa hatua kwa hatua. Pakia ukurasa huu upya na ufungue malipo kwenye orodha.',
 
   'refuse.fundingPayers.shopNotApproved': 'Duka hili bado halijaidhinishwa — haliwezi kushikilia salio',
 
