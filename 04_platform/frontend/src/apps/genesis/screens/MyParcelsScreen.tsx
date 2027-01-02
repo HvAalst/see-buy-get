@@ -4,6 +4,7 @@ import { MoveDropOff } from './MoveDropOff';
 import { WaitingCard } from './WaitingCard';
 import { PaidLabelCard, PayOnlineCard } from './PayOnline';
 import { CancelBooking } from './CancelBooking';
+import { CodeClosed } from './CodeClosed';
 import { CarrierStopped } from './CarrierOffers';
 import { paidWay, refundLine } from '../payments';
 import { ConversationSheet } from '../../../shared/conversation/Conversations';
@@ -488,6 +489,10 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           detail={t(parcel.collectProxy ? 'send.parcels.codeHeld.detailNamed' : 'send.parcels.codeHeld.detail', { name: parcel.collectProxy?.name ?? '' })}
         />
       ) : null}
+
+      {/* 2027-01-02 — CLOSED BY TOO MANY WRONG CODES at the counter. The dead code was shown here as if it worked, and only we could give
+          another. Said where the code would be, with the new one a tap away. */}
+      {parcel.codeClosed ? <CodeClosed sent={parcel.relation === 'sent'} take={() => actions.newCode(parcel.parcelId)} /> : null}
 
       {/* It came by the number they moved off. The sender does not know there is a new one, and only they can say. */}
       {/* WITHDRAWN AT A HUB (2026-10-27): the goods go back to their sender as another parcel, with a code of its own. To the

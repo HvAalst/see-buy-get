@@ -2124,10 +2124,6 @@ export class WriteOffParcelDto {
   @IsOptional() @IsString() reason?: string;
 }
 
-export class ReissueReleaseDto {
-  @IsOptional() @IsString() by?: string;
-}
-
 /**
  * An operator decision on a dispute.
  *

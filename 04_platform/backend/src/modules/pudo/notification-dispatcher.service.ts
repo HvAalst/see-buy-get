@@ -18,7 +18,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { NotificationService } from './notification.service';
 import { ParcelService } from './parcel.service';
-import { accountFor } from './addressed-to';
+import { accountFor, type Addressed } from './addressed-to';
 import { PersonService } from './person.service';
 import { AgentService, signupGapOf } from './agent.service';
 import { FleetService, type CounterScanOnlyNotice, type DriverPassNotice, type VehicleStickerNotice } from './fleet.service';
@@ -747,6 +747,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ parcelId: string; quietFor?: string }>(GlosEvent.Pudo.ParcelReleaseCodeReissued, (e) =>
       this.onReleaseCodeReissued(e.payload.parcelId, e.payload.quietFor),
     );
+    // 2027-01-02 — too many wrong codes closed it: whoever reads it is told, and takes a new one without calling us.
+    this.events.subscribe<{ parcelId: string }>(GlosEvent.Pudo.ParcelReleaseCodeClosed, (e) => this.onReleaseCodeClosed(e.payload.parcelId));
     // Rule 2 (driver) — a tote was published to the claim marketplace; ping active drivers near its pickup.
     this.events.subscribe<{ code: string; weightKg?: number; destination?: string }>(GlosEvent.Pudo.ToteAvailable, (e) =>
       this.onToteAvailable(e.payload),
@@ -4037,7 +4039,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       // role the store plays on a vendor order), so a rotated code that reached only the receiver would
       // strand exactly the person the relay exists for. A vendor order tells the buyer only — its store
       // gets the new code over the callback instead.
-      const targets = parcel.vendorId ? [this.parcels.receiverOf(parcel)] : [this.parcels.receiverOf(parcel), this.parcels.senderOf(parcel)];
+      const targets = this.readersOfCode(parcel);
       const seen = new Set<string>();
       for (const side of targets) {
         const person = accountFor(side, this.persons);
@@ -4056,6 +4058,39 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       }
     } catch (err) {
       this.logger.warn(`code-reissued notify failed for ${parcelId}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Whose app shows this parcel's code. A store's parcel: its receiver alone, as the store is told by its own system. Sold in a chat: its buyer alone,
+   * never whoever sold it, who would read that a new code waits in the app and find none (2027-01-02); and once they collect it again, they alone.
+   */
+  private readersOfCode(parcel: Parcel): Addressed[] {
+    if (parcel.sale) return [parcel.sale.backAt ? this.parcels.senderOf(parcel) : this.parcels.receiverOf(parcel)];
+    return parcel.vendorId ? [this.parcels.receiverOf(parcel)] : [this.parcels.receiverOf(parcel), this.parcels.senderOf(parcel)];
+  }
+
+  /** TOO MANY WRONG CODES CLOSED IT. Nobody was told, and the app went on showing it: they learned it at the counter. It opens where a new one is taken. */
+  private async onReleaseCodeClosed(parcelId: string): Promise<void> {
+    try {
+      const parcel = this.parcels.get(parcelId);
+      if (parcel.sale?.backAt) return; // whoever sold it stands at the counter with it, and has no button of their own: the counter says to ask us
+      const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
+      const seen = new Set<string>();
+      for (const side of this.readersOfCode(parcel)) {
+        const person = accountFor(side, this.persons);
+        if (!person || seen.has(person.personDid)) continue;
+        seen.add(person.personDid);
+        await this.notifications.notify(person.personDid, {
+          kind: 'parcel_ready',
+          ...noticeOf(said('dispatch2.codeClosed.title'), said('dispatch2.codeClosed.body', { where })),
+          link: `/?parcel=${parcelId}`,
+          tag: `parcel-code-closed:${parcelId}`,
+          data: { parcelId },
+        });
+      }
+    } catch (err) {
+      this.logger.warn(`code-closed notify failed for ${parcelId}: ${(err as Error).message}`);
     }
   }
 

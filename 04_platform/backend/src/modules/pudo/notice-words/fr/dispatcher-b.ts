@@ -219,6 +219,8 @@ export const FR_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.bodyCost': 'Il est à {where}. Sa durée gratuite se termine le {day} ; ensuite, cela coûte {rate} par jour, payé au comptoir. Apportez votre code de retrait.',
   'dispatch2.codeReissued.title': 'Le code de retrait a changé',
   'dispatch2.codeReissued.body': 'Ouvrez l’application pour le nouveau code — le colis est à {where}.',
+  'dispatch2.codeClosed.title': 'Le code de votre colis est fermé',
+  'dispatch2.codeClosed.body': 'À {where}, un code erroné a été donné trop de fois : l’ancien code ne fonctionne plus. Ouvrez le colis et prenez-en un nouveau.',
   'dispatch2.noAnswerSoon.title': 'Votre colis attend depuis longtemps',
   'dispatch2.noAnswerSoon.body': 'Il est toujours à {where} et toujours à vous. Si nous n’avons pas de vos nouvelles d’ici {days} jours, l’équipe SeeBuyGet décide de son sort, selon la loi du pays. Retirez-le, ou dites-nous ce que vous voulez.',
   'dispatch2.noAnswer.title': 'L’équipe SeeBuyGet décide maintenant de votre colis',

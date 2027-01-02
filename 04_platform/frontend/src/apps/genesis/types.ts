@@ -471,6 +471,8 @@ export interface ConsumerParcelView {
   collectToken?: { code: string; qrPayload: string };
   /** There is a code and it is not shown until then: the account was moved to a new number without its PIN. */
   codeHeldUntil?: string;
+  /** Closed by too many wrong codes at the counter: in place of `collectToken`, until a new one is taken. */
+  codeClosed?: boolean;
   /** It was sent to a number this account has moved off. The sender does not know the new one. */
   sentToOldNumber?: boolean;
   /** S23: the receiver's own photos + reason (present only on their own — received — view). */

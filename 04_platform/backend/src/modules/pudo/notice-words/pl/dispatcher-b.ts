@@ -219,6 +219,8 @@ export const PL_DISPATCHER_B: Partial<Record<keyof typeof EN_DISPATCHER_B, strin
   'dispatch2.parcelWaiting.bodyCost': 'Jest w: {where}. Jej bezpłatny czas kończy się dnia {day}; potem kosztuje {rate} za dobę, płatne przy ladzie. Weź swój kod odbioru.',
   'dispatch2.codeReissued.title': 'Kod odbioru się zmienił',
   'dispatch2.codeReissued.body': 'Otwórz aplikację, żeby zobaczyć nowy kod — paczka jest w: {where}.',
+  'dispatch2.codeClosed.title': 'Kod Twojej paczki jest zamknięty',
+  'dispatch2.codeClosed.body': 'W punkcie {where} zbyt wiele razy podano błędny kod, więc stary już nie działa. Otwórz paczkę i weź nowy.',
   'dispatch2.noAnswerSoon.title': 'Twoja paczka czeka od dawna',
   'dispatch2.noAnswerSoon.body': 'Nadal jest w: {where} i nadal jest twoja. Jeśli nie usłyszymy od ciebie w ciągu {days} dni, pracownicy SeeBuyGet zdecydują, co się z nią stanie, zgodnie z prawem kraju. Odbierz ją albo powiedz nam, czego chcesz.',
   'dispatch2.noAnswer.title': 'Pracownicy SeeBuyGet decydują teraz o twojej paczce',

@@ -2160,6 +2160,7 @@ export const enHelpApp = {
   'help.collect-a-parcel.note2': 'Naming someone else does not stop you collecting it yourself: your own code still works.',
   'help.collect-a-parcel.note3': 'Account moved to a new number without your PIN? The code is changed and hidden for 24 hours, and the parcel says from when it shows.',
   'help.collect-a-parcel.note4': 'Tapped “I do not want it”, or no answer for 14 days past the free time? SeeBuyGet staff then decide what happens to it, under the law of the country. With no answer, your bell tells you three days before, and when it happens. Until staff decide, it is still at the shop and your code still opens it.',
+  'help.collect-a-parcel.note5': '“Your code is closed”? A wrong code was given too many times at the shop. Your parcel is still there: open it in “My parcels” and tap “Get a new code”. The old code no longer works.',
   'help.post-a-load-as-a-person.title': 'Post a load: something too big for a shop',
   'help.post-a-load-as-a-person.summary': 'Say what it is, where it is picked up and where it goes. Drivers name prices; you accept one, answer with your own, or say no thanks. Where SeeBuyGet takes the money, you pay when you accept, or to the driver at pickup.',
   'help.post-a-load-as-a-person.step1': 'On “Send”, tap “Post it as a load”. Say what it is. Under “The packages”, say how many there are, what kind, and about what one weighs. Different kinds or weights: tap “Add other packages”.',

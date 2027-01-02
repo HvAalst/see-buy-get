@@ -234,6 +234,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.bodyCost': 'Kiko {where}. Muda wake wa bure unaisha {day}; baada ya hapo kinagharimu {rate} kwa siku, unalipa kaunta. Leta msimbo wako wa kuchukulia.',
   'dispatch2.codeReissued.title': 'Msimbo wa kuchukulia umebadilika',
   'dispatch2.codeReissued.body': 'Fungua programu upate msimbo mpya — kifurushi kiko {where}.',
+  'dispatch2.codeClosed.title': 'Msimbo wa kifurushi chako umefungwa',
+  'dispatch2.codeClosed.body': 'Huko {where} msimbo usio sahihi ulitolewa mara nyingi mno, kwa hiyo msimbo wa zamani haufanyi kazi tena. Fungua kifurushi uchukue mpya.',
   'dispatch2.noAnswerSoon.title': 'Kifurushi chako kimesubiri muda mrefu',
   'dispatch2.noAnswerSoon.body': 'Bado kiko {where} na bado ni chako. Tusiposikia kutoka kwako ndani ya siku {days}, wafanyakazi wa SeeBuyGet wataamua kitakachofanyika nacho, kwa mujibu wa sheria ya nchi. Kichukue, au tuambie unachotaka.',
   'dispatch2.noAnswer.title': 'Wafanyakazi wa SeeBuyGet sasa wanaamua kuhusu kifurushi chako',

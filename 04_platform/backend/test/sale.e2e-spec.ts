@@ -9,6 +9,7 @@ import { AgentService } from '../src/modules/pudo/agent.service';
 import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
 import { DropOffMoveService } from '../src/modules/pudo/drop-off-move.service';
 import { MonitorService } from '../src/modules/pudo/monitor.service';
+import { NotificationService } from '../src/modules/pudo/notification.service';
 import { OtpService } from '../src/modules/pudo/otp.service';
 import { ParcelService, operationalParcelView } from '../src/modules/pudo/parcel.service';
 import { PersonService } from '../src/modules/pudo/person.service';
@@ -575,6 +576,33 @@ describe('selling in a chat, over the wire', () => {
     expect(await handsOver(counter, to.did, b.parcelId, otp)).toBe('Delivered');
     expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body.state).toBe('done');
     expect((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body).toMatchObject({ open: 0, wentWell: 1 });
+  });
+
+  it('too many wrong digits close the code: the page of the order says so, a new one is taken there, and its seller is not told of it', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const counter = await shopToken(to.did);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const b = await order(made.code, to.did, 'Dawit');
+    const otp = arrives(b.parcelId);
+    const mine = async () => (await links('mine', { code: made.code, session: b.session }).expect(200)).body;
+    // While it works, a new one is not made.
+    expect((await links('new-code', { code: made.code, session: b.session }).expect(200)).body.code).toBe(otp);
+    for (let i = 0; i < 5; i += 1) await http().post(`/v1/sbg/sales/at/${b.parcelId}/code`).set(counter).send({ otp: otp === '0000' ? '1111' : '0000' });
+    expect(await mine()).toMatchObject({ codeClosed: true });
+    expect((await mine()).code).toBeUndefined();
+    await links('new-code', { code: made.code, session: b.session.split('').reverse().join('') }).expect(403);
+    const fresh = (await links('new-code', { code: made.code, session: b.session }).expect(200)).body;
+    expect([fresh.code, fresh.codeClosed]).toEqual([expect.stringMatching(/^\d{4}$/), undefined]);
+    expect(fresh.code).not.toBe(otp);
+    expect((await http().post(`/v1/sbg/sales/at/${b.parcelId}/code`).set(counter).send({ otp: fresh.code }).expect(200)).body.shown).toBe(true);
+    // Staff: the order page is where it is read, its buyer is the only one to call, and what was ordered stands beside the question.
+    const desk = (await http().get(`/v1/sbg/parcels/${b.parcelId}/release-code`).query({ by: 'Amina' }).set(staff).expect(200)).body;
+    expect(desk).toMatchObject({ readers: ['order'], call: ['receiver'], held: { ordered: expect.any(String), seller: s.name } });
+    expect(JSON.stringify(desk)).not.toContain(fresh.code);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(app.get(NotificationService).inboxFor(s.personDid).map((n) => n.title)).not.toContain('The pickup code has changed');
   });
 
   it('a seller who does not answer: asked again, then a case our staff decide with why, and both read it', async () => {

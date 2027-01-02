@@ -234,6 +234,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.bodyCost': 'Намира се в {where}. Безплатното време изтича на {day}; след това струва {rate} на ден, платими на гишето. Донесете вашия код за получаване.',
   'dispatch2.codeReissued.title': 'Кодът за получаване се промени',
   'dispatch2.codeReissued.body': 'Отворете приложението за новия код — пратката е в {where}.',
+  'dispatch2.codeClosed.title': 'Кодът на вашата пратка е затворен',
+  'dispatch2.codeClosed.body': 'В {where} твърде много пъти е даден грешен код, затова старият вече не работи. Отворете пратката и вземете нов.',
   'dispatch2.noAnswerSoon.title': 'Пратката ви чака от дълго време',
   'dispatch2.noAnswerSoon.body': 'Все още е в {where} и все още е ваша. Ако не чуем нищо от вас до {days} дни, служители на SeeBuyGet решават какво да стане с нея според закона на страната. Вземете я или ни кажете какво искате.',
   'dispatch2.noAnswer.title': 'Служители на SeeBuyGet вече решават за пратката ви',

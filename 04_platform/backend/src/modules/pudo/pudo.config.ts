@@ -40,7 +40,7 @@ export const VOID_WINDOW_MS = 5 * 60 * 1000; // 5-minute reverse-logistics windo
 // A parcel's RELEASE SECRET — the peer-send OTP read aloud by the destination agent, or the inbound
 // buyer's collection code held in their app — is the only check between a stranger and someone else's
 // parcel, so wrong attempts are counted per parcel and the secret is burned. Recover with an operator
-// reissue (parcels/:id/reissue-release), which rotates the secret rather than merely unlocking it.
+// reissue (parcels/:id/release-code/new), which rotates the secret rather than merely unlocking it.
 export const OTP_MAX_ATTEMPTS = 5;
 
 // The printed label carries the parcel's creation DATE so a shopkeeper can see at a glance that a box

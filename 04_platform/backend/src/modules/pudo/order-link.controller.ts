@@ -158,4 +158,13 @@ export class OrderLinkController {
   unwanted(@Body() dto: OrderUnwantedDto): BuyerOrderView {
     return this.sales.unwanted(dto.code, dto.session, dto.why);
   }
+
+  /** 2027-01-02 — too many wrong digits at the counter closed their code: they take a new one here (SaleService.newCode). */
+  @RateLimit(60, 15 * 60)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Post('new-code')
+  newCode(@Body() dto: OrderSessionDto): BuyerOrderView {
+    return this.sales.newCode(dto.code, dto.session);
+  }
 }

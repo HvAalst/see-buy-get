@@ -1165,6 +1165,24 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     [client, openParcel, loadParcels],
   );
 
+  /** 2027-01-02 — its code was closed by too many wrong ones: a new one, at once on the parcel; or the server's words. */
+  const newCode = useCallback(
+    async (id: string): Promise<string | null> => {
+      if (!client) return null;
+      const r = await client.api.newCode(id);
+      if (r.error) {
+        if (isSignInRequired(r.error)) {
+          signOutRef.current(r.error);
+          return null;
+        }
+        return refusalSentence(r.error);
+      }
+      await openParcel(id);
+      return null;
+    },
+    [client, openParcel],
+  );
+
   /** Pay it now: where to go to pay by iDEAL, or why not. */
   const payBooking = useCallback(
     async (id: string): Promise<{ checkoutUrl?: string; error?: string }> => {
@@ -1647,6 +1665,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     bookingPay,
     payBooking,
     cancelBooking,
+    newCode,
     movePreview,
     moveParcel,
       closeParcel,

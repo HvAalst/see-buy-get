@@ -1988,6 +1988,7 @@ export const words: Record<string, string> = {
   "help.collect-a-parcel.note2": "Kumtaja mtu mwingine hakukuzuii kukichukua mwenyewe: msimbo wako bado unafanya kazi.",
   "help.collect-a-parcel.note3": "Akaunti ilihamishiwa namba mpya bila PIN yako? Msimbo unabadilishwa na kufichwa kwa saa 24, na kifurushi kinasema utaonekana kuanzia lini.",
   "help.collect-a-parcel.note4": "Uligusa “Sikitaki”, au hakuna jibu kwa siku 14 baada ya muda wa bure? Wafanyakazi wa SeeBuyGet wataamua kitakachofanyika nacho, kwa mujibu wa sheria ya nchi. Bila jibu, kengele yako inakuambia siku tatu kabla, na wakati inapotokea. Hadi wafanyakazi waamue, bado kiko dukani na msimbo wako bado unakifungua.",
+  "help.collect-a-parcel.note5": "“Msimbo wako umefungwa”? Msimbo usio sahihi ulitolewa mara nyingi mno dukani. Kifurushi chako bado kipo: kifungue kwenye “Vifurushi vyangu” na uguse “Pata msimbo mpya”. Msimbo wa zamani haufanyi kazi tena.",
   "help.post-a-load-as-a-person.title": "Weka mzigo: kitu kikubwa mno kwa duka",
   "help.post-a-load-as-a-person.summary": "Sema ni nini, kinachukuliwa wapi na kinakwenda wapi. Madereva wanataja bei; unakubali moja, unajibu kwa yako, au unasema hapana, asante. Pale SeeBuyGet inapochukua pesa, unalipa unapokubali, au kwa dereva wakati wa kuchukua.",
   "help.post-a-load-as-a-person.step1": "Kwenye “Tuma”, gusa “Kiweke kama mzigo”. Sema ni nini. Chini ya “Vifurushi”, sema ni vingapi, vya aina gani, na takriban uzito wa kimoja. Kama aina au uzito ni tofauti, gusa “Ongeza vifurushi vingine”.",

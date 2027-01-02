@@ -5857,6 +5857,203 @@
         ]
       }
     },
+    "/v1/sbg/order-links/new-code": {
+      "post": {
+        "operationId": "OrderLink.newCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2027-01-02 — too many wrong digits at the counter closed their code: they take a new one here (SaleService.newCode).",
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/{id}/release-code": {
+      "get": {
+        "operationId": "ReleaseCode.desk",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseCodeDesk"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ReleaseCode"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/{id}/release-code/reach": {
+      "get": {
+        "operationId": "ReleaseCode.reach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "side",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "receiver",
+                "sender"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeReach"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The number on the parcel, asked when somebody presses to call it.",
+        "tags": [
+          "ReleaseCode"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/{id}/release-code/called": {
+      "post": {
+        "operationId": "ReleaseCode.called",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeCalledDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseCodeDesk"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ReleaseCode"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/{id}/release-code/new": {
+      "post": {
+        "operationId": "ReleaseCode.give",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseCodeGiven"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ReleaseCode"
+        ]
+      }
+    },
     "/v1/sbg/legal": {
       "get": {
         "operationId": "Legal.board",
@@ -35654,40 +35851,6 @@
         ]
       }
     },
-    "/v1/sbg/parcels/{id}/reissue-release": {
-      "post": {
-        "operationId": "Sbg.reissueRelease",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReissueReleaseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Control tower: rotate a parcel's burned release secret so a locked-out customer can still collect.\nOperator-only — this is the recovery authority behind every \"ask the control tower to reissue\".\nThe new inbound collection code is never returned here; it reaches the buyer's app + the vendor.",
-        "tags": [
-          "Sbg"
-        ]
-      }
-    },
     "/v1/sbg/vendors/{id}/reply": {
       "put": {
         "operationId": "Sbg.setStoreReply",
@@ -47302,6 +47465,30 @@
           }
         },
         "summary": "2026-11-21 — CALL OFF THIS BOOKING, BEFORE IT IS HANDED IN (the payments plan, 5c): its sender only. The place held at the shop\nis given back; paid online, the money goes back to the account that paid.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/v1/sbg/identity/parcels/{id}/new-code": {
+      "post": {
+        "operationId": "Identity.newCode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2027-01-02 — its code was closed by too many wrong ones: a new one, for whoever reads it, without calling us (ParcelService.renewOwnCode).",
         "tags": [
           "Identity"
         ]
@@ -73960,6 +74147,10 @@
             "type": "string",
             "description": "The four digits the counter asks for, once it is there."
           },
+          "codeClosed": {
+            "type": "boolean",
+            "description": "Closed by too many wrong ones: no `code`, until a new one is taken."
+          },
           "pay": {
             "description": "Whom to pay, once it is there and not before.",
             "allOf": [
@@ -74420,6 +74611,228 @@
         "required": [
           "code",
           "session"
+        ]
+      },
+      "CodeHeld": {
+        "type": "object",
+        "properties": {
+          "fromShop": {
+            "type": "string",
+            "description": "The shop it was handed in at, and where that is."
+          },
+          "fromPlace": {
+            "type": "string"
+          },
+          "handedInAt": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string",
+            "description": "Who sent it, as they call themselves in the app."
+          },
+          "ordered": {
+            "type": "string",
+            "description": "Ordered in a chat: what, and of whom."
+          },
+          "seller": {
+            "type": "string"
+          }
+        }
+      },
+      "CodeCalled": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "receiver",
+              "sender"
+            ],
+            "type": "string"
+          },
+          "said": {
+            "enum": [
+              "noAnswer",
+              "notInUse",
+              "another",
+              "theirs"
+            ],
+            "type": "string"
+          },
+          "right": {
+            "type": "boolean",
+            "description": "Whether what they answered is what we hold."
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "said",
+          "at",
+          "by"
+        ]
+      },
+      "ReleaseCodeDesk": {
+        "type": "object",
+        "properties": {
+          "atShop": {
+            "type": "string",
+            "description": "The shop it waits at."
+          },
+          "notNow": {
+            "enum": [
+              "notReady",
+              "notTaken"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "description": "Closed by too many wrong codes, and since when."
+          },
+          "readers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "receiver",
+                "sender",
+                "email",
+                "order",
+                "store",
+                "seller"
+              ]
+            }
+          },
+          "heldUntil": {
+            "type": "string",
+            "description": "Nobody is given the code before then: the account of whoever collects it was moved to another number."
+          },
+          "call": {
+            "type": "array",
+            "description": "Whom it can be read out to on the phone. None for a store's parcel: the store passes its code on.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "receiver",
+                "sender"
+              ]
+            }
+          },
+          "held": {
+            "$ref": "#/components/schemas/CodeHeld"
+          },
+          "called": {
+            "description": "What came of your own call, while it counts.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CodeCalled"
+              }
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "mayRead": {
+            "type": "boolean",
+            "description": "You heard the right answer: the code may be read out to them."
+          }
+        },
+        "required": [
+          "readers",
+          "call",
+          "held",
+          "parcelId",
+          "mayRead"
+        ]
+      },
+      "CodeReach": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "held"
+        ]
+      },
+      "CodeCalledDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "enum": [
+              "receiver",
+              "sender"
+            ],
+            "type": "string"
+          },
+          "said": {
+            "enum": [
+              "noAnswer",
+              "notInUse",
+              "another",
+              "theirs"
+            ],
+            "type": "string"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string",
+            "description": "On a laptop, where nobody has an account of their own.",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "side",
+          "said"
+        ]
+      },
+      "NewCodeDto": {
+        "type": "object",
+        "properties": {
+          "onThePhone": {
+            "type": "boolean",
+            "description": "It is read out on the phone, to whoever was called. Left out: it goes to whoever reads it by themselves."
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "ReleaseCodeGiven": {
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "receiver",
+                "sender",
+                "email",
+                "order",
+                "store",
+                "seller"
+              ]
+            }
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sentTo"
         ]
       },
       "LegalAreaView": {
@@ -118580,14 +118993,6 @@
         "required": [
           "collectionCode"
         ]
-      },
-      "ReissueReleaseDto": {
-        "type": "object",
-        "properties": {
-          "by": {
-            "type": "string"
-          }
-        }
       },
       "StoreReplyDto": {
         "type": "object",

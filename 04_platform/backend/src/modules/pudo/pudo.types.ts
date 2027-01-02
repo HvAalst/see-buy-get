@@ -2087,6 +2087,8 @@ export interface ConsumerParcelView {
    * the day in which that can be undone nobody on it reads what a shop will ask for. In place of `collectToken`.
    */
   codeHeldUntil?: string;
+  /** Closed by too many wrong codes at the counter: in place of `collectToken`, until a new one is taken (`POST identity/parcels/:id/new-code`). */
+  codeClosed?: boolean;
   /** Receiver only: it was sent to a number this account has moved off. The sender does not know the new one. */
   sentToOldNumber?: boolean;
   /**

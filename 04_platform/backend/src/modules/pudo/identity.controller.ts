@@ -2,7 +2,7 @@ import { BookingPayService } from './booking-pay.service';
 import { ContactCardService } from './contact-card.service';
 import type { ConsumerPaymentRow } from './pudo.types';
 import { BookingPayView } from './booking-pay.types';
-import { Body, Controller, Get, Optional, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Optional, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { screenOf, type AskedIn } from './reader-language.service';
 import { ApiQuery } from '@nestjs/swagger';
 import { PersonDoorService } from './person-door.service';
@@ -571,6 +571,17 @@ export class IdentityController {
   cancelBooking(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
     const person = this.persons.requireByDid(actor.did!);
     this.parcels.cancelByItsSender(id, person);
+    return { parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)) };
+  }
+
+  /** 2027-01-02 — its code was closed by too many wrong ones: a new one, for whoever reads it, without calling us (ParcelService.renewOwnCode). */
+  @Roles('consumer')
+  @Post('parcels/:id/new-code')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  newCode(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
+    const person = this.persons.requireByDid(actor.did!);
+    this.parcels.renewOwnCode(id, person);
     return { parcel: this.parcels.consumerParcel(id, person, sayWhyFor(req)) };
   }
 

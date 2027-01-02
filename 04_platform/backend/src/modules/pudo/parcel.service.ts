@@ -1822,7 +1822,7 @@ export class ParcelService implements OnApplicationBootstrap {
             relinquishedAt: p.relinquishedAt,
             // 2026-12-14 — nobody answered before its holding stopped: staff decide now, and it is still theirs till then.
             ...(p.noAnswerAt ? { noAnswerAt: p.noAnswerAt } : {}),
-            ...(p.collectProxy ? { collectProxy: { name: p.collectProxy.name, ...(heldUntil ? {} : { code: p.collectProxy.code }) } } : {}),
+            ...(p.collectProxy ? { collectProxy: { name: p.collectProxy.name, ...(heldUntil || p.otpLockedAt ? {} : { code: p.collectProxy.code }) } } : {}),
             // It was sent to a number this account has moved off, and reached it because the number is still its own.
             // The sender does not know: the receiver is the one who can tell them.
             ...(Boolean(p.receiverPhoneHash) && p.receiverPhoneHash !== who.phoneHash && !TERMINAL_STATUSES.has(p.status) ? { sentToOldNumber: true } : {}),
@@ -1850,6 +1850,8 @@ export class ParcelService implements OnApplicationBootstrap {
       const secret = this.codeShownTo(p, relation);
       // Said, not just withheld: the screen tells them from when it shows, so nobody stands at a counter wondering.
       if (secret && heldUntil) view.codeHeldUntil = heldUntil;
+      // 2027-01-02 — closed by too many wrong ones: it opens nothing any more, so it is not shown, and a new one is a tap away (renewOwnCode).
+      else if (secret && p.otpLockedAt) view.codeClosed = true;
       else if (secret) view.collectToken = { code: secret, qrPayload: `sbg:collect:${secret}` };
     }
     return view;
@@ -3050,6 +3052,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // Burn it. This is the only check standing between a stranger and someone else's parcel.
       parcel.otpLockedAt = new Date().toISOString();
       this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.otpLocked'));
+      this.codeClosed(parcel);
       throw refused('OTP_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
     }
     this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
@@ -4496,6 +4499,7 @@ export class ParcelService implements OnApplicationBootstrap {
       if (parcel.otpAttempts >= OTP_MAX_ATTEMPTS) {
         parcel.otpLockedAt = new Date().toISOString();
         this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.codeLocked'));
+        this.codeClosed(parcel);
         throw refused('CODE_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
       }
       this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
@@ -4612,8 +4616,11 @@ export class ParcelService implements OnApplicationBootstrap {
    *   - inbound (collection code): a fresh COL- code, NOT returned to the caller — it goes to the buyer's
    *     authenticated twin and to the vendor's ready-for-pickup callback, the same two channels the
    *     original travelled. The operator performing the reissue never needs to see it.
+   *
+   * 2027-01-02 — WHO IT IS READ OUT TO. Staff reach this through the steps (release-code.service.ts), which say whether the code goes to whoever
+   * reads it by themselves or is read out to the one they called; `readOutTo` keeps that in the parcel's history.
    */
-  reissueRelease(parcelId: string, byDid: string): { parcelId: string; kind: 'otp' | 'collection'; otp?: string } {
+  reissueRelease(parcelId: string, byDid: string, readOutTo?: 'receiver' | 'sender'): { parcelId: string; kind: 'otp' | 'collection'; otp?: string } {
     const parcel = this.require(parcelId);
     // Including Unclaimed — a receiver who lost their code while the window lapsed is the likeliest
     // person in the network to need a reissue, and refusing them one strands the goods for good.
@@ -4647,11 +4654,62 @@ export class ParcelService implements OnApplicationBootstrap {
     let otp = releaseOtp();
     while (otp === parcel.otp) otp = releaseOtp();
     parcel.otp = otp;
-    this.scan(parcel, 'Ready_For_Pickup', byDid, said('scanNote.releaseReissued'));
+    this.scan(parcel, 'Ready_For_Pickup', byDid, said(readOutTo === 'receiver' ? 'scanNote.codeReadToReceiver' : readOutTo === 'sender' ? 'scanNote.codeReadToSender' : 'scanNote.releaseReissued'));
     void this.events
       .publish(GlosEvent.Pudo.ParcelReleaseCodeReissued, { parcelId, destAgentDid: parcel.destAgentDid }, { source: 'pudo' })
       .catch(() => undefined);
     return { parcelId, kind, otp };
+  }
+
+  /* ------------------------------------------------- 2027-01-02: a code closed by too many wrong ones -- */
+
+  /**
+   * ITS CODE IS CLOSED, and whoever it is for is told (notification-dispatcher.service.ts): until then nobody was, and the app went on showing a code
+   * that opened nothing, so they learned it at the counter and had to call us.
+   */
+  private codeClosed(parcel: Parcel): void {
+    void this.events.publish(GlosEvent.Pudo.ParcelReleaseCodeClosed, { parcelId: parcel.parcelId }, { source: 'pudo' }).catch(() => undefined);
+  }
+
+  /**
+   * A NEW CODE, TAKEN BY WHOEVER READS IT: the same people the app shows the code to, and only once it is closed. Not while their account was moved
+   * without its PIN, when nobody on it is shown a code. Pressed twice, or after staff gave one: the code that stands is the answer.
+   */
+  renewOwnCode(id: string, reader: Reader | string): void {
+    const who = readerOf(reader);
+    const p = this.parcels.get(id);
+    const relation = !p || !who.phoneHash ? undefined : isFor(this.receiverOf(p), who) ? 'received' : isFor(this.senderOf(p), who) ? 'sent' : undefined;
+    if (!p || !relation) throw refused('NOT_FOUND', said('refuse.parcel.noSuchParcel'));
+    if (!this.codeShownTo(p, relation) || !isCollectable(p.status) || !p.otpLockedAt) return;
+    if (this.codeHeldUntil(p)) throw refused('INVALID_STATE', said('refuse.releaseCode.held'));
+    this.renewed(p, relation === 'received' ? 'receiver' : 'sender', who.personDid);
+  }
+
+  /** The same for who ordered it in a chat, on the page of their order: SaleService has found that it is theirs. */
+  renewSaleCode(id: string): void {
+    const p = this.require(id);
+    if (!p.sale || p.sale.unwantedAt || p.sale.backAt || !isCollectable(p.status) || !p.otpLockedAt) return;
+    if (this.codeHeldUntil(p)) throw refused('INVALID_STATE', said('refuse.releaseCode.held'));
+    this.renewed(p, 'receiver');
+  }
+
+  /** Turned round as for any new code; whoever took it has it in front of them and is not told of it as well. */
+  private renewed(p: Parcel, by: 'receiver' | 'sender', quietFor?: string): void {
+    if (p.collectionCode) {
+      const was = p.collectionCode;
+      do p.collectionCode = `COL-${randomBytes(4).toString('hex').toUpperCase()}`;
+      while (p.collectionCode === was);
+    } else {
+      const was = p.otp;
+      do p.otp = releaseOtp();
+      while (p.otp === was);
+    }
+    p.otpAttempts = 0;
+    p.otpLockedAt = undefined;
+    this.scan(p, p.status, by, said('scanNote.codeRenewed'));
+    void this.events
+      .publish(GlosEvent.Pudo.ParcelReleaseCodeReissued, { parcelId: p.parcelId, destAgentDid: p.destAgentDid, vendorId: p.vendorId, externalOrderId: p.externalOrderId, ...(quietFor ? { quietFor } : {}) }, { source: 'pudo' })
+      .catch(() => undefined);
   }
 
   /**

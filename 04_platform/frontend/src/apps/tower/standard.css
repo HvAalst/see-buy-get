@@ -136,7 +136,8 @@
 }
 
 .twr-kpi__v,
-.twr-2fa__code {
+.twr-2fa__code,
+.twr-reveal__say {
   font-size: var(--c-fs-title, 22px);
 }
 

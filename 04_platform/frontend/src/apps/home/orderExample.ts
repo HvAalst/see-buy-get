@@ -184,6 +184,7 @@ export function exampleDoors(country: string, item = 1): OrderDoors {
       order = kept as Order;
       return ok(order.state === 'placed' ? to('cancelled', { cancelledBy: 'buyer' }) : to('unwanted'));
     },
+    newDigits: () => ok(to(order!.state, { code: '7093', codeClosed: undefined })),
     shops: () => ok(SHOPS.map((s) => ({ did: s.did, shopName: s.shopName, zone: place.town, country: here, landmark: t('order.example.landmark'), location: { lat: place.lat + s.north, lng: place.lng + s.east }, openState: 'open' as const, openNow: true, takesNew: true, week: WEEK }))),
     // The middle of the town, whatever was typed: the page then shows how the nearest shop comes first.
     findPlace: () => Promise.resolve({ lat: place.lat, lng: place.lng }),

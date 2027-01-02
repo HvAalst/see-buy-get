@@ -254,6 +254,8 @@ export interface OrderDoors {
   place(code: string, body: PlaceBody): Promise<Result<OrderPlaced>>;
   paid(code: string, session: string, reference?: string): Promise<Result<Order>>;
   unwanted(code: string, session: string, why?: UnwantedWhy): Promise<Result<Order>>;
+  /** Too many wrong digits at the counter closed theirs: new ones. */
+  newDigits(code: string, session: string): Promise<Result<Order>>;
   shops(code: string): Promise<Result<OrderShop[]>>;
   findPlace(typed: string, country: string): Promise<GeoPoint | null>;
   whereAmI(): Promise<GeoPoint | null>;
@@ -285,6 +287,7 @@ export const liveDoors: OrderDoors = {
   place: (code, body) => post<OrderPlaced>('place', { code, ...body }),
   paid: (code, session, reference) => post<Order>('paid', { code, session, ...(reference ? { reference } : {}) }),
   unwanted: (code, session, why) => post<Order>('unwanted', { code, session, ...(why ? { why } : {}) }),
+  newDigits: (code, session) => post<Order>('new-code', { code, session }),
   report: reportThing,
   // By the link, not from the public map: that has no shop of a country that is open to testers only (2026-12-31).
   shops: (code) => post<OrderShop[]>('shops', { code }),

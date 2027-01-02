@@ -7,6 +7,7 @@ import { leftAboardStep, loadStatusWord, parcelStatusWord } from '../network';
 import { ConsignmentNoteCard } from './ConsignmentNoteCard';
 import { TrailPanel } from './TrailPanel';
 import { WayPanel } from './WayPanel';
+import { CodeSteps } from './CodeSteps';
 import { WithdrawBlock } from './Withdraw';
 import { BuyerReturnsPanel } from './BuyerReturnsPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -25,10 +26,8 @@ const codeOf = (ref?: string | null) => (ref ? <span class="ctbl__mono">{ref}</s
  * search over the whole network, because the caller already knows the number on the sticker.
  *
  * THE RELEASE CODE IS THE POINT OF THE SECOND HALF. A parcel never carries its own release key and the
- * shop that hands it over never learns it; both codes are minted at genesis and the only way back from a
- * burnt one is rotation from here. Which is why this screen can reissue and cannot reveal: what comes
- * back is a NEW code sent to the buyer's app and the store — except for a peer send, where there is no
- * app to send it to and the OTP is returned once for the operator to read down the phone.
+ * shop that hands it over never learns it; both codes are minted at genesis. A new one is given from here step by
+ * step (CodeSteps.tsx), to whom it belongs: whoever reads it by themselves, or whoever answers on the number on the parcel.
  */
 /** 2026-12-21 — what the console's bar asked this screen to open (ConsoleBar.tsx): a parcel, a load or a bag, by its id or code. */
 export interface SupportAsked {
@@ -46,6 +45,8 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
   // 2026-12-21 — a bag opened from the console's bar: its trail, as a load's and a parcel's are shown.
   const [bag, setBag] = useState<string | null>(null);
   const p = load || bag ? null : state.lookup;
+  // 2027-01-02 — a new code for the parcel that is open, step by step, in place of this page.
+  const [giving, setGiving] = useState<string | null>(null);
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -83,6 +84,14 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked?.seq]);
+
+  if (giving) {
+    const leave = () => {
+      setGiving(null);
+      void actions.lookupParcel(giving); // its code and its history may have changed
+    };
+    return <CodeSteps key={giving} state={state} actions={actions} parcelId={giving} onLeave={leave} />;
+  }
 
   return (
     <>
@@ -163,16 +172,11 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
             {p.status === 'Ready_For_Pickup' || p.status === 'Unclaimed' ? (
               <div class="twr-release">
                 <span class={p.releaseLockedAt ? 'ctag ctag--warn' : 'ctag ctag--ok'}>
-                  {p.releaseLockedAt ? t('tower.support.locked') : t('tower.support.live')}
+                  {t(p.releaseLockedAt ? 'tower.rc.closed' : 'tower.rc.works')}
                 </span>
-                <p class="chint">{t('tower.support.reissueHint')}</p>
-                <button
-                  type="button"
-                  class="cbtn cbtn--ghost"
-                  disabled={state.busyId === 'reissue'}
-                  onClick={() => void actions.reissueRelease(p.parcelId)}
-                >
-                  {t('tower.support.reissue')}
+                <p class="chint">{t(p.releaseLockedAt ? 'tower.rc.in.closed' : 'tower.rc.in.works')}</p>
+                <button type="button" class="cbtn cbtn--ghost" onClick={() => setGiving(p.parcelId)}>
+                  {t('tower.rc.open')}
                 </button>
               </div>
             ) : null}
@@ -182,19 +186,6 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
             {/* Withdrawn at a hub: the parcel taking it back to its sender — and, on that one, what the counter takes in cash. */}
             {p.returnParcelId ? <p class="chint">{t('tower.withdraw.comesBackAs', { id: p.returnParcelId })}</p> : null}
             {p.returnOf ? <p class="chint">{p.payAtCollection ? t('tower.withdraw.takesBackDue', { id: p.returnOf, amount: formatMoney(p.payAtCollection.amount, p.payAtCollection.currency) }) : t('tower.withdraw.takesBack', { id: p.returnOf })}</p> : null}
-
-            {/* The OTP for a peer send comes back ONCE, and it is the only code this screen ever shows.
-                Kept until it is dismissed by hand — a toast would take it away mid-sentence. */}
-            {state.reissued ? (
-              <div class="twr-reveal">
-                <p class="twr-clear__t">{state.reissued.otp ? t('tower.support.otpTitle') : t('tower.support.sentTitle')}</p>
-                <p class="twr-clear__b">{state.reissued.otp ? t('tower.support.otpBody') : t('tower.support.sentBody')}</p>
-                {state.reissued.otp ? <p class="twr-reveal__creds"><span class="ctbl__mono twr-reveal__pw">{state.reissued.otp}</span></p> : null}
-                <button type="button" class="cbtn cbtn--primary" onClick={actions.dismissReissued}>
-                  {t('tower.support.otpDone')}
-                </button>
-              </div>
-            ) : null}
 
             {(p.scans ?? []).length === 0 ? (
               <p class="cons__empty">{t('tower.support.noScans')}</p>

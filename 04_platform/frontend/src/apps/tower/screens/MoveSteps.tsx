@@ -3,8 +3,6 @@ import type { Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Icon, refusalSentence } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { telOf } from '../../../shared/hubReach';
-import { platformOf } from '../../../shared/install';
 import { endedWords, idWords, isOpen, moveWarnings, roleLines, type MoveRow } from '../accountMoves';
 import { BeforeItHappens, Choice, GuidedSteps, Lookup, type LookupKey } from '../GuidedSteps';
 import {
@@ -26,7 +24,6 @@ import {
   refusalWords,
   toCard,
   wantsIn,
-  whatsAppOf,
   WHY_LEAST,
   WHY_MOST,
   type MoveChecks,
@@ -40,6 +37,7 @@ import {
 import { stamp, stampDay, stampDayUtc } from '../stamp';
 import { doubtKey, doubtsInWords } from '../stopSteps';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { CallIt, Say } from './CallParts';
 import { Fact, NotYet, OnFoot } from './countryStepCtx';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { namesSaid, Warn, YesNo } from './JoinSteps';
@@ -225,25 +223,6 @@ export function MoveSteps({ state, actions, moveId, onLeave }: { state: TowerSta
 
 /* --------------------------------------------------------------------------------------------- the same pieces -- */
 
-/**
- * WHAT TO SAY (the owner, 2027-01-02: "on the phone call we put instructions what to ask for and that a second member of staff will call and ask
- * a similar question"). The sentences themselves, in the order of the call. None gives the name of whoever calls, none says whether an answer
- * was right, and the one about a colleague is said whatever came out: a difference would tell somebody who is after the account how far they got.
- */
-function Say({ lines, end }: { lines: MessageKey[]; end?: boolean }) {
-  const t = useT();
-  return (
-    <section class="twr-say" data-say={end ? 'end' : 'start'}>
-      <p class="cfield__label">{t(end ? 'tower.mv.say.end' : 'tower.mv.say.title')}</p>
-      <ol>
-        {lines.map((k) => (
-          <li key={k}>{t(k)}</li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /** What we hold for one thing that can be asked, one line each. */
 function heldFor(q: MoveQuestion, f: MoveFile, t: Translate): string[] {
   if (q === 'email') return f.email ? [f.email] : [];
@@ -338,60 +317,6 @@ function TheirFile(x: Ctx) {
         <FileWaits {...x} />
       )}
     </section>
-  );
-}
-
-/**
- * Call one of the two numbers: it is opened when this is pressed, and that is noted. `video`: their card is to be seen, so WhatsApp stands beside the
- * call (the owner, 2027-01-02), where a video call is what most of them use. WhatsApp gets their number with it, which is said before it is pressed.
- */
-function CallIt({ which, label, row, me, actions, onOpened, video }: Pick<Ctx, 'row' | 'me' | 'actions'> & { which: 'old' | 'new'; label: MessageKey; onOpened?: () => void; video?: boolean }) {
-  const t = useT();
-  const [asking, setAsking] = useState(false);
-  const [dial, setDial] = useState<{ tel: string; chat: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const ask = async () => {
-    const client = actions.client();
-    if (!client) return;
-    setAsking(true);
-    setError(null);
-    const r = (await client.api.reachForMove(row.moveId, which, me || undefined)) as unknown as Result<{ phone?: string }>;
-    setAsking(false);
-    if (r.error) return setError(refusalSentence(r.error));
-    if (!r.data?.phone) return setError(t('tower.st.call.none'));
-    setDial({ tel: telOf(r.data.phone), chat: whatsAppOf(r.data.phone) });
-    onOpened?.();
-  };
-  return (
-    <div data-call={which}>
-      {dial ? (
-        <div class="twr-before__act">
-          <a class="cbtn cbtn--primary" href={dial.tel}>
-            <Icon name="phone" size={16} />
-            {t('tower.badgePhotos.callNow')}
-          </a>
-          {video ? (
-            <a class="cbtn cbtn--ghost" href={dial.chat} target="_blank" rel="noopener noreferrer">
-              <Icon name="camera" size={16} />
-              {t('tower.mv.wa')}
-            </a>
-          ) : null}
-        </div>
-      ) : (
-        <button type="button" class="cbtn cbtn--primary" disabled={asking} onClick={() => void ask()}>
-          <Icon name="phone" size={16} />
-          {t(label)}
-        </button>
-      )}
-      <p class="chint">{t('tower.badgePhotos.callNowNote')}</p>
-      {dial && platformOf() === 'other' ? <p class="chint">{t('tower.badgePhotos.callNowDesk')}</p> : null}
-      {dial && video ? <p class="chint">{t('tower.mv.wa.ask')}</p> : null}
-      {error ? (
-        <p class="cerr" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }
 
@@ -526,7 +451,7 @@ function OldPart(x: Ctx) {
       <p>{t('tower.mv.old.lede')}</p>
       <Say lines={['tower.mv.say.hello', 'tower.mv.say.old']} />
       <p class="chint">{t('tower.mv.say.oldNot')}</p>
-      <CallIt which="old" label="tower.mv.old.call" row={row} me={me} actions={x.actions} onOpened={() => set({ dialled: true })} />
+      <CallIt mark="old" label="tower.mv.old.call" reach={() => x.actions.client()?.api.reachForMove(row.moveId, 'old', me || undefined)} onOpened={() => set({ dialled: true })} />
       {d.dialled || c.called ? (
         <>
           <p class="cfield__label" id="mv-called">
@@ -628,7 +553,7 @@ function CardPart(x: Ctx) {
       <Say lines={['tower.mv.say.first', 'tower.mv.say.ref', 'tower.mv.say.card', 'tower.mv.say.video']} />
       <p class="chint">{t('tower.mv.say.refIs', { ref: row.reference })}</p>
       <p class="chint">{t('tower.mv.say.noName')}</p>
-      <CallIt which="new" label="tower.mv.new.call" row={row} me={me} actions={x.actions} video />
+      <CallIt mark="new" label="tower.mv.new.call" reach={() => x.actions.client()?.api.reachForMove(row.moveId, 'new', me || undefined)} video />
       <TheCard {...x} />
       {want ? <p class="chint">{t(WANTS[want])}</p> : null}
       <OnFoot onBack={() => goTo('old')} onNext={next} primary disabled={busy || want !== null} />
@@ -912,7 +837,7 @@ function SecondPart(x: Ctx) {
               <Say lines={['tower.mv.say.second', 'tower.mv.say.ref', ...(c.questions.length ? (['tower.mv.say.only'] as const) : (['tower.mv.say.card', 'tower.mv.say.video'] as const))]} />
               <p class="chint">{t('tower.mv.say.refIs', { ref: row.reference })}</p>
               <p class="chint">{t('tower.mv.say.noName')}</p>
-              <CallIt which="new" label="tower.mv.new.call" row={row} me={me} actions={actions} onOpened={() => void act(() => client!.api.accountMove(row.moveId))} video={!c.questions.length} />
+              <CallIt mark="new" label="tower.mv.new.call" reach={() => x.actions.client()?.api.reachForMove(row.moveId, 'new', me || undefined)} onOpened={() => void act(() => client!.api.accountMove(row.moveId))} video={!c.questions.length} />
               <p class="cfield__label">{t('tower.mv.own.title')}</p>
               {c.questions.length ? (
                 <>

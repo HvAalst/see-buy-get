@@ -219,6 +219,8 @@ export const RU_DISPATCHER_B: Partial<Record<keyof typeof EN_DISPATCHER_B, strin
   'dispatch2.parcelWaiting.bodyCost': 'Она в {where}. Срок бесплатного хранения заканчивается {day}; после этого оно стоит {rate} в день, платится у стойки. Принесите ваш код получения.',
   'dispatch2.codeReissued.title': 'Код получения изменён',
   'dispatch2.codeReissued.body': 'Откройте приложение за новым кодом: посылка в {where}.',
+  'dispatch2.codeClosed.title': 'Код вашей посылки закрыт',
+  'dispatch2.codeClosed.body': 'В пункте {where} слишком много раз назвали неверный код, поэтому старый больше не работает. Откройте посылку и возьмите новый.',
   'dispatch2.noAnswerSoon.title': 'Ваша посылка долго ждёт',
   'dispatch2.noAnswerSoon.body': 'Она всё ещё в {where} и всё ещё ваша. Если от вас не будет вестей в течение {days} дн., сотрудники SeeBuyGet решат, что с ней будет, по закону страны. Заберите её или сообщите, чего вы хотите.',
   'dispatch2.noAnswer.title': 'Сотрудники SeeBuyGet теперь решают насчёт вашей посылки',

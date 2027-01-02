@@ -225,7 +225,9 @@ export function OrderMine({
   const [adding, setAdding] = useState(false);
   const [no, setNo] = useState(false);
   const [why, setWhy] = useState<UnwantedWhy | ''>('');
-  const [busy, setBusy] = useState<'paid' | 'no' | null>(null);
+  const [busy, setBusy] = useState<'paid' | 'no' | 'digits' | null>(null);
+  /** Which of them was refused: said where it was pressed. */
+  const [failed, setFailed] = useState<'paid' | 'no' | 'digits' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -255,7 +257,7 @@ export function OrderMine({
     title.current?.focus({ preventScroll: true });
   }, [o.state]);
 
-  const act = async (what: 'paid' | 'no', ask: () => ReturnType<OrderDoors['paid']>) => {
+  const act = async (what: 'paid' | 'no' | 'digits', ask: () => ReturnType<OrderDoors['paid']>) => {
     if (busy) return;
     setBusy(what);
     setError(null);
@@ -269,6 +271,7 @@ export function OrderMine({
     }
     if (onOut(r.error)) return;
     setError(refusalSentence(r.error));
+    setFailed(what);
     // Refused because it stands somewhere else by now: the page shows where.
     if (!unreachable(r.error)) onRead();
   };
@@ -285,9 +288,19 @@ export function OrderMine({
     setError(null);
   };
   const digits = o.code ? <CodeCard label={t('order.step.digitsLabel')} code={o.code} sayLabel={t('order.step.digitsHear')} /> : null;
+  // 2027-01-02 — closed by too many wrong ones: new ones here, where they read “Write to us” and waited for one of us at a counter.
+  const closed = o.codeClosed ? (
+    <>
+      <p class="land__p">{t('order.step.locked')}</p>
+      <Button chevron={false} busy={busy === 'digits'} onClick={() => void act('digits', () => doors.newDigits(code, session))}>
+        {t('order.step.newDigits')}
+      </Button>
+      {error && failed === 'digits' ? <Said icon="warning" title={error} alert /> : null}
+    </>
+  ) : null;
   const at = shop ?? shopTold(o);
   const shopSaid = at ? <ShopCard shop={at} route /> : <p class="land__p">{t('order.facts.shopAway', { seller })}</p>;
-  const wentWrong = error ? <Said icon="warning" title={error} alert /> : null;
+  const wentWrong = error && failed !== 'digits' ? <Said icon="warning" title={error} alert /> : null;
   let n = 0;
 
   return (
@@ -333,9 +346,9 @@ export function OrderMine({
               {limit && o.lookFirst && o.state === 'at_shop' && !o.shownAt && !o.missed && !o.pausedUntil ? <p class="land__p">{t('order.limit.come', { missed: limit.missed, days: limit.days })}</p> : null}
             </Step>
             <Step n={++n} done={Boolean(o.shownAt)} title={t('order.step.digits')}>
-              {digits ?? <p class="land__p">{t('order.step.locked')}</p>}
+              {digits ?? closed}
               {digits && !o.shownAt ? <p class="land__fine">{t('order.step.digitsNote')}</p> : null}
-              {digits ? null : <WriteToUs topic="parcel" />}
+              {digits || closed ? null : <WriteToUs topic="parcel" />}
             </Step>
             {o.lookFirst ? (
               <Step n={++n} done={o.state !== 'at_shop'} title={t('order.step.look')}>
@@ -401,7 +414,7 @@ export function OrderMine({
           {o.saidPaidAt && !may ? <p class="land__p">{t('order.paid.wantBack', { seller })}</p> : null}
         </section>
       ) : null}
-      {o.state === 'paid' && digits ? <section aria-label={t('order.step.digits')}>{digits}</section> : null}
+      {o.state === 'paid' && (digits || closed) ? <section aria-label={t('order.step.digits')}>{digits ?? closed}</section> : null}
 
       {may ? (
         <Button

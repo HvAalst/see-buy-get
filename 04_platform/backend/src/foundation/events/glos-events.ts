@@ -189,6 +189,7 @@ export const GlosEvent = {
     // NOT a re-published ParcelReadyForPickup: the parcel did not arrive twice, and the twin's journey
     // must not grow a second out-for-delivery scan just because a code changed.
     ParcelReleaseCodeReissued: 'pudo.parcel_release_code_reissued',
+    ParcelReleaseCodeClosed: 'pudo.parcel_release_code_closed', // 2027-01-02 — closed by too many wrong ones: whoever reads it is told, and takes a new one
     ParcelDelivered: 'pudo.parcel_delivered',
     ParcelDisputed: 'pudo.parcel_disputed',
     /** A dispute on a parcel was decided — upheld, in part, or rejected — with the reason the people concerned are shown. */

@@ -65,6 +65,8 @@ export function createConsumerApi(sbg: SbgClient) {
     myPayments: () => sbg.request((c) => c.GET('/v1/sbg/identity/payments')),
     /** 2026-11-21 — call off a booking before it is handed in (5c): paid online, the money goes back to the account that paid. */
     cancelBooking: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/cancel', { params: { path: { id } } })),
+    /** 2027-01-02 — its code was closed by too many wrong ones: a new one, for whoever reads it in the app. */
+    newCode: (id: string) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/new-code', { params: { path: { id } } })),
     /** 2026-12-18 (L20) — nobody collected it: its sender says yes (brought back, paid as they collect it) or no to the offer. */
     answerReturnOffer: (id: string, accept: boolean) => sbg.request((c) => c.POST('/v1/sbg/identity/parcels/{id}/return-offer', { params: { path: { id } }, body: { accept } })),
 

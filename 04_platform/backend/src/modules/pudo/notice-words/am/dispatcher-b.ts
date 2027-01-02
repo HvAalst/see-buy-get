@@ -234,6 +234,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.bodyCost': 'በ{where} ነው። የነፃ ጊዜው {day} ያበቃል፤ ከዚያ በኋላ በቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል። የመረከቢያ ኮድዎን ይዘው ይምጡ።',
   'dispatch2.codeReissued.title': 'የመረከቢያ ኮዱ ተለውጧል',
   'dispatch2.codeReissued.body': 'ለአዲሱ ኮድ መተግበሪያውን ይክፈቱ — ጥቅሉ በ{where} ነው።',
+  'dispatch2.codeClosed.title': 'የጥቅልዎ ኮድ ተዘግቷል',
+  'dispatch2.codeClosed.body': 'በ{where} የተሳሳተ ኮድ በጣም ብዙ ጊዜ ተሰጥቷል፤ ስለዚህ የድሮው ኮድ ከእንግዲህ አይሠራም። ጥቅሉን ይክፈቱና አዲስ ይውሰዱ።',
   'dispatch2.noAnswerSoon.title': 'ጥቅልዎ ለረጅም ጊዜ ጠብቋል',
   'dispatch2.noAnswerSoon.body': 'አሁንም በ{where} ነው፣ አሁንም የእርስዎ ነው። በ{days} ቀናት ውስጥ ከእርስዎ ምንም ካልሰማን፣ የSeeBuyGet ሠራተኞች በአገሪቱ ሕግ መሠረት ምን እንደሚደረግበት ይወስናሉ። ይውሰዱት፣ ወይም የሚፈልጉትን ይንገሩን።',
   'dispatch2.noAnswer.title': 'የSeeBuyGet ሠራተኞች አሁን ስለ ጥቅልዎ ይወስናሉ',

@@ -894,7 +894,10 @@ describe('GLOS backend (e2e)', () => {
     expect(app.get(OutboxMailSender).recent('optout@example.com').find((m) => m.template === 'ready-for-collection')?.text).not.toContain(optedOut.code);
     // 2026-11-15 — its code reissued after it was emailed: the new one is emailed too, and the counter still checks the name.
     const again = await shipThrough({ externalOrderId: 'ORD-81', buyerMobile: '+254700995', buyerEmail: 'again@example.com', buyerName: 'Njeri W.' });
-    await request(http).post(`/v1/sbg/parcels/${again.id}/reissue-release`).set(auth).send({ by: 'Achieng' }).expect(201);
+    // 2027-01-02 — through the steps (release-code.service.ts): it goes to the email and the store, and staff are told where, not what.
+    expect((await request(http).get(`/v1/sbg/parcels/${again.id}/release-code`).query({ by: 'Achieng' }).set(auth).expect(200)).body).toMatchObject({ readers: ['email', 'store'], call: [], mayRead: false });
+    expect((await request(http).post(`/v1/sbg/parcels/${again.id}/release-code/new`).set(auth).send({ by: 'Achieng', onThePhone: true }).expect(400)).body).toMatchObject({ code: 'INVALID_STATE', detail: expect.stringContaining('store') });
+    expect((await request(http).post(`/v1/sbg/parcels/${again.id}/release-code/new`).set(auth).send({ by: 'Achieng' }).expect(201)).body).toEqual({ sentTo: ['email', 'store'] });
     await new Promise((r) => setTimeout(r, 50));
     const sent = app.get(OutboxMailSender).recent('again@example.com').filter((m) => m.template === 'ready-for-collection');
     const newCode = (sent.find((m) => m.subject.startsWith('Your collection code has changed'))?.text ?? '').match(/COL-[0-9A-F]{8}/)?.[0] ?? '';

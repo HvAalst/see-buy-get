@@ -219,6 +219,8 @@ export const AR_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.parcelWaiting.bodyCost': 'هو في {where}. تنتهي مدة الاحتفاظ المجانية في {day}؛ وبعد ذلك يكلف {rate} في اليوم، يُدفع عند الكاونتر. أحضر رمز الاستلام.',
   'dispatch2.codeReissued.title': 'تغيّر رمز الاستلام',
   'dispatch2.codeReissued.body': 'افتح التطبيق لترى الرمز الجديد — الطرد في {where}.',
+  'dispatch2.codeClosed.title': 'أُغلق رمز طردك',
+  'dispatch2.codeClosed.body': 'في {where} أُعطي رمز خاطئ مرات كثيرة، فلم يعد الرمز القديم يعمل. افتح الطرد وخذ رمزًا جديدًا.',
   'dispatch2.noAnswerSoon.title': 'طردك ينتظر منذ مدة طويلة',
   'dispatch2.noAnswerSoon.body': 'ما زال في {where} وما زال لك. إذا لم نسمع منك خلال {days} يومًا، يقرر فريق SeeBuyGet ما يحدث له، وفق قانون البلد. استلمه، أو أخبرنا بما تريد.',
   'dispatch2.noAnswer.title': 'يقرر فريق SeeBuyGet الآن بشأن طردك',

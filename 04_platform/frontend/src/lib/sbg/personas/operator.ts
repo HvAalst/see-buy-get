@@ -318,15 +318,14 @@ export function createOperatorApi(sbg: SbgClient) {
     parcel: (parcelId: string) => sbg.request((c) => c.GET('/v1/sbg/parcels/{id}', { params: { path: { id: parcelId } } })),
 
     /**
-     * Rotate a burnt release code.
-     *
-     * The ONLY way back from one: a parcel never carries its own release key and the shop that hands it
-     * over never learns it, so a code guessed to death can only be replaced from here. What comes back is
-     * a NEW code sent to the buyer's app and the store — except a peer send, which has no app to send it
-     * to, so its OTP is returned once for somebody to read down the phone.
+     * 2027-01-02 — A NEW CODE TO COLLECT A PARCEL, step by step (screens/CodeSteps.tsx). Who reads it by themselves; the number on the parcel, which
+     * is noted in the name of whoever opens it; what came of the call; and the new code, which comes back here only where it is read out on the phone.
      */
-    reissueRelease: (parcelId: string, by?: string) =>
-      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/reissue-release', { params: { path: { id: parcelId } }, body: (by ? { by } : {}) as never })),
+    releaseCode: (parcelId: string, by?: string) => sbg.request((c) => c.GET('/v1/sbg/parcels/{id}/release-code', { params: { path: { id: parcelId }, query: { ...(by ? { by } : {}) } } })),
+    reachForCode: (parcelId: string, side: 'receiver' | 'sender', by?: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/parcels/{id}/release-code/reach', { params: { path: { id: parcelId }, query: { side, ...(by ? { by } : {}) } } })),
+    codeCalled: (parcelId: string, body: components['schemas']['CodeCalledDto']) => sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/release-code/called', { params: { path: { id: parcelId } }, body })),
+    giveCode: (parcelId: string, body: components['schemas']['NewCodeDto']) => sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/release-code/new', { params: { path: { id: parcelId } }, body })),
     /** 2026-10-27 — what withdrawing a person's parcel would do now, and doing it with why: voided where it has not left its
      *  first shop, turned round at a hub to the shop it was handed in at, its sender paying the way back there. */
     withdrawPreview: (parcelId: string) => sbg.request((c) => c.GET('/v1/sbg/parcels/{id}/withdraw', { params: { path: { id: parcelId } } })),

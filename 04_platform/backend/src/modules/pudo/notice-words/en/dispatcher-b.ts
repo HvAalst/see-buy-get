@@ -249,6 +249,8 @@ export const EN_DISPATCHER_B = {
   'dispatch2.parcelWaiting.bodyCost': 'It is at {where}. Its free time ends on {day}; after that it costs {rate} a day, paid at the counter. Bring your collection code.',
   'dispatch2.codeReissued.title': 'The pickup code has changed',
   'dispatch2.codeReissued.body': 'Open the app for the new code — the parcel is at {where}.',
+  'dispatch2.codeClosed.title': 'The code of your parcel is closed',
+  'dispatch2.codeClosed.body': 'At {where} a wrong code was given too many times, so the old code no longer works. Open the parcel and take a new one.',
   // 2026-12-14 — silence has an end: the receiver warned, then told (tellReceiverNoAnswer)
   'dispatch2.noAnswerSoon.title': 'Your parcel has waited a long time',
   'dispatch2.noAnswerSoon.body': 'It is still at {where} and still yours. If we hear nothing from you within {days} days, SeeBuyGet staff decide what happens to it, under the law of the country. Collect it, or tell us what you want.',

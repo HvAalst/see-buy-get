@@ -86,6 +86,7 @@ class Fake {
     place: (code, body) => this.answer('place', [code, body], () => ({ session: 'ses', order: (this.mine ??= { ...ORDER, name: body.name!, shopDid: body.shopDid! }) })),
     paid: (code, session, reference) => this.answer('paid', [code, session, reference], () => this.move({ state: 'said_paid', saidPaidAt: new Date().toISOString(), ...(reference ? { reference } : {}) })),
     unwanted: (code, session, why) => this.answer('unwanted', [code, session, why], () => this.move(this.mine!.state === 'placed' ? { state: 'cancelled', cancelledBy: 'buyer' } : { state: 'unwanted' })),
+    newDigits: (code, session) => this.answer('newDigits', [code, session], () => this.move({ code: '7093', codeClosed: undefined })),
     shops: (code) => this.answer('shops', [code], () => SHOPS),
     findPlace: (typed) => Promise.resolve(typed === 'Nyali' ? { lat: -4.03, lng: 39.7 } : null),
     whereAmI: () => Promise.resolve({ lat: -4.05, lng: 39.66 }),
@@ -542,9 +543,23 @@ describe('what goes otherwise', () => {
     await inside({ ...AT_SHOP, shownAt: 'x', pay: {} });
     expect(text()).toContain(say('order.pay.none', seller));
     await close();
-    await inside({ ...AT_SHOP, shownAt: 'x', code: undefined, pay: { pausedUntil: '2027-01-01T10:00:00.000Z' } });
+    await inside({ ...AT_SHOP, shownAt: 'x', code: undefined, codeClosed: true, pay: { pausedUntil: '2027-01-01T10:00:00.000Z' } });
     expect(text()).toContain(say('order.pay.wait', { ...seller, time: '|' }).split('|')[0]!.trim());
     expect(text()).toContain(say('order.step.locked'));
+  });
+
+  it('2027-01-02 — digits that were closed: new ones with one tap on this page, and a refusal stands where it was pressed', async () => {
+    await inside({ ...AT_SHOP, code: undefined, codeClosed: true });
+    expect(text()).not.toContain('4821');
+    fake.answers.newDigits = [no({ code: 'INVALID_STATE', detail: 'Not now.' })];
+    await tap(button(say('order.step.newDigits'))!);
+    await settle();
+    expect(text()).toContain('Not now.');
+    await tap(button(say('order.step.newDigits'))!);
+    await settle();
+    expect(fake.last('newDigits')).toEqual(['newDigits', CODE, 'ses']);
+    expect(text()).toContain('7093');
+    expect(button(say('order.step.newDigits'))).toBeUndefined();
   });
 
   it('it never says that we hold or give back money', () => {

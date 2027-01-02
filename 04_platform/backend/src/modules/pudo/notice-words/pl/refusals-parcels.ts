@@ -42,7 +42,7 @@ export const PL_REFUSALS_PARCELS: Partial<Record<keyof typeof EN_REFUSALS_PARCEL
   'refuse.parcel.noPaymentAskedAtThisCounter': 'Żadna płatność, o którą poproszono przy tej ladzie, nie ma tego numeru',
   'refuse.parcel.parcelIsStatusExpectedReadyFor': 'Paczka ma status: {status}, a oczekiwano: Ready_For_Pickup',
   'refuse.parcel.thisParcelIsOnAnotherShop': 'Ta paczka jest na półce innego punktu',
-  'refuse.parcel.tooManyWrongCodesAskThe': 'Zbyt wiele błędnych kodów — poproś centrum kontroli o wydanie nowego',
+  'refuse.parcel.tooManyWrongCodesAskThe': 'Zbyt wiele błędnych kodów: ten kod jest zamknięty. Odbiorca otwiera paczkę w aplikacji albo na stronie zamówienia i bierze nowy kod. Nie ma ani jednego, ani drugiego? Poproś SeeBuyGet o nowy.',
   'refuse.parcel.takenInHereAndCollectedHere': 'Przyjęta tutaj i odbierana tutaj: zrób zdjęcie przekazania, zanim ją wydasz',
   'refuse.parcel.topUpFirstAmountCurrencyIs': 'Najpierw doładuj: za tę paczkę należy się {amount} {currency}, przyjmowane gotówką od osoby odbierającej',
   'refuse.parcel.incorrectOtp': 'Nieprawidłowy kod jednorazowy (OTP)',

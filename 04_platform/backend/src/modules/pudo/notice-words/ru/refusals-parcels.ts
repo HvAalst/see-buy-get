@@ -42,7 +42,7 @@ export const RU_REFUSALS_PARCELS: Partial<Record<keyof typeof EN_REFUSALS_PARCEL
   'refuse.parcel.noPaymentAskedAtThisCounter': 'Ни у одного платежа, запрошенного у этой стойки, нет такого номера',
   'refuse.parcel.parcelIsStatusExpectedReadyFor': 'Посылка в статусе {status}, ожидалось: Ready_For_Pickup',
   'refuse.parcel.thisParcelIsOnAnotherShop': 'Эта посылка на полке другого пункта',
-  'refuse.parcel.tooManyWrongCodesAskThe': 'Слишком много неверных кодов — попросите центр управления выдать новый',
+  'refuse.parcel.tooManyWrongCodesAskThe': 'Слишком много неверных кодов: этот код закрыт. Получатель открывает посылку в приложении или на странице заказа и берёт новый код. Нет ни того, ни другого? Попросите новый код у SeeBuyGet.',
   'refuse.parcel.takenInHereAndCollectedHere': 'Принята здесь и забирается здесь: сфотографируйте передачу, прежде чем отдать',
   'refuse.parcel.topUpFirstAmountCurrencyIs': 'Сначала пополните: за эту посылку причитается {amount} {currency}, которые берут наличными у забирающего',
   'refuse.parcel.incorrectOtp': 'Неверный одноразовый код',

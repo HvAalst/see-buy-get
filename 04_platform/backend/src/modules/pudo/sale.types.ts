@@ -574,6 +574,8 @@ export class BuyerOrderView {
   keptUntil?: string;
   /** The four digits the counter asks for, once it is there. */
   code?: string;
+  /** Closed by too many wrong ones: no `code`, until a new one is taken. */
+  codeClosed?: boolean;
   /** Whom to pay, once it is there and not before. */
   pay?: SellerPayWay;
   shownAt?: string;

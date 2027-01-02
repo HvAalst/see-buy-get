@@ -219,8 +219,6 @@ export interface TowerState {
 
   /* ---- support: one parcel, looked up because somebody is on the phone about it ---- */
   lookup: ParcelView | null;
-  /** A freshly rotated release code. Held until dismissed BY HAND — see the support screen. */
-  reissued: { kind?: string; otp?: string } | null;
 
   /* ---- presence: how established the network is, country by country ---- */
   /** Every country with a company, plus every one an operator has decided about. Null while unread. */
@@ -605,11 +603,9 @@ export interface TowerActions {
   releaseHeld(heldId: string): Promise<void>;
   refuseHeld(heldId: string, reason: string): Promise<void>;
   lookupParcel(parcelId: string): Promise<void>;
-  reissueRelease(parcelId: string): Promise<void>;
   /** 2026-10-27 — what withdrawing a person's parcel would do now (null where it could not be read), and doing it with why. */
   withdrawPreview(parcelId: string): Promise<WithdrawView | null>;
   withdraw(parcelId: string, reason: string): Promise<boolean>;
-  dismissReissued(): void;
   chooseHelpTopic(topic: string): Promise<void>;
   uploadPicture(topic: string, key: string, file: File): Promise<void>;
   revertPicture(topic: string, key: string): Promise<void>;
@@ -752,7 +748,6 @@ const INITIAL: TowerState = {
   busDriverForm: { ...EMPTY_BUS_DRIVER_FORM },
   queueError: null,
   lookup: null,
-  reissued: null,
   help: null,
   helpTopic: 'packaging',
   apiBase: resolveBaseUrl(),
@@ -1496,11 +1491,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       busyId: 'lookup',
       queueError: null,
       done: null,
-      // A code shown once survives a re-read of the SAME parcel and dies with a new one. Clearing it
-      // unconditionally is what this did first, and it wiped the OTP a tenth of a second after showing
-      // it — the reissue re-reads the parcel to pick up the new lock state, and took the only copy of
-      // the code down with it. A new subject on screen is the one thing that should end it.
-      reissued: s.lookup?.parcelId === parcelId ? s.reissued : null,
     }));
     const { data, error } = await client.api.parcel(parcelId);
     if (error) {
@@ -2676,23 +2666,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadMoney(client, entityId);
       },
       lookupParcel,
-      /**
-       * Rotate a burnt release code. What comes back is never the new code — except a peer send's OTP,
-       * which has no app to go to and is returned once to be read down the phone.
-       */
-      reissueRelease: async (parcelId: string) => {
-        const client = clientRef.current;
-        if (!client) return;
-        setState((s) => ({ ...s, busyId: 'reissue', queueError: null, done: null }));
-        const { data, error } = await client.api.reissueRelease(parcelId, stateRef.current.who?.name);
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        setState((s) => ({ ...s, busyId: null, reissued: narrow<{ kind?: string; otp?: string }>(data) ?? {} }));
-        await lookupParcel(parcelId); // the lock state changed; re-read rather than assume
-      },
-      dismissReissued: () => setState((s) => ({ ...s, reissued: null })),
       withdrawPreview: async (parcelId: string) => {
         const client = clientRef.current;
         if (!client) return null;

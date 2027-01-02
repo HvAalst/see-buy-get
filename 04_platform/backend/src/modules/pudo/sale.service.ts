@@ -540,6 +540,13 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     return this.buyerView(this.notTaken(order, 'buyer', why ?? 'changed_mind', now), now);
   }
 
+  /** Their code was closed by too many wrong ones: a new one, for whoever ordered it. Where it is not closed, the one that stands. */
+  newCode(rawCode: string, session: string, now: number = Date.now()): BuyerOrderView {
+    const order = this.inside(rawCode, session, now);
+    if (this.parcels.find(order.parcelId)) this.parcels.renewSaleCode(order.parcelId);
+    return this.buyerView(order, now);
+  }
+
   /* -------------------------------------------------------------------------------------------------------- the counter -- */
 
   atCounter(shopDid: string, parcelId: string, now: number = Date.now()): SaleAtCounter {
@@ -1324,7 +1331,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       ...(state === 'placed' ? { handInBy: iso(Date.parse(o.at) + SALE_HAND_IN_DAYS * DAY) } : {}),
       ...(state === 'on_way' && expectedAt ? { expectedAt } : {}),
       ...(there && parcel?.readyAt ? { readyAt: parcel.readyAt, keptUntil: iso(Date.parse(parcel.readyAt) + UNCOLLECTED_H * 3_600_000) } : {}),
-      ...(there && parcel?.otp && !parcel.otpLockedAt ? { code: parcel.otp } : {}),
+      ...(there && parcel?.otp ? (parcel.otpLockedAt ? { codeClosed: true } : { code: parcel.otp }) : {}),
       ...this.payNow(o, state, now),
       ...(o.shownAt ? { shownAt: o.shownAt } : {}),
       ...(o.saidPaid ? { saidPaidAt: o.saidPaid.at, ...(o.saidPaid.reference ? { reference: o.saidPaid.reference } : {}) } : {}),

@@ -400,6 +400,32 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The pass-on fee of every hub a parcel goes through on its way is in the price its sender pays, and is held at the figure it was sold at: the hub is paid that, whatever it charges by the time the bag passes."
     ]
   },
+  // 2027-01-02 — CodeSteps.tsx, from “Find a parcel” (SupportScreen.tsx).
+  {
+    id: "console-new-code",
+    apps: [
+      "console"
+    ],
+    title: "A new code to collect a parcel",
+    summary: "Somebody stands at the counter and the code does not work, or is lost. In three steps a new one goes to whoever it belongs to. On the phone you give it only after you called the number on the parcel yourself.",
+    steps: [
+      "Open “Find a parcel”, type the number of the parcel, and press “Look it up”. Then press “Give a new code”.",
+      "Who reads it: the steps say who sees the new code by themselves, such as whoever it is for, in the app. Can one of them open it? Choose “Yes, one of them can”. Then nobody is called, and you never see the code.",
+      "Can nobody open it? Choose “No, none of them can”, and press “Next”. Press “Call whoever it is for” and then “Call now”, and say the words that stand under “Say this”. Do this also when somebody is on the line already: anybody who saw the label can call us.",
+      "Say what came of the call. Do they know of it? Then what we hold opens: hold their answer against it, and press “It is the same” or “It is something else”.",
+      "Press “Show me the new code”, and read it out twice. It shows once. Then press “I have read it out”."
+    ],
+    notes: [
+      "The old code stops working at once, and does not come back. A new one can always be given.",
+      "Five wrong codes at the counter close a code. Whoever it is for is told in the bell, and takes a new one with one press in the app or on the page of their order. So often you only need to say where it is.",
+      "Never give the code to the shop. It hands over the parcel, and the code is how we know that it went to the right person.",
+      "Do not say where the parcel comes from, who sent it or what is in it. Whoever it belongs to can tell you.",
+      "A wrong answer, or somebody who knows of no parcel: no code is given from that call. Where a person sent it, you can call them instead. They pass the code on.",
+      "A store’s code goes to the store, and what was sold in a chat is never given to whoever sold it: with the code they could collect what somebody paid for.",
+      "Was the account of whoever collects it moved to another number without its PIN? Then nobody is given the code for 24 hours, as the move can be undone in that time. The parcel waits.",
+      "The call counts for half an hour, and for you alone. That you opened the number is kept with your name, and the history of the parcel says that a new code was given, and how."
+    ]
+  },
   {
     id: "console-account-moves",
     apps: [
